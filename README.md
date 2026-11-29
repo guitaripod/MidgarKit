@@ -165,6 +165,10 @@ Logs go to `Library/Logs/app.log` with rotation (`Library/Caches/Logs/app.log` o
 
 `MidgarFrameWatch` (MidgarUI) says in the app's log how long the main thread kept the display waiting, for a debug run on a real device nobody is tapping and Instruments is not attached to. Every wait of 50 ms or more is a line as it happens (`Frame wait 76 ms`), and `report("until the sheet")` adds the stretch since the last report (`Frame watch, until the sheet: 412 frames, worst wait 76 ms, 3 late, 1 of 50 ms or more`; late means at least one frame was dropped). An app starts it from its own debug launch switches, or calls `MidgarFrameWatch.shared.startIfRequested()` at launch inside `#if DEBUG`, after which `MIDGAR_FRAME_WATCH=<seconds>` in the launch environment reports at that pace: `xcrun devicectl device process launch -e '{"MIDGAR_FRAME_WATCH":"2"}' <bundle id>`, then pull `Library/Logs`. `MidgarFrameTally` holds the arithmetic and its tests.
 
+### Film pace
+
+`MidgarFilmPace` (MidgarCore) runs a debug build slower than life for a recording: `MIDGAR_FILM_SLOW=4` in the launch environment makes `MidgarFilmPace.factor` 4, and a release build is always at 1. A take of the slowed app played back that many times faster has a frame of its own for every frame of the video, so nothing the simulator or the recorder missed is seen. `MidgarFilmPace.slowWindows()` (MidgarUI, call it at launch) slows everything Core Animation times in every window, `.midgarFilmPace()` on the root view slows what SwiftUI animates with `withAnimation`, delays included (an `.animation(_:value:)` below it sets its own animation and keeps life speed), and an app's own clocks and waits go through `appTime(_:)` and `stretched(_:)`. A layer drawn from a display link must keep life speed inside a slowed window (give it the inverse speed), or its link ticks that many times less often. The recording steps are in `ops/runbooks/screenshots-and-previews.md`.
+
 ## Configuration
 
 ```swift
