@@ -1,0 +1,224 @@
+#if canImport(UIKit) && !os(watchOS) && !os(visionOS)
+import Metal
+import MidgarCore
+import QuartzCore
+import UIKit
+
+/// Draws a stage's frames on a thread of its own. A stage is usually on screen while the app builds itself on the
+/// main thread, and frames driven from the main thread would miss every one that work takes; here the scene keeps
+/// the display's rate whatever the main thread is doing.
+///
+/// The frames come from a `CAMetalDisplayLink`, which hands each one its drawable and is what holds a ProMotion
+/// display at 120. Should it never deliver a frame, the view falls back to a plain display link that asks the
+/// layer for its drawables.
+///
+/// While the scene moves it asks for the display's fastest rate and nothing else, because a range there settles on
+/// 80 as soon as anything animates over the layer; at rest it asks for ``restingRate``. Every stretch logs how
+/// evenly its frames arrived (`<label> in flight: ... fps of ... asked, ... late`), which is how a run on a real
+/// device is judged.
+@available(iOS 17.0, tvOS 17.0, *)
+final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendable {
+    private let scene: MidgarStageScene
+    private let layer: CAMetalLayer
+    private let fastestRate: Float
+    private let label: String
+    private var fullSize = CGSize(width: 1, height: 1)
+    private var drawnScale: CGFloat = 1
+    private let stateLock = NSLock()
+    private let layerLock = NSLock()
+    private var began: CFTimeInterval?
+    private var isResting = false
+    private var phase = ""
+    private var pacing = MidgarStagePacing()
+    private var drewFirstFrame = false
+    private var metalLink: CAMetalDisplayLink?
+    private var plainLink: CADisplayLink?
+    private var thread: Thread?
+
+    /// The rate asked for while the scene rests: it divides both 60 and 120, and a single 40 is delivered as 30.
+    static let restingRate: Float = 30
+
+    init(scene: MidgarStageScene, layer: CAMetalLayer, fastestRate: Float, label: String) {
+        self.scene = scene
+        self.layer = layer
+        self.fastestRate = max(fastestRate, Self.restingRate)
+        self.label = label
+    }
+
+    // MARK: From the main thread
+
+    func start() {
+        guard thread == nil else { return }
+        let thread = Thread { [self] in
+            let link = CAMetalDisplayLink(metalLayer: layer)
+            link.delegate = self
+            link.preferredFrameLatency = 2
+            link.preferredFrameRateRange = Self.single(fastestRate)
+            link.add(to: .current, forMode: .default)
+            stateLock.withLock { metalLink = link }
+            while RunLoop.current.run(mode: .default, before: .distantFuture) {}
+        }
+        thread.name = "cc.midgarcorp.stage"
+        thread.qualityOfService = .userInteractive
+        self.thread = thread
+        thread.start()
+        MidgarLog.info("\(label) started at \(Int(fastestRate)) Hz", category: .ui)
+    }
+
+    /// Whether a frame has been drawn yet.
+    var hasDrawn: Bool {
+        stateLock.withLock { drewFirstFrame }
+    }
+
+    /// Swaps the Metal display link for a plain one, for a display that never handed the first a frame.
+    func fallBackToPlainLink() {
+        guard let thread else { return }
+        perform(#selector(fallBackOnThread), on: thread, with: nil, waitUntilDone: false)
+    }
+
+    /// Ends the display link on its own thread, which lets that thread's run loop return and the thread finish.
+    func stop() {
+        guard let thread else { return }
+        self.thread = nil
+        perform(#selector(endOnThread), on: thread, with: nil, waitUntilDone: false)
+    }
+
+    /// Holds the frames while the app is in the background, where Metal work is refused.
+    func setPaused(_ paused: Bool) {
+        guard let thread else { return }
+        perform(#selector(pauseOnThread(_:)), on: thread, with: NSNumber(value: paused), waitUntilDone: false)
+    }
+
+    /// Takes the stage's size in the screen's pixels.
+    func resize(to size: CGSize) {
+        stateLock.withLock {
+            fullSize = size
+            fitDrawable()
+        }
+    }
+
+    /// Called with the state lock held.
+    private func fitDrawable() {
+        let size = CGSize(
+            width: max((fullSize.width * drawnScale).rounded(), 1),
+            height: max((fullSize.height * drawnScale).rounded(), 1)
+        )
+        layerLock.withLock { layer.drawableSize = size }
+    }
+
+    /// How long the stage has been running at `moment` on the display's clock, at the pace a recording asked for
+    /// (`MidgarFilmPace`); zero until the first frame. Called with the state lock held.
+    private func stageTime(at moment: CFTimeInterval) -> Double {
+        guard let began else { return 0 }
+        return MidgarFilmPace.appTime(max(moment - began, 0))
+    }
+
+    // MARK: On the drawing thread
+
+    /// One rate and no range: asked for 60 to 120, a ProMotion iPhone settles on 80 as soon as anything animates
+    /// over the layer.
+    private static func single(_ rate: Float) -> CAFrameRateRange {
+        CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
+    }
+
+    private var askedRate: Float { isResting ? Self.restingRate : fastestRate }
+
+    @objc private func endOnThread() {
+        stateLock.withLock {
+            MidgarLog.info("\(label) stopped \(stretchName): \(pacing.summary(rate: Double(askedRate)))", category: .ui)
+            metalLink?.invalidate()
+            metalLink = nil
+            plainLink?.invalidate()
+            plainLink = nil
+        }
+    }
+
+    @objc private func pauseOnThread(_ paused: NSNumber) {
+        stateLock.withLock {
+            metalLink?.isPaused = paused.boolValue
+            plainLink?.isPaused = paused.boolValue
+            pacing.restart()
+        }
+    }
+
+    @objc private func fallBackOnThread() {
+        stateLock.withLock {
+            guard !drewFirstFrame, plainLink == nil else { return }
+            metalLink?.invalidate()
+            metalLink = nil
+            let link = CADisplayLink(target: self, selector: #selector(plainLinkFired(_:)))
+            link.preferredFrameRateRange = Self.single(askedRate)
+            link.add(to: .current, forMode: .default)
+            plainLink = link
+            MidgarLog.notice("\(label) fell back to a plain display link", category: .ui)
+        }
+    }
+
+    func metalDisplayLink(_ link: CAMetalDisplayLink, needsUpdate update: CAMetalDisplayLink.Update) {
+        autoreleasepool {
+            draw(to: update.drawable, shownAt: update.targetPresentationTimestamp)
+        }
+    }
+
+    @objc private func plainLinkFired(_ link: CADisplayLink) {
+        autoreleasepool {
+            guard let drawable = layerLock.withLock({ layer.nextDrawable() }) else { return }
+            draw(to: drawable, shownAt: link.targetTimestamp)
+        }
+    }
+
+    /// Draws the frame that will be on screen at `shownAt`. Each frame is drawn inside a pool of its own, because
+    /// nothing else on this thread empties one and a drawable a pool still holds cannot be handed out again.
+    private func draw(to drawable: CAMetalDrawable, shownAt: CFTimeInterval) {
+        stateLock.withLock {
+            if began == nil { began = shownAt }
+            let now = stageTime(at: shownAt)
+            settlePhase(scene.phase(at: now))
+            settleRate(resting: scene.isAtRest(at: now))
+            let tick = MidgarStageTick(time: now, onTimeRun: pacing.onTimeRun, fastestRate: Double(fastestRate))
+            scene.draw(tick, to: drawable)
+            let scale = min(max(scene.renderScale(at: now), 0.25), 1)
+            if scale != drawnScale {
+                drawnScale = scale
+                fitDrawable()
+            }
+            pacing.note(timestamp: shownAt, rate: Double(askedRate))
+            guard !drewFirstFrame else { return }
+            drewFirstFrame = true
+            MidgarLog.info("\(label) first frame \(drawable.texture.width)x\(drawable.texture.height)", category: .ui)
+        }
+    }
+
+    /// How the stretch being counted is named in the log: the scene's phase, else whether it rests.
+    private var stretchName: String {
+        phase.isEmpty ? (isResting ? "at rest" : "in flight") : phase
+    }
+
+    /// Logs how the stretch that just ended was paced, with its late frames, and starts a new count. Called with
+    /// the state lock held.
+    private func closeStretch() {
+        MidgarLog.info("\(label) \(stretchName): \(pacing.summary(rate: Double(askedRate)))", category: .ui)
+        if !pacing.lateDetail.isEmpty {
+            MidgarLog.info("\(label) late frames \(stretchName): \(pacing.lateDetail.joined(separator: " "))", category: .ui)
+        }
+        pacing.restart()
+    }
+
+    /// Starts a new count when the scene moves on to another phase. Called with the state lock held.
+    private func settlePhase(_ next: String) {
+        guard next != phase else { return }
+        if drewFirstFrame { closeStretch() }
+        phase = next
+    }
+
+    /// Moves between the fast rate and the resting one when the scene starts or stops moving. Called with the
+    /// state lock held.
+    private func settleRate(resting: Bool) {
+        guard resting != isResting else { return }
+        closeStretch()
+        isResting = resting
+        metalLink?.preferredFrameRateRange = Self.single(askedRate)
+        plainLink?.preferredFrameRateRange = Self.single(askedRate)
+    }
+}
+#endif
