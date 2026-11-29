@@ -103,26 +103,37 @@ public enum MidgarLog {
         #endif
     }
 
+    /// Syncs the log when the app leaves the foreground and when it terminates. Leaving the foreground only queues the sync, since these notifications arrive on the main thread and a wait there behind a throttled write is a hang; termination waits, as the process ends right after.
     private static let lifecycleObservers: Void = {
-        for name in lifecycleNotifications {
+        for name in backgroundNotifications {
+            _ = NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+                currentRuntime().writer.flushWithoutWaiting()
+            }
+        }
+        for name in terminationNotifications {
             _ = NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
                 MidgarLog.flush()
             }
         }
     }()
 
-    /// The background and termination notifications, named by their raw values so MidgarCore never imports a UI framework.
-    private static var lifecycleNotifications: [Notification.Name] {
+    /// The notifications for leaving the foreground, named by their raw values so MidgarCore never imports a UI framework.
+    private static var backgroundNotifications: [Notification.Name] {
         #if os(macOS)
-        [
-            Notification.Name("NSApplicationDidResignActiveNotification"),
-            Notification.Name("NSApplicationWillTerminateNotification")
-        ]
+        [Notification.Name("NSApplicationDidResignActiveNotification")]
         #elseif os(iOS) || os(tvOS) || os(visionOS)
-        [
-            Notification.Name("UIApplicationDidEnterBackgroundNotification"),
-            Notification.Name("UIApplicationWillTerminateNotification")
-        ]
+        [Notification.Name("UIApplicationDidEnterBackgroundNotification")]
+        #else
+        []
+        #endif
+    }
+
+    /// The termination notifications, named by their raw values so MidgarCore never imports a UI framework.
+    private static var terminationNotifications: [Notification.Name] {
+        #if os(macOS)
+        [Notification.Name("NSApplicationWillTerminateNotification")]
+        #elseif os(iOS) || os(tvOS) || os(visionOS)
+        [Notification.Name("UIApplicationWillTerminateNotification")]
         #else
         []
         #endif

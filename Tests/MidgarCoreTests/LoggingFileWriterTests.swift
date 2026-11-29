@@ -25,6 +25,24 @@ import Testing
         #expect(Self.contents(of: writer.currentURL).contains("hello world"))
     }
 
+    @Test func flushWithoutWaitingKeepsEveryLineInOrder() {
+        let (writer, directory) = Self.makeWriter(maxBytes: 4096, keepFiles: 1)
+        defer { Self.remove(directory) }
+
+        writer.append(Self.record("before the background"))
+        writer.flushWithoutWaiting()
+        writer.append(Self.record("after the background"))
+        writer.flush()
+
+        let contents = Self.contents(of: writer.currentURL)
+        let before = contents.range(of: "before the background")
+        let after = contents.range(of: "after the background")
+        #expect(before != nil && after != nil)
+        if let before, let after {
+            #expect(before.lowerBound < after.lowerBound)
+        }
+    }
+
     @Test func rotationShiftsArchivesAndDropsTheOldest() {
         let (writer, directory) = Self.makeWriter(maxBytes: 300, keepFiles: 2)
         defer { Self.remove(directory) }

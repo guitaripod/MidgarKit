@@ -41,6 +41,13 @@ final class LogFileWriter: @unchecked Sendable {
         }
     }
 
+    /// Syncs every line appended so far once they are written, without making the caller wait: the move to the background must not hold the main thread on a write the system may be throttling.
+    func flushWithoutWaiting() {
+        queue.async { [self] in
+            syncHandle()
+        }
+    }
+
     func existingFileURLs() -> [URL] {
         let candidates = [currentURL] + (0..<keepFiles).map { archiveURL(index: $0 + 1) }
         return candidates.filter { FileManager.default.fileExists(atPath: $0.path) }
