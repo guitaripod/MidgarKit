@@ -1,16 +1,22 @@
 import SwiftUI
 
-/// How the device's fold divides the paywall's window. Read from the reserved regions UIKit reports, never from the hinge angle, and read again on every layout pass because the regions arrive after the first one and flip to active only while the device is partially folded.
-struct MidgarFoldDivision: Equatable {
-    enum Axis: Equatable {
+/// How the device's fold divides a view. Read from the reserved regions UIKit reports, never from the hinge angle, and read again on every layout pass because the regions arrive after the first one and flip to active only while the device is partially folded.
+public struct MidgarFoldDivision: Equatable, Sendable {
+    public enum Axis: Equatable, Sendable {
         case columns
         case rows
     }
 
-    let axis: Axis
-    /// The fold's region in the paywall's coordinates.
-    let frame: CGRect
-    let isActive: Bool
+    public let axis: Axis
+    /// The fold's region in the coordinates of the view that reads it.
+    public let frame: CGRect
+    public let isActive: Bool
+
+    public init(axis: Axis, frame: CGRect, isActive: Bool) {
+        self.axis = axis
+        self.frame = frame
+        self.isActive = isActive
+    }
 }
 
 #if os(iOS)
@@ -98,7 +104,7 @@ final class MidgarFoldReaderView: UIView {
 extension View {
     /// Calls `onChange` with the fold across this view, or nil where the device has none. Only an iPhone Duo on iOS 27.1 or later reports one.
     @ViewBuilder
-    func midgarFold(_ onChange: @escaping @MainActor (MidgarFoldDivision?) -> Void) -> some View {
+    public func midgarFold(_ onChange: @escaping @MainActor (MidgarFoldDivision?) -> Void) -> some View {
         #if os(iOS)
         background(MidgarFoldReader(onChange: onChange))
         #else
