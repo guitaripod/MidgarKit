@@ -79,7 +79,7 @@ public enum Midgar {
 
     /// Returns the portal view controller, ready to present as a sheet or embed.
     @MainActor
-    public static func makeStoreViewController(config: MidgarConfig = .default) -> NSViewController {
+    public static func makeStoreViewController(config: MidgarConfig = .default) -> MidgarPortalViewController {
         MidgarPortalViewController(config: config)
     }
 
@@ -98,14 +98,17 @@ public enum Midgar {
         }
         let store = makeStoreViewController(config: config)
         if let presenter {
+            store.fitSheet(for: presenter.view.window)
             presenter.presentAsSheet(store)
             return true
         }
-        guard let host = (NSApp.keyWindow ?? NSApp.mainWindow)?.contentViewController else {
+        guard let window = NSApp.keyWindow ?? NSApp.mainWindow,
+              let host = window.contentViewController else {
             log.error("Midgar.present found no window to present from; pass an explicit presenter.")
             assertionFailure("Midgar.present found no window to present from.")
             return false
         }
+        store.fitSheet(for: window)
         host.presentAsSheet(store)
         return true
     }

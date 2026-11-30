@@ -22,6 +22,15 @@ public struct MidgarStoreView: NSViewControllerRepresentable {
     public func makeNSViewController(context: Context) -> NSViewController { Midgar.makeStoreViewController(config: config) }
     public func updateNSViewController(_ nsViewController: NSViewController, context: Context) {}
 }
+
+/// The size a SwiftUI sheet needs to keep the whole portal on screen; the portal shrinks itself
+/// further if the window it hangs from has a taller title bar.
+private var portalSheetSize: CGSize {
+    PortalSheetMetrics.fittedSize(
+        within: NSScreen.main?.visibleFrame.size,
+        chrome: PortalSheetMetrics.assumedChrome
+    )
+}
 #endif
 
 public extension View {
@@ -33,7 +42,7 @@ public extension View {
         #if os(macOS)
         sheet(isPresented: isPresented) {
             MidgarStoreView(config: config)
-                .frame(minWidth: 640, minHeight: 600)
+                .frame(width: portalSheetSize.width, height: portalSheetSize.height)
         }
         #else
         fullScreenCover(isPresented: isPresented) {
