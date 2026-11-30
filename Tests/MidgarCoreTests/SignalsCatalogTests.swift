@@ -64,7 +64,7 @@ import Testing
     }
 
     @Test func anEntryIsFoundByItsName() {
-        #expect(MidgarSignalCatalog.entry(named: "paywall.view")?.uniqueness == .each)
+        #expect(MidgarSignalCatalog.entry(named: "paywall.view")?.uniqueness == .daily)
         #expect(MidgarSignalCatalog.entry(named: "nothing.like.this") == nil)
     }
 

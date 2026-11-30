@@ -264,7 +264,7 @@ public enum MidgarSignal: Sendable, Equatable {
         case .appLaunch: return .each
         case .appActive: return .perPeriod
         case .onboardingComplete: return .each
-        case .paywallView: return .each
+        case .paywallView: return .daily
         case .paywallPurchase: return .each
         case .paywallCheckout: return .each
         case .funnelStep: return .lifetime

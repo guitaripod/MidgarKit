@@ -33,7 +33,7 @@ import Testing
         defer { harness.cleanUp() }
         let signals = harness.makeSignals()
 
-        let seconds = await measure(signals) { await $0.send(.paywallView(placement: .paywall)) }
+        let seconds = await measure(signals) { await $0.send(.impression(appId: "dream-eater", placement: .paywall)) }
 
         print("signals budget: each send \(seconds / Double(Self.calls) * 1e6) microseconds per call")
         #expect(seconds < 2.0)

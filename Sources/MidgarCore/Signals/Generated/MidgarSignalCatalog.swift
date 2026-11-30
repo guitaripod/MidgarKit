@@ -40,7 +40,7 @@ public enum MidgarSignalCatalog {
         Entry(
             name: "paywall.view",
             purpose: "How often the purchase screen is shown, and from where in the app.",
-            uniqueness: .each,
+            uniqueness: .daily,
             carriesCohort: false,
             isReserved: false,
             isStory: false,

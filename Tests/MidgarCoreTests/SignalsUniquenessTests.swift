@@ -12,9 +12,9 @@ import Testing
         defer { harness.cleanUp() }
         let signals = harness.makeSignals()
 
-        await signals.send(.paywallView(placement: .settings))
-        await signals.send(.paywallView(placement: .settings))
-        await signals.send(.paywallView(placement: .settings))
+        await signals.send(.impression(appId: "dream-eater", placement: .settings))
+        await signals.send(.impression(appId: "dream-eater", placement: .settings))
+        await signals.send(.impression(appId: "dream-eater", placement: .settings))
 
         #expect(await signals.pendingCount == 3)
     }

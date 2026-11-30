@@ -56,7 +56,7 @@ import Testing
 
         await signals.persistPending()
         #expect(await signals.writeCount == 3, "the queue, the ledger and the context that counted the purchase screen")
-        #expect(harness.ledgerOnDisk.count == MidgarSignal.FunnelStep.allCases.count)
+        #expect(harness.ledgerOnDisk.count == MidgarSignal.FunnelStep.allCases.count + 1, "every first-run step and the day the purchase screen was counted")
         #expect(harness.queueFileExists)
     }
 
