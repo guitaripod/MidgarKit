@@ -8,7 +8,8 @@ public struct MidgarFoldDivision: Equatable, Sendable {
     }
 
     public let axis: Axis
-    /// The fold's region in the coordinates of the view that reads it.
+    /// The fold's region in the view that reads it, measured from the view's leading edge as SwiftUI lays out, so
+    /// `minX` is the width of the side that comes first in either layout direction.
     public let frame: CGRect
     public let isActive: Bool
 
@@ -37,12 +38,19 @@ struct MidgarFoldReader: UIViewRepresentable {
 
     func updateUIView(_ view: MidgarFoldReaderView, context: Context) {
         view.onChange = onChange
+        if view.isRightToLeft != (context.environment.layoutDirection == .rightToLeft) {
+            view.isRightToLeft = context.environment.layoutDirection == .rightToLeft
+            view.setNeedsLayout()
+        }
     }
 }
 
 @available(iOS 17.0, *)
 final class MidgarFoldReaderView: UIView {
     var onChange: (@MainActor (MidgarFoldDivision?) -> Void)?
+    /// Whether SwiftUI lays this view out right to left. UIKit reports regions from the physical left edge, so the
+    /// frame is mirrored to measure from the leading edge as the SwiftUI layout around it does.
+    var isRightToLeft = false
     private var reported: MidgarFoldDivision?
 
     override func layoutSubviews() {
@@ -80,10 +88,19 @@ final class MidgarFoldReaderView: UIView {
             guard Self.foldSplits(bounds, along: axis, at: region.frame) else {
                 return nil
             }
-            return MidgarFoldDivision(axis: axis, frame: region.frame, isActive: region.isActive)
+            return MidgarFoldDivision(axis: axis, frame: Self.fromLeadingEdge(region.frame, in: bounds, isRightToLeft: isRightToLeft), isActive: region.isActive)
         }
         #endif
         return nil
+    }
+
+    static func fromLeadingEdge(_ frame: CGRect, in bounds: CGRect, isRightToLeft: Bool) -> CGRect {
+        guard isRightToLeft else {
+            return frame
+        }
+        var mirrored = frame
+        mirrored.origin.x = bounds.maxX - frame.maxX
+        return mirrored
     }
 
     /// A view that sits on one page is told about the fold only as a sliver clipped to its edge. That is not a fold across the view, so it is ignored unless both sides keep at least a fifth of the view.
