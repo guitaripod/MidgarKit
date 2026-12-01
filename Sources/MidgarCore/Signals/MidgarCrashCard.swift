@@ -66,6 +66,7 @@ struct MidgarCrashCard: Sendable, Equatable, Codable {
 /// Reads the JSON MetricKit gives for a diagnostic payload (`MXDiagnosticPayload.jsonRepresentation()`) into crash cards. It works on the JSON, not on MetricKit's classes, so it runs and is tested wherever Foundation does.
 enum MidgarCrashCards {
     static let maximumFrames = 16
+    static let maximumAppFrames = 8
     static let maximumTrail = 20
     static let keyFrames = 5
     static let trailSlack: TimeInterval = 3_600
@@ -109,7 +110,7 @@ enum MidgarCrashCards {
             objcClass: objc?.className.flatMap(cleanSymbol),
             frames: frames,
             trail: trail,
-            build: meta?.appBuildVersion.flatMap { matching($0, #"^\d{1,10}$"#) },
+            build: meta?.appBuildVersion.flatMap { matching($0, #"^\d{1,20}$"#) },
             os: meta?.osVersion.flatMap { firstMatch(in: $0, #"\d{1,3}(\.\d{1,3}){0,2}"#) },
             device: meta?.deviceType.flatMap { matching($0, #"^[A-Za-z][A-Za-z0-9]{0,23}(,\d{1,3})?$"#) }
         )
@@ -126,7 +127,7 @@ enum MidgarCrashCards {
         return Array(trail.screens.filter(MidgarTrail.isScreenID).suffix(maximumTrail))
     }
 
-    /// The first sixteen frames nearest the fault. A crash's per-thread tree is one chain that starts at the frame the fault happened in; the attributed thread's is taken. A sampled tree starts at the thread's entry, so its heaviest path is walked to its end and turned round. Launch, hang, processor and disk trees are always sampled, whatever `callStackPerThread` says: launch trees arrive marked per-thread yet start at `libsystem_pthread`.
+    /// The frames a card carries: the sixteen nearest the fault, then — when none of those sixteen is in the app's own binaries, as in an abort that runs through `libsystem_kernel`, `libc++abi` and `libobjc` — the first eight of the app's frames after them, so the card still names the code that led there. A crash's per-thread tree is one chain that starts at the frame the fault happened in; the attributed thread's is taken. A sampled tree starts at the thread's entry, so its heaviest path is walked to its end and turned round. Launch, hang, processor and disk trees are always sampled, whatever `callStackPerThread` says: launch trees arrive marked per-thread yet start at `libsystem_pthread`.
     private static func frames(of tree: Tree?, kind: MidgarCrashCard.Kind, appBinaries: Set<String>) -> [MidgarCrashFrame] {
         guard let tree, let stacks = tree.callStacks, !stacks.isEmpty else {
             return []
@@ -143,7 +144,16 @@ enum MidgarCrashCards {
         }
         let sampled = kind != .crash || tree.callStackPerThread == false
         let nearestFirst = sampled ? Array(path.reversed()) : path
-        return Array(nearestFirst.compactMap { frame($0, appBinaries: appBinaries) }.prefix(maximumFrames))
+        return kept(nearestFirst.compactMap { frame($0, appBinaries: appBinaries) })
+    }
+
+    /// The sixteen frames nearest the fault, plus the app's own frames beyond them when the sixteen hold none.
+    private static func kept(_ frames: [MidgarCrashFrame]) -> [MidgarCrashFrame] {
+        let nearest = Array(frames.prefix(maximumFrames))
+        guard !nearest.contains(where: \.inApp) else {
+            return nearest
+        }
+        return nearest + Array(frames.dropFirst(maximumFrames).filter(\.inApp).prefix(maximumAppFrames))
     }
 
     private static func frame(_ node: Node, appBinaries: Set<String>) -> MidgarCrashFrame? {

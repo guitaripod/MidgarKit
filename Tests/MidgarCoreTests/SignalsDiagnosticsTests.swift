@@ -89,11 +89,37 @@ private func day(_ text: String) -> Date {
         #expect(card.objcClass == nil)
     }
 
+    @Test func aBuildNumberWrittenAsADateIsKept() throws {
+        let card = try #require(cards(payload(crashes: [crash(meta: #""appBuildVersion":"202611280637""#)])).first)
+        #expect(card.build == "202611280637")
+    }
+
     @Test func atMostSixteenFramesNearestTheFaultAreKept() throws {
         let deep = (0..<40).reversed().reduce("") { inner, index in frame("Flaccy", appUUID, index, sub: inner.isEmpty ? [] : [inner]) }
         let card = try #require(cards(payload(crashes: [crash(root: deep)])).first)
         #expect(card.frames.count == 16)
         #expect(card.frames.map(\.offset) == Array(0..<16))
+    }
+
+    @Test func anAbortDeepInsideTheSystemStillCarriesTheAppsOwnFrames() throws {
+        let app = frame("Flaccy", appUUID, 2, sub: [frame("FlaccyKit", appUUID, 1)])
+        let root = (0..<16).reversed().reduce(app) { inner, index in frame("UIKitCore", systemUUID, 1_000 + index, sub: [inner]) }
+        let card = try #require(cards(payload(crashes: [crash(root: root)])).first)
+        #expect(card.frames.count == 18)
+        #expect(card.frames.prefix(16).allSatisfy { !$0.inApp })
+        #expect(card.frames.suffix(2) == [
+            MidgarCrashFrame(binary: "Flaccy", uuid: appUUID, offset: 2, inApp: true),
+            MidgarCrashFrame(binary: "FlaccyKit", uuid: appUUID, offset: 1, inApp: true)
+        ])
+        #expect(card.key == "crash|EXC_BAD_ACCESS||\(appUUID):2|\(appUUID):1")
+    }
+
+    @Test func atMostEightOfTheAppsFramesAreCarriedBeyondTheFaultsChain() throws {
+        let app = (0..<12).reversed().reduce(frame("Flaccy", appUUID, 12)) { inner, index in frame("Flaccy", appUUID, index, sub: [inner]) }
+        let root = (0..<16).reversed().reduce(app) { inner, index in frame("UIKitCore", systemUUID, 1_000 + index, sub: [inner]) }
+        let card = try #require(cards(payload(crashes: [crash(root: root)])).first)
+        #expect(card.frames.count == 24)
+        #expect(card.frames.suffix(8).map(\.offset) == Array(0..<8))
     }
 
     @Test func aFrameWithoutAUUIDOrOffsetIsSkippedAndACardWithNoFrameIsNotMade() {
