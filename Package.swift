@@ -38,7 +38,7 @@ let package = Package(
         ),
         .target(
             name: "MidgarCommerceUI",
-            dependencies: ["MidgarCommerce", "MidgarUI"],
+            dependencies: ["MidgarCommerce", "MidgarUI", "MidgarStage"],
             exclude: ["README.md"],
             resources: [.process("Resources/Localizable.xcstrings")]
         ),

@@ -32,6 +32,10 @@ public protocol MidgarStageScene: AnyObject, Sendable {
     /// Whether nothing moves fast at `time`, where the stage asks the display for its resting rate.
     func isAtRest(at time: Double) -> Bool
 
+    /// The rate the scene needs at `time`. Unless a scene says otherwise it is the fastest rate while it moves and
+    /// the resting one when ``isAtRest(at:)`` is true.
+    func pace(at time: Double) -> MidgarStagePace
+
     /// The name of the part of the scene at `time`, such as "drift" or "flight". The stage logs the pacing of each
     /// part on its own, so a scene can tell a stumble while the display settles from one in its fast motion.
     func phase(at time: Double) -> String
@@ -43,6 +47,7 @@ public protocol MidgarStageScene: AnyObject, Sendable {
 
 extension MidgarStageScene {
     public func renderScale(at time: Double) -> CGFloat { 1 }
+    public func pace(at time: Double) -> MidgarStagePace { isAtRest(at: time) ? .rest : .full }
     public func phase(at time: Double) -> String { "" }
 }
 #endif

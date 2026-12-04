@@ -357,3 +357,19 @@ import Testing
         #expect(MidgarOnAccentLabel.isLight(MidgarColor.RGBA(hex: 0x5B5BD6)) == false)
     }
 }
+
+@Suite struct PaywallStageHeightTests {
+    #if !os(tvOS)
+    @MainActor @Test func aPhoneGivesTheStageAQuarterOfItsWindowWithinLimits() {
+        #expect(MidgarPaywallPitch.stageHeight(isCompact: true, windowHeight: 812) == 203)
+        #expect(MidgarPaywallPitch.stageHeight(isCompact: true, windowHeight: 400) == 140)
+        #expect(MidgarPaywallPitch.stageHeight(isCompact: true, windowHeight: 1400) == 230)
+    }
+
+    @MainActor @Test func aPitchWithAColumnToItselfGetsATallerStage() {
+        #expect(MidgarPaywallPitch.stageHeight(isCompact: false, windowHeight: 800) == 240)
+        #expect(MidgarPaywallPitch.stageHeight(isCompact: false, windowHeight: 500) == 200)
+        #expect(MidgarPaywallPitch.stageHeight(isCompact: false, windowHeight: 2000) == 320)
+    }
+    #endif
+}

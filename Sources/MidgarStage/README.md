@@ -1,7 +1,35 @@
 # MidgarStage
 
-On iPhone, iPad and Apple TV: a Metal surface that holds a ProMotion display at 120 while the app builds itself underneath: `MidgarStageView` draws an app's `MidgarStageScene` on a thread of its own from a `CAMetalDisplayLink` asked for one rate and no range (a range settles on 80 as soon as anything animates over the layer), rests at 30 when the scene says nothing moves, and logs its pacing (`<label> in flight: ... fps of ... asked, ... late`). `MidgarCurtain` raises a stage in a window above the app's and fades it away at the display's full rate; `UIView.fadeAtFullRate` is the fade to use over a stage.
+On iPhone, iPad and Apple TV (the hero below also on the Mac): a Metal surface that holds a ProMotion display at 120 while the app builds itself underneath: `MidgarStageView` draws an app's `MidgarStageScene` on a thread of its own from a `CAMetalDisplayLink` asked for one rate and no range (a range settles on 80 as soon as anything animates over the layer), rests at 30 when the scene says nothing moves, and logs its pacing (`<label> in flight: ... fps of ... asked, ... late`). `MidgarCurtain` raises a stage in a window above the app's and fades it away at the display's full rate; `UIView.fadeAtFullRate` is the fade to use over a stage.
 
 The rules behind it were measured on Solar Beam's opening and Master of Flags' globe (memory `promotion-single-rate-display-link`): the display is uneven for about 0.7 s after an app's first frame, so a scene holds its fast motion until `MidgarStageTick.onTimeRun` shows a steady run; shaders are compiled with the app; `CADisableMinimumFrameDurationOnPhone` must be in the app's Info.plist or a single 120 runs at 60.
 
 Used by Double Kick's opening. Solar Beam's opening predates it and still carries its own copy (`SolarBeamOpening`).
+
+## Hero
+
+The moving picture at the top of a paywall or an offer, one engine for every app: `MidgarHeroView` (UIKit on iPhone, iPad and Apple TV; AppKit on the Mac from macOS 14) and `MidgarHero` for SwiftUI, which shows one settled picture of the same hero where no stage runs (visionOS, iOS 16, macOS 13). An app tells its hero apart with two things:
+
+- a `MidgarHeroLook`: the light (`glow`, `aurora`, `nebula`, `sun`, `waves`), up to four colours with an optional set for a light surface, what drifts through it (`dust`, `stars`, `embers`, `snow`), how the cards hang (`spotlight`, `fan`, `orbit`, `wall(columns:)`), and whether the light takes its colours from the front card's own picture (`lightFollowsCards`);
+- its cards (`MidgarHeroCard`): the buyer's own pictures wherever the app has them (covers, flags, photographs, posters), else a bundled picture or `MidgarHeroCard.symbol`. A hero handed the same ids again keeps the cards it has.
+
+```swift
+let hero = MidgarHeroView(look: MidgarHeroLook(palette: [MidgarHeroColor(hex: 0xFF8A3D)], motes: .embers, arrangement: .fan))
+hero.show(cards)          // uploaded off the main thread, arrive with an entrance
+hero.pulse()              // a plan was chosen
+hero.celebrate()          // a purchase went through; keep the screen up for MidgarHeroView.celebrationWorthWatching
+hero.energy = level       // 0 to 1, such as the music that plays
+```
+
+What it does by itself, so no app has to:
+
+- The surface is clear wherever nothing is drawn and the light reaches past the view by `bleed` and fades out, so the hero has no edge. The view that holds it must not clip.
+- It never makes a screen wait for Metal: `MidgarHeroRenderer.prepare()` at launch compiles the pipelines two seconds in, off the main thread, and every hero shares them; the renderer and the cards' textures are made on a queue of their own (`MidgarHeroWorkshop`). Measured on the iPhone XS: made in 0 to 5 ms on the main thread, on screen 38 to 74 ms later.
+- It draws on a thread of its own (`MidgarStageLoop`) and asks the display only for what the moment needs (`MidgarHeroDirector`): the fastest rate for an entrance, a pulse, a celebration and a lean, 60 while the cards drift or music plays, 30 at rest. The light is drawn at a third of the pixels and at most 31 times a second, since it is soft everywhere; cards and motes at every pixel.
+- The cards lean with the device (`MidgarHeroLean`, one motion manager for every hero) and toward the pointer on a Mac.
+- Reduce Motion gives one settled picture that is drawn once and held; Low Power Mode never asks for the fastest rate; a hero that scrolled away (`isOutOfSight`), a covered Mac window and the background draw nothing.
+- It logs `<label> made in N ms on the main thread`, `<label> on screen N ms after it was made` and the pacing of every stretch. Launch a Debug build with `MIDGAR_HERO_REHEARSAL=1` and the hero pulses twice, celebrates and hears two seconds of music by itself, which is how a device run is judged without a hand on the device.
+
+Every frame is `MidgarHeroDirector.frame(look:moment:aspect:)`, a pure function of the look and the moment, so the choreography is unit tested and `MidgarHeroRenderer.snapshot` draws any moment to a picture (`MidgarHeroSnapshotTests`, `MIDGAR_SNAPSHOT_DIR`).
+
+In `MidgarPlanPaywall` it is `MidgarPaywallArtwork.stage`; the paywall pulses it when the plan changes and celebrates on a purchase. Hand-written paywalls host `MidgarHeroView` themselves (Flaccy: `PaywallHeroStage`).

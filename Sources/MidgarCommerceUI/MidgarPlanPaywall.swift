@@ -122,7 +122,7 @@ struct MidgarPlanPaywallContent: View {
     private func layout(_ arrangement: MidgarPaywallArrangement, size: CGSize, density: MidgarPaywallBarDensity) -> some View {
         switch arrangement {
         case .single:
-            singleColumn(density)
+            singleColumn(density, height: size.height)
         case .twoColumns:
             twoColumns(height: size.height, fold: fold?.axis == .columns ? fold : nil, density: density)
         case .divided:
@@ -132,11 +132,11 @@ struct MidgarPlanPaywallContent: View {
         }
     }
 
-    private func singleColumn(_ density: MidgarPaywallBarDensity) -> some View {
+    private func singleColumn(_ density: MidgarPaywallBarDensity, height: CGFloat) -> some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: theme.spacing.xl) {
-                    MidgarPaywallPitch(hero: model.configuration.hero, isCompact: true)
+                    pitch(isCompact: true, windowHeight: height)
                     purchaseChoices(density)
                 }
                 .padding(.horizontal, theme.spacing.l)
@@ -165,7 +165,7 @@ struct MidgarPlanPaywallContent: View {
     private func pitchColumn(height: CGFloat) -> some View {
         ScrollView {
             VStack(spacing: theme.spacing.xl) {
-                MidgarPaywallPitch(hero: model.configuration.hero, isCompact: Self.isTV, inlinesSymbol: Self.isTV)
+                pitch(isCompact: Self.isTV, inlinesSymbol: Self.isTV, windowHeight: height)
                 if Self.isTV {
                     timeline
                 }
@@ -208,7 +208,7 @@ struct MidgarPlanPaywallContent: View {
         let density = MidgarPaywallBarDensity.density(forHeight: height - fold.frame.maxY, isAccessibilitySize: isAccessibilitySize)
         return VStack(spacing: 0) {
             ScrollView {
-                MidgarPaywallPitch(hero: model.configuration.hero, isCompact: true)
+                pitch(isCompact: true, windowHeight: fold.frame.minY * 2)
                     .padding(.horizontal, theme.spacing.l)
                     .padding(.vertical, theme.spacing.l)
                     .frame(maxWidth: 560)
@@ -220,6 +220,14 @@ struct MidgarPlanPaywallContent: View {
             Color.clear.frame(height: fold.frame.height)
             purchaseColumn(density, isFoldAligned: true)
         }
+    }
+
+    /// The pitch, with a stage hero told which plan is chosen and how many purchases went through.
+    private func pitch(isCompact: Bool, inlinesSymbol: Bool = false, windowHeight: CGFloat) -> some View {
+        MidgarPaywallPitch(
+            hero: model.configuration.hero, isCompact: isCompact, inlinesSymbol: inlinesSymbol,
+            pulse: model.selectedID, celebration: model.successCount, windowHeight: windowHeight
+        )
     }
 
     private static var pitchColumnWidth: CGFloat {

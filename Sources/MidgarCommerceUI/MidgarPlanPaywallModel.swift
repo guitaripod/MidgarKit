@@ -1,5 +1,6 @@
 import MidgarCommerce
 import MidgarCore
+import MidgarStage
 import MidgarUI
 import Observation
 import StoreKit
@@ -179,9 +180,22 @@ final class MidgarPlanPaywallModel {
             break
         }
         countFeedback(for: event)
-        onEvent(event)
+        tell(event)
         if event.isSuccess {
             Task { await load() }
+        }
+    }
+
+    /// Tells the app. A success under a stage hero is told once its celebration has been seen, since the app
+    /// closes the paywall on it.
+    private func tell(_ event: MidgarPaywallEvent) {
+        guard event.isSuccess, case .stage = configuration.hero.artwork, let celebration = MidgarHero.celebrationWorthWatching else {
+            onEvent(event)
+            return
+        }
+        Task {
+            try? await Task.sleep(for: celebration)
+            onEvent(event)
         }
     }
 

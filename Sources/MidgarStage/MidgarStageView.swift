@@ -22,6 +22,7 @@ public final class MidgarStageView: UIView {
     private var loop: MidgarStageLoop?
     private var lifecycle: [NSObjectProtocol] = []
     private var watchdog: Task<Void, Never>?
+    private var isHolding = false
 
     /// How long the Metal display link has to deliver its first frame before a plain one takes over.
     private static let patienceForAFirstFrame: Duration = .milliseconds(750)
@@ -29,17 +30,20 @@ public final class MidgarStageView: UIView {
     /// - Parameters:
     ///   - label: how the stage names itself in the log, such as "Opening stage".
     ///   - pixelFormat: the layer's pixel format; the scene's pipelines draw into it.
+    ///   - isOpaque: false for a stage whose scene leaves pixels clear, so what lies behind the view shows through
+    ///     them. The scene then draws with premultiplied alpha.
     ///   - makeScene: builds the scene from the device and the pixel format. Pipelines are best built here, from
     ///     shaders compiled with the app, since a runtime compile is a visible pause on an older phone.
     public init(
         label: String,
         pixelFormat: MTLPixelFormat = .bgra8Unorm_srgb,
+        isOpaque: Bool = true,
         makeScene: (MTLDevice, MTLPixelFormat) throws -> MidgarStageScene
     ) {
         self.label = label
         super.init(frame: .zero)
-        isOpaque = true
-        backgroundColor = .black
+        self.isOpaque = isOpaque
+        backgroundColor = isOpaque ? .black : .clear
         isUserInteractionEnabled = false
         guard let metalLayer, let device = MTLCreateSystemDefaultDevice() else {
             MidgarLog.error("\(label) has no Metal device", category: .ui)
@@ -47,7 +51,7 @@ public final class MidgarStageView: UIView {
         }
         metalLayer.device = device
         metalLayer.framebufferOnly = true
-        metalLayer.isOpaque = true
+        metalLayer.isOpaque = isOpaque
         metalLayer.pixelFormat = pixelFormat
         do {
             let began = CACurrentMediaTime()
@@ -121,20 +125,36 @@ public final class MidgarStageView: UIView {
         let center = NotificationCenter.default
         lifecycle = [
             center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak loop] _ in loop?.setPaused(true) },
-            center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak loop] _ in loop?.setPaused(false) },
+            center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.resumeAfterBackground() }
+            },
         ]
         loop.start()
-        watchdog = Task { [weak loop] in
+        if isHolding { loop.setPaused(true) }
+        watchdog = Task { [weak self, weak loop] in
             try? await Task.sleep(for: Self.patienceForAFirstFrame)
-            guard !Task.isCancelled, let loop, !loop.hasDrawn else { return }
+            guard !Task.isCancelled, let loop, !loop.hasDrawn, self?.isHolding == false else { return }
             loop.fallBackToPlainLink()
         }
+    }
+
+    /// Holds the frames, keeping the last one on screen, or lets them run again. For a scene that has nothing left
+    /// to move, or a stage that is on screen but out of sight. A stage in a window draws until it is told to hold.
+    public func setHolding(_ holding: Bool) {
+        isHolding = holding
+        loop?.setPaused(holding)
     }
 
     /// Stops drawing and keeps the last frame on screen, as when a curtain fades the stage away: frames drawn under a
     /// fade compete with it for nothing.
     public func freeze() {
         stop()
+    }
+
+    /// Lets the frames run again in the foreground, unless the stage was told to hold them.
+    private func resumeAfterBackground() {
+        guard !isHolding else { return }
+        loop?.setPaused(false)
     }
 
     private func stop() {

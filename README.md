@@ -25,7 +25,7 @@ Add `MidgarKit` to every app target that ships. MidgarKit is one package with se
 | `MidgarKit` | Umbrella: `@_exported import` of every product below | all products |
 | `MidgarCore` | Logging, config, HTTP, identity, signals, `MidgarKitVersion` | Foundation, os, Security, DeviceCheck, MetricKit, CryptoKit (Apple only) |
 | `MidgarCommerce` | StoreKit purchases and entitlements | MidgarCore, StoreKit |
-| `MidgarCommerceUI` | The shared paywalls: `MidgarPaywall` and the plan picker `MidgarPlanPaywall` (fold-aware, every platform) | MidgarCommerce, MidgarUI, StoreKit, SwiftUI |
+| `MidgarCommerceUI` | The shared paywalls: `MidgarPaywall` and the plan picker `MidgarPlanPaywall` (fold-aware, every platform) | MidgarCommerce, MidgarUI, MidgarStage, StoreKit, SwiftUI |
 | `MidgarCredits` | AI credit packs on the Midgar ID wallet: balance, history, pack purchase and fast-track credit (replaces `AICredits`) | MidgarCore, MidgarCommerce |
 | `MidgarCreditsUI` | The credit store screen for packs on the Midgar ID wallet | MidgarCommerceUI, MidgarCredits, MidgarUI |
 | `MidgarAccount` | Sign in with Apple and account linking | MidgarCore, AuthenticationServices |
@@ -33,6 +33,7 @@ Add `MidgarKit` to every app target that ships. MidgarKit is one package with se
 | `MidgarPortal` | The portal: catalog, entry card and view, `Midgar.present`, telemetry, resources, privacy manifest | MidgarUI, MidgarCore, StoreKit, UIKit, AppKit, SwiftUI, QuartzCore, CoreText, ImageIO |
 | `MidgarIntelligence` | On-device and cloud model access, FoundationModels behind `#if canImport(FoundationModels)` | MidgarCore, FoundationModels |
 | `MidgarDemo` | Demo mode and seeded data | MidgarCore |
+| `MidgarStage` | Metal stages drawn off the main thread: an opening stage and the hero every paywall shares (`MidgarHeroView`, `MidgarHero`) | MidgarCore, Metal, QuartzCore, CoreMotion, UIKit, AppKit, SwiftUI |
 
 No product re-exports an Apple framework. A host that only wants the portal can depend on `MidgarPortal` and `import MidgarPortal`. `MidgarAccount` is still a placeholder; Sign in with Apple linking lives on `MidgarIdentity` in MidgarCore. Package traits are not used: FoundationModels is gated with `canImport`, which needs no host configuration.
 

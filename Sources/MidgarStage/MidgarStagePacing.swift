@@ -1,5 +1,15 @@
 import Foundation
 
+/// How fast a stage asks the display to show its frames.
+public enum MidgarStagePace: Sendable, Equatable {
+    /// Nothing moves fast: 30 frames a second, which divides both 60 and 120.
+    case rest
+    /// Slow, steady motion, such as a picture that drifts: 60 frames a second on every display.
+    case calm
+    /// Fast motion: the display's fastest rate, 120 on a ProMotion display.
+    case full
+}
+
 /// How evenly a stage's frames reached the screen, counted from the display link's own timestamps, so a run on a
 /// real device can say whether it held the display's rate instead of leaving that to an impression.
 public struct MidgarStagePacing: Equatable, Sendable {

@@ -1,3 +1,4 @@
+import MidgarStage
 import MidgarUI
 import SwiftUI
 
@@ -8,9 +9,16 @@ struct MidgarPaywallPitch: View {
     let isCompact: Bool
     /// Draws a symbol beside the title instead of above it, to save a row of height. Pictures stay above.
     var inlinesSymbol = false
+    /// A stage hero pulses when this changes, and celebrates when `celebration` does.
+    var pulse: AnyHashable?
+    var celebration: AnyHashable?
+    /// The height of the window the pitch is laid out in, which a stage hero takes its own height from.
+    var windowHeight: CGFloat = 800
 
     @Environment(\.midgarTheme) private var theme
     @State private var picture: Image?
+    @State private var cards: [MidgarHeroCard] = []
+    @State private var stageIsOutOfSight = false
     @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = MidgarPaywallPitch.baseIconWidth
 
     var body: some View {
@@ -40,8 +48,13 @@ struct MidgarPaywallPitch: View {
         }
         .frame(maxWidth: .infinity)
         .task {
-            if case .picture(_, let load) = hero.artwork {
+            switch hero.artwork {
+            case .picture(_, let load):
                 picture = await load()
+            case .stage(let stage):
+                cards = await stage.cards()
+            case .symbol, .image, nil:
+                break
             }
         }
     }
@@ -74,9 +87,34 @@ struct MidgarPaywallPitch: View {
                 .frame(height: isCompact ? 132 : 180)
                 .clipShape(RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous))
                 .accessibilityHidden(true)
+        case .stage(let stage):
+            stageArtwork(stage)
         case nil:
             EmptyView()
         }
+    }
+
+    /// The moving hero. Its light reaches up and out to the edges of the page and down behind the headline, and it
+    /// stops drawing while it is scrolled away.
+    private func stageArtwork(_ stage: MidgarPaywallStage) -> some View {
+        MidgarHero(
+            look: stage.look, cards: cards, pulse: pulse, celebration: celebration,
+            bleed: EdgeInsets(top: theme.spacing.xl, leading: theme.spacing.l, bottom: 44, trailing: theme.spacing.l),
+            isOutOfSight: stageIsOutOfSight
+        )
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.stageHeight(isCompact: isCompact, windowHeight: windowHeight))
+        .modifier(MidgarSightWatch(isOutOfSight: $stageIsOutOfSight))
+    }
+
+    /// A quarter of the window in one column, so the plans keep their place on a short phone, and more beside
+    /// the purchase, where the pitch has a column to itself.
+    static func stageHeight(isCompact: Bool, windowHeight: CGFloat) -> CGFloat {
+        #if os(tvOS)
+        300
+        #else
+        isCompact ? min(max(windowHeight * 0.25, 140), 230) : min(max(windowHeight * 0.3, 200), 320)
+        #endif
     }
 
     private func symbolArtwork(_ name: String, color: Color? = nil) -> some View {
@@ -147,5 +185,21 @@ struct MidgarPaywallPitch: View {
         #else
         480
         #endif
+    }
+}
+
+/// Tells a view when it has scrolled out of sight, where the system can say so.
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
+private struct MidgarSightWatch: ViewModifier {
+    @Binding var isOutOfSight: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, macOS 15.0, tvOS 18.0, visionOS 2.0, *) {
+            content.onScrollVisibilityChange(threshold: 0.02) { isVisible in
+                isOutOfSight = !isVisible
+            }
+        } else {
+            content
+        }
     }
 }

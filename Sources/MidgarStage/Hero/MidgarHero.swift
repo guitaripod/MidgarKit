@@ -1,0 +1,255 @@
+#if canImport(SwiftUI) && canImport(Metal) && canImport(QuartzCore)
+import CoreGraphics
+import Metal
+import MidgarCore
+import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
+
+/// The hero for a SwiftUI screen: ``MidgarHeroView`` where a stage can run, and one settled picture of the same
+/// hero everywhere else, such as a Mac window and visionOS.
+///
+/// Give it a frame; its light reaches past that frame by `bleed`, so nothing above it in the hierarchy may clip.
+public struct MidgarHero: View {
+    private let look: MidgarHeroLook
+    private let cards: [MidgarHeroCard]
+    private let pulse: AnyHashable?
+    private let celebration: AnyHashable?
+    private let energy: Double
+    private let bleed: EdgeInsets
+    private let isOutOfSight: Bool
+    private let label: String
+
+    public static let standardBleed = EdgeInsets(top: 28, leading: 24, bottom: 44, trailing: 24)
+
+    /// - Parameters:
+    ///   - pulse: the hero pulses whenever this value changes from one value to another, such as the plan that is
+    ///     chosen. The first value to arrive is not a change.
+    ///   - celebration: the hero celebrates whenever this value changes, such as a count of purchases.
+    ///   - energy: how lively the light is, from 0 to 1.
+    ///   - isOutOfSight: true while the hero has scrolled away, where it draws nothing.
+    ///   - label: how the hero names itself in the log.
+    public init(
+        look: MidgarHeroLook, cards: [MidgarHeroCard] = [], pulse: AnyHashable? = nil, celebration: AnyHashable? = nil,
+        energy: Double = 0, bleed: EdgeInsets = MidgarHero.standardBleed, isOutOfSight: Bool = false,
+        label: String = "Paywall hero"
+    ) {
+        self.look = look
+        self.cards = cards
+        self.pulse = pulse
+        self.celebration = celebration
+        self.energy = energy
+        self.bleed = bleed
+        self.isOutOfSight = isOutOfSight
+        self.label = label
+    }
+
+    public var body: some View {
+        content
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    /// How long a celebration is worth watching before the screen that shows it closes. Nil where the hero does
+    /// not move: under Reduce Motion, and where it is a still picture.
+    @MainActor public static var celebrationWorthWatching: Duration? {
+        #if (canImport(UIKit) && !os(watchOS) && !os(visionOS)) || os(macOS)
+        if #available(iOS 17.0, tvOS 17.0, macOS 14.0, *) {
+            return MidgarHeroView.celebrationWorthWatching
+        }
+        #endif
+        return nil
+    }
+
+    @ViewBuilder private var content: some View {
+        #if canImport(UIKit) && !os(watchOS) && !os(visionOS)
+        if #available(iOS 17.0, tvOS 17.0, *) {
+            MidgarHeroStage(
+                look: look, cards: cards, pulse: pulse, celebration: celebration, energy: energy, bleed: bleed,
+                isOutOfSight: isOutOfSight, label: label
+            )
+        } else {
+            MidgarHeroStill(look: look, cards: cards, bleed: bleed)
+        }
+        #elseif os(macOS)
+        if #available(macOS 14.0, *) {
+            MidgarHeroMacStage(
+                look: look, cards: cards, pulse: pulse, celebration: celebration, energy: energy, bleed: bleed,
+                isOutOfSight: isOutOfSight, label: label
+            )
+        } else {
+            MidgarHeroStill(look: look, cards: cards, bleed: bleed)
+        }
+        #else
+        MidgarHeroStill(look: look, cards: cards, bleed: bleed)
+        #endif
+    }
+}
+
+/// What a hero's SwiftUI wrapper remembers between updates, to tell a new plan or purchase from the one it has
+/// already shown.
+final class MidgarHeroMemory {
+    var pulse: AnyHashable?
+    var celebration: AnyHashable?
+
+    init(pulse: AnyHashable?, celebration: AnyHashable?) {
+        self.pulse = pulse
+        self.celebration = celebration
+    }
+
+    /// Whether `next` is a plan chosen after another. The first value to arrive is not a change.
+    func takesPulse(_ next: AnyHashable?) -> Bool {
+        guard pulse != next else { return false }
+        let hadOne = pulse != nil
+        pulse = next
+        return hadOne
+    }
+
+    func takesCelebration(_ next: AnyHashable?) -> Bool {
+        guard celebration != next else { return false }
+        celebration = next
+        return true
+    }
+}
+
+#if canImport(UIKit) && !os(watchOS) && !os(visionOS)
+@available(iOS 17.0, tvOS 17.0, *)
+private struct MidgarHeroStage: UIViewRepresentable {
+    let look: MidgarHeroLook
+    let cards: [MidgarHeroCard]
+    let pulse: AnyHashable?
+    let celebration: AnyHashable?
+    let energy: Double
+    let bleed: EdgeInsets
+    let isOutOfSight: Bool
+    let label: String
+
+    func makeCoordinator() -> MidgarHeroMemory {
+        MidgarHeroMemory(pulse: pulse, celebration: celebration)
+    }
+
+    func makeUIView(context: Context) -> MidgarHeroView {
+        MidgarHeroView(label: label, look: look)
+    }
+
+    func updateUIView(_ hero: MidgarHeroView, context: Context) {
+        hero.look = look
+        hero.bleed = UIEdgeInsets(top: bleed.top, left: bleed.leading, bottom: bleed.bottom, right: bleed.trailing)
+        hero.isOutOfSight = isOutOfSight
+        if hero.energy != energy { hero.energy = energy }
+        hero.show(cards)
+        if context.coordinator.takesPulse(pulse) { hero.pulse() }
+        if context.coordinator.takesCelebration(celebration) { hero.celebrate() }
+    }
+}
+#elseif os(macOS)
+@available(macOS 14.0, *)
+private struct MidgarHeroMacStage: NSViewRepresentable {
+    let look: MidgarHeroLook
+    let cards: [MidgarHeroCard]
+    let pulse: AnyHashable?
+    let celebration: AnyHashable?
+    let energy: Double
+    let bleed: EdgeInsets
+    let isOutOfSight: Bool
+    let label: String
+
+    func makeCoordinator() -> MidgarHeroMemory {
+        MidgarHeroMemory(pulse: pulse, celebration: celebration)
+    }
+
+    func makeNSView(context: Context) -> MidgarHeroView {
+        MidgarHeroView(label: label, look: look)
+    }
+
+    func updateNSView(_ hero: MidgarHeroView, context: Context) {
+        hero.look = look
+        hero.bleed = NSEdgeInsets(top: bleed.top, left: bleed.leading, bottom: bleed.bottom, right: bleed.trailing)
+        hero.isOutOfSight = isOutOfSight
+        if hero.energy != energy { hero.energy = energy }
+        hero.show(cards)
+        if context.coordinator.takesPulse(pulse) { hero.pulse() }
+        if context.coordinator.takesCelebration(celebration) { hero.celebrate() }
+    }
+}
+#endif
+
+/// One settled picture of a hero, painted once off the main thread for each size, appearance and set of cards.
+struct MidgarHeroStill: View {
+    let look: MidgarHeroLook
+    let cards: [MidgarHeroCard]
+    let bleed: EdgeInsets
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
+    @State private var painted: Painted?
+
+    private struct Painted {
+        let image: CGImage
+        let order: Order
+    }
+
+    /// Everything a still depends on. A new order paints a new picture.
+    struct Order: Hashable, Sendable {
+        var width: Double
+        var height: Double
+        var cards: [String]
+        var look: MidgarHeroLook
+        var onDark: Bool
+        var pixelsPerPoint: Double
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let order = Order(
+                width: Double(proxy.size.width), height: Double(proxy.size.height), cards: cards.map(\.id), look: look,
+                onDark: colorScheme == .dark, pixelsPerPoint: Double(displayScale)
+            )
+            Color.clear
+                .overlay(alignment: .topLeading) {
+                    if let painted, painted.order == order {
+                        Image(decorative: painted.image, scale: displayScale)
+                            .offset(x: -bleed.leading, y: -bleed.top)
+                            .transition(.opacity)
+                    }
+                }
+                .task(id: order) {
+                    guard order.width > 1, order.height > 1 else { return }
+                    let cards = cards, bleed = bleed
+                    let image = await MidgarHeroWorkshop.make { Self.paint(order, cards: cards, bleed: bleed) }
+                    guard !Task.isCancelled, let image else { return }
+                    withAnimation(.easeOut(duration: 0.45)) { painted = Painted(image: image, order: order) }
+                }
+        }
+    }
+
+    /// Paints the hero as it stands once its cards have arrived and its light has taken shape.
+    nonisolated static func paint(_ order: Order, cards: [MidgarHeroCard], bleed: EdgeInsets) -> CGImage? {
+        guard let device = MTLCreateSystemDefaultDevice() else { return nil }
+        do {
+            let renderer = try MidgarHeroRenderer(device: device)
+            let pictures = MidgarHeroWorkshop.pictures(of: cards, device: device)
+            let surfaceWidth = order.width + Double(bleed.leading + bleed.trailing)
+            let surfaceHeight = order.height + Double(bleed.top + bleed.bottom)
+            let placement = MidgarHeroPlacement.framed(
+                width: order.width, height: order.height, bleedTop: Double(bleed.top), bleedLeft: Double(bleed.leading),
+                bleedBottom: Double(bleed.bottom), bleedRight: Double(bleed.trailing)
+            )
+            let frame = MidgarHeroDirector.frame(
+                look: order.look,
+                moment: MidgarHeroMoment(time: 0, cardShapes: pictures.map(\.shape), cardsShownAt: 0, isStill: true),
+                aspect: placement.aspect
+            )
+            return renderer.snapshot(
+                frame, look: order.look, pictures: pictures, placement: placement, onDark: order.onDark,
+                pixelsPerPoint: order.pixelsPerPoint, width: Int(surfaceWidth * order.pixelsPerPoint),
+                height: Int(surfaceHeight * order.pixelsPerPoint)
+            )
+        } catch {
+            MidgarLog.error("Hero still could not be painted: \(error)", category: .ui)
+            return nil
+        }
+    }
+}
+#endif

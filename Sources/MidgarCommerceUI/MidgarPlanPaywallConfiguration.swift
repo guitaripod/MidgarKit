@@ -1,3 +1,4 @@
+import MidgarStage
 import MidgarUI
 import SwiftUI
 
@@ -24,12 +25,29 @@ public enum MidgarPaywallArtwork: Sendable {
     case image(Image)
     /// An SF Symbol that turns into a lightly blurred picture with the symbol over it once `load` returns one, such as the picture the customer was stopped at. A picture that never arrives leaves the symbol alone, as if none had been asked for. `load` runs on the main actor when the paywall appears.
     case picture(symbol: String, load: @Sendable @MainActor () async -> Image?)
+    /// A moving hero drawn with Metal: the app's own pictures hung in light.
+    case stage(MidgarPaywallStage)
 
     var isSymbolOnly: Bool {
         if case .symbol = self {
             return true
         }
         return false
+    }
+}
+
+/// A moving hero for the top of a paywall (`MidgarHero`): the app's look and the pictures it hangs, such as the
+/// customer's own covers or the flags they have learned. The hero pulses when a plan is chosen and celebrates a
+/// purchase, and the paywall then reports that purchase a moment later, so the celebration is seen before the app
+/// closes the paywall.
+public struct MidgarPaywallStage: Sendable {
+    public let look: MidgarHeroLook
+    /// The pictures to hang. Runs on the main actor when the paywall appears; none leaves the light alone.
+    public let cards: @Sendable @MainActor () async -> [MidgarHeroCard]
+
+    public init(look: MidgarHeroLook, cards: @escaping @Sendable @MainActor () async -> [MidgarHeroCard] = { [] }) {
+        self.look = look
+        self.cards = cards
     }
 }
 
