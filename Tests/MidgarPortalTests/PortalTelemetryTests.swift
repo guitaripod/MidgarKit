@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import MidgarCore
+@testable import MidgarCore
 @testable import MidgarPortal
 
 #if canImport(FoundationNetworking)
@@ -61,6 +61,8 @@ private final class PortalSignalsStub: URLProtocol, @unchecked Sendable {
 }
 
 @Suite(.serialized) struct PortalTelemetryTests {
+    /// A signals client that counts as an App Store copy, the only kind that sends: a test run is a
+    /// `DEBUG` build, which the client's own answer would keep silent.
     private func makeSignals(directory: URL) -> MidgarSignals {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [PortalSignalsStub.self]
@@ -70,7 +72,15 @@ private final class PortalSignalsStub: URLProtocol, @unchecked Sendable {
                 appID: "psywave",
                 session: URLSession(configuration: configuration)
             ),
-            directory: directory
+            config: { MidgarConfig() },
+            directory: directory,
+            appVersion: nil,
+            isTestInstall: { false },
+            logger: { _ in },
+            policy: .standard,
+            platform: MidgarSignalsPlatform.current,
+            now: { Date() },
+            sleep: { try await Task.sleep(for: $0) }
         )
     }
 
