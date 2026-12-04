@@ -110,8 +110,10 @@ final class PortalSnapshotTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         MidgarPlatform.simulated = .ios
         defer { MidgarPlatform.simulated = nil }
-        for width in [360.0, 393.0, 600.0] {
+        for (width, direction) in [(360.0, .leftToRight), (393.0, .leftToRight), (600.0, .leftToRight), (393.0, .rightToLeft)]
+            as [(Double, NSUserInterfaceLayoutDirection)] {
             let card = MidgarEntryView(config: MidgarConfig(enableTelemetry: false))
+            card.userInterfaceLayoutDirection = direction
             let size = CGSize(width: width, height: MidgarEntryView.preferredHeight + 40)
             let container = NSView(frame: CGRect(origin: .zero, size: size))
             container.wantsLayer = true
@@ -123,7 +125,7 @@ final class PortalSnapshotTests: XCTestCase {
             window.setFrameOrigin(CGPoint(x: -6000, y: -6000))
             window.orderFront(nil)
             spin(0.8)
-            try write(container, name: "entry-\(Int(width))", to: directory)
+            try write(container, name: "entry-\(Int(width))\(direction == .rightToLeft ? "-rtl" : "")", to: directory)
         }
     }
 }

@@ -472,3 +472,31 @@ final class PortalControllerTests: XCTestCase {
         }
     }
 }
+
+final class PortalEntryLayoutTests: XCTestCase {
+    func testTextStaysClearOfTheHoneycombInBothDirections() {
+        for width in stride(from: 280.0, through: 900.0, by: 20) {
+            for scale in [1.0, 2.0] {
+                let reach = PortalEntryLayout.honeycombReach * scale
+                let leftToRight = PortalEntryLayout(width: width, scale: scale, rightToLeft: false)
+                XCTAssertLessThanOrEqual(leftToRight.textX + leftToRight.textWidth, leftToRight.honeycombCentreX - reach + 0.001)
+                XCTAssertEqual(leftToRight.textX, PortalEntryLayout.margin * scale)
+
+                let rightToLeft = PortalEntryLayout(width: width, scale: scale, rightToLeft: true)
+                XCTAssertGreaterThanOrEqual(rightToLeft.textX, rightToLeft.honeycombCentreX + reach - 0.001)
+                XCTAssertEqual(rightToLeft.textX + rightToLeft.textWidth, width - PortalEntryLayout.margin * scale, accuracy: 0.001)
+            }
+        }
+    }
+
+    func testRightToLeftIsTheMirrorImage() {
+        let width = 393.0
+        let leftToRight = PortalEntryLayout(width: width, scale: 1, rightToLeft: false)
+        let rightToLeft = PortalEntryLayout(width: width, scale: 1, rightToLeft: true)
+        XCTAssertEqual(rightToLeft.honeycombCentreX, width - leftToRight.honeycombCentreX, accuracy: 0.001)
+        XCTAssertEqual(rightToLeft.textWidth, leftToRight.textWidth)
+        XCTAssertEqual(rightToLeft.glowStartX, 1 - leftToRight.glowStartX, accuracy: 0.001)
+        XCTAssertEqual(rightToLeft.glowEndX, 1 - leftToRight.glowEndX, accuracy: 0.001)
+        XCTAssertEqual(rightToLeft.backdropStartX, leftToRight.backdropEndX)
+    }
+}

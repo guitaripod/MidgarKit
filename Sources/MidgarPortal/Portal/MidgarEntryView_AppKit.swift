@@ -48,21 +48,31 @@ public final class MidgarEntryView: NSControl {
         backdrop.frame = bounds
         glow.frame = bounds
         renderer.rootLayer.frame = bounds
-        let center = CGPoint(x: max(bounds.width - 80, bounds.width * 0.64), y: bounds.height / 2)
+        let sides = PortalEntryLayout(
+            width: bounds.width, scale: PortalMetrics.scale, rightToLeft: userInterfaceLayoutDirection == .rightToLeft
+        )
+        let center = CGPoint(x: sides.honeycombCentreX, y: bounds.height / 2)
         renderer.setViewport(size: bounds.size, center: center, halfExtent: CGSize(width: 108, height: 78), diameter: 38)
         renderer.render(camera: .zero, intro: 99)
-        layoutLabels(textWidth: max(0, center.x - 66 * PortalMetrics.scale - 20 * PortalMetrics.scale))
+        backdrop.startPoint = CGPoint(x: sides.backdropStartX, y: 1)
+        backdrop.endPoint = CGPoint(x: sides.backdropEndX, y: 0)
+        glow.startPoint = CGPoint(x: sides.glowStartX, y: 0.5)
+        glow.endPoint = CGPoint(x: sides.glowEndX, y: 1.1)
+        for label in [titleLabel, subtitleLabel] {
+            label.alignment = sides.textStartsAtTheRight ? .right : .left
+        }
+        layoutLabels(x: sides.textX, textWidth: sides.textWidth)
     }
 
     /// Stacks the title and subtitle as one block, centred vertically in the card.
-    private func layoutLabels(textWidth: CGFloat) {
+    private func layoutLabels(x: CGFloat, textWidth: CGFloat) {
         let titleHeight = titleLabel.sizeThatFits(NSSize(width: textWidth, height: .greatestFiniteMagnitude)).height
         let subtitleHeight = min(subtitleLabel.sizeThatFits(NSSize(width: textWidth, height: .greatestFiniteMagnitude)).height, bounds.height * 0.4)
         let gap: CGFloat = 3
         let total = titleHeight + gap + subtitleHeight
         let bottom = (bounds.height - total) / 2
-        subtitleLabel.frame = NSRect(x: 20, y: bottom, width: textWidth, height: subtitleHeight)
-        titleLabel.frame = NSRect(x: 20, y: bottom + subtitleHeight + gap, width: textWidth, height: titleHeight)
+        subtitleLabel.frame = NSRect(x: x, y: bottom, width: textWidth, height: subtitleHeight)
+        titleLabel.frame = NSRect(x: x, y: bottom + subtitleHeight + gap, width: textWidth, height: titleHeight)
     }
 
     public override func mouseDown(with event: NSEvent) {
@@ -89,12 +99,8 @@ public final class MidgarEntryView: NSControl {
             PortalColor(r: 0.03, g: 0.035, b: 0.1).cgColor,
             PortalColor(r: 0.09, g: 0.1, b: 0.3).cgColor,
         ]
-        backdrop.startPoint = CGPoint(x: 0, y: 1)
-        backdrop.endPoint = CGPoint(x: 1, y: 0)
         glow.type = .radial
         glow.colors = [PortalColor.midgar.withAlpha(0.45).cgColor, PortalColor.midgar.withAlpha(0).cgColor]
-        glow.startPoint = CGPoint(x: 0.78, y: 0.5)
-        glow.endPoint = CGPoint(x: 1.25, y: 1.1)
         layer?.addSublayer(clip)
         clip.addSublayer(backdrop)
         clip.addSublayer(glow)

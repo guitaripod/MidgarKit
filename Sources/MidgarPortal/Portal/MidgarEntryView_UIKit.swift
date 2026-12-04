@@ -96,7 +96,10 @@ public final class MidgarEntryView: UIControl {
         backdrop.frame = bounds
         glow.frame = bounds
         renderer.rootLayer.frame = bounds
-        let center = CGPoint(x: max(bounds.width - 80 * PortalMetrics.scale, bounds.width * 0.64), y: bounds.height / 2)
+        let sides = PortalEntryLayout(
+            width: bounds.width, scale: PortalMetrics.scale, rightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft
+        )
+        let center = CGPoint(x: sides.honeycombCentreX, y: bounds.height / 2)
         renderer.setViewport(
             size: bounds.size,
             center: center,
@@ -104,17 +107,23 @@ public final class MidgarEntryView: UIControl {
             diameter: 38 * PortalMetrics.scale
         )
         renderer.render(camera: .zero, intro: 99)
-        layoutLabels(textWidth: max(0, center.x - 66 * PortalMetrics.scale - 20 * PortalMetrics.scale))
+        backdrop.startPoint = CGPoint(x: sides.backdropStartX, y: 0)
+        backdrop.endPoint = CGPoint(x: sides.backdropEndX, y: 1)
+        glow.startPoint = CGPoint(x: sides.glowStartX, y: 0.5)
+        glow.endPoint = CGPoint(x: sides.glowEndX, y: 1.1)
+        for label in [titleLabel, subtitleLabel] {
+            label.textAlignment = sides.textStartsAtTheRight ? .right : .left
+        }
+        layoutLabels(left: sides.textX, textWidth: sides.textWidth)
     }
 
     /// Stacks the title and subtitle as one block, centred vertically in the card.
-    private func layoutLabels(textWidth: CGFloat) {
+    private func layoutLabels(left: CGFloat, textWidth: CGFloat) {
         let limit = CGSize(width: textWidth, height: .greatestFiniteMagnitude)
         let titleHeight = titleLabel.sizeThatFits(limit).height
         let subtitleHeight = min(subtitleLabel.sizeThatFits(limit).height, bounds.height * 0.4)
         let gap = 3 * PortalMetrics.scale
         let top = (bounds.height - (titleHeight + gap + subtitleHeight)) / 2
-        let left = 20 * PortalMetrics.scale
         titleLabel.frame = CGRect(x: left, y: top, width: textWidth, height: titleHeight)
         subtitleLabel.frame = CGRect(x: left, y: top + titleHeight + gap, width: textWidth, height: subtitleHeight)
     }
@@ -134,12 +143,8 @@ public final class MidgarEntryView: UIControl {
             PortalColor(r: 0.03, g: 0.035, b: 0.1).cgColor,
             PortalColor(r: 0.09, g: 0.1, b: 0.3).cgColor,
         ]
-        backdrop.startPoint = CGPoint(x: 0, y: 0)
-        backdrop.endPoint = CGPoint(x: 1, y: 1)
         glow.type = .radial
         glow.colors = [PortalColor.midgar.withAlpha(0.45).cgColor, PortalColor.midgar.withAlpha(0).cgColor]
-        glow.startPoint = CGPoint(x: 0.78, y: 0.5)
-        glow.endPoint = CGPoint(x: 1.25, y: 1.1)
         layer.addSublayer(clip)
         clip.addSublayer(backdrop)
         clip.addSublayer(glow)
