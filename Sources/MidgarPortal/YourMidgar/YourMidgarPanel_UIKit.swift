@@ -136,7 +136,7 @@ final class YourMidgarPanelView: UIView {
 
 /// One app in the panel: icon, name, what they own or the tagline, and for a suggestion its price pill.
 @MainActor
-final class YourMidgarRowView: UIControl {
+final class YourMidgarRowView: PortalTapControl {
     let app: MidgarApp
 
     init(app: MidgarApp, owned: [OwnedItem], status: String?, priceLabel: String?) {

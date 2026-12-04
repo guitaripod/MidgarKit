@@ -136,9 +136,27 @@ final class PortalChipView: UIView {
     }
 }
 
+/// A control that sends `.primaryActionTriggered` when a touch lifts inside it, as `UIButton`
+/// does. A plain `UIControl` only sends touch events, so an action registered for the primary
+/// action would never run.
+@MainActor
+class PortalTapControl: UIControl {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        addTarget(self, action: #selector(sendPrimaryAction), for: .touchUpInside)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    @objc private func sendPrimaryAction() {
+        sendActions(for: .primaryActionTriggered)
+    }
+}
+
 /// The card's call to action: a lit capsule in the app's colour.
 @MainActor
-final class PortalPillControl: UIControl {
+final class PortalPillControl: PortalTapControl {
     private let label = UILabel()
     private let fill = CAGradientLayer()
     private var accent = PortalColor.midgar
