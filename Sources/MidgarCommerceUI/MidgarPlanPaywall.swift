@@ -171,7 +171,7 @@ struct MidgarPlanPaywallContent: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .mask(MidgarScrollFade())
             }
-            purchaseBar(density, pricesButton: isTour)
+            purchaseBar(density)
         }
     }
 
@@ -380,7 +380,8 @@ struct MidgarPlanPaywallContent: View {
         .frame(maxWidth: .infinity, minHeight: 200)
     }
 
-    private func purchaseBar(_ density: MidgarPaywallBarDensity, pricesButton: Bool = false) -> some View {
+    /// The pinned bar. A paywall that tours its benefits states the price on the button in every arrangement.
+    private func purchaseBar(_ density: MidgarPaywallBarDensity) -> some View {
         MidgarPurchaseBar(
             plan: model.phase == .ready ? model.selectedPlan : nil,
             density: model.phase == .ready ? density : .full,
@@ -393,7 +394,7 @@ struct MidgarPlanPaywallContent: View {
             restore: { Task { await model.restore() } },
             redeem: redeemAction,
             dismiss: dismiss,
-            pricesButton: pricesButton,
+            pricesButton: model.configuration.hero.isTour && !Self.isTV,
             focus: $focus
         )
     }
