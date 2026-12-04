@@ -1,6 +1,6 @@
 # MidgarCreditsUI
 
-The credit store of every app that sells AI credit packs on the Midgar ID wallet (roadmap P2.09), on top of MidgarCredits, MidgarCommerceUI and MidgarUI. It is its own target, so a paywall-only app links no credits code and an app that sells credits links this one. The `MidgarKit` umbrella re-exports it.
+The credit store of every app that sells AI credit packs on the Midgar ID wallet (roadmap P2.09), on top of MidgarCredits, MidgarCommerceUI, MidgarStage and MidgarUI. It is its own target, so a paywall-only app links no credits code and an app that sells credits links this one. The `MidgarKit` umbrella re-exports it.
 
 `MidgarCreditStoreView` is the screen of an app that sells AI credit packs on the Midgar ID wallet (MidgarCredits, roadmap P2.09). It takes the app's `MidgarCredits` (through the small `MidgarCreditStoreSource` protocol, so previews and tests pass a fake) and needs no other setup:
 

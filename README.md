@@ -27,7 +27,7 @@ Add `MidgarKit` to every app target that ships. MidgarKit is one package with se
 | `MidgarCommerce` | StoreKit purchases and entitlements | MidgarCore, StoreKit |
 | `MidgarCommerceUI` | The shared paywalls: `MidgarPaywall` and the plan picker `MidgarPlanPaywall` (fold-aware, every platform) | MidgarCommerce, MidgarUI, MidgarStage, StoreKit, SwiftUI |
 | `MidgarCredits` | AI credit packs on the Midgar ID wallet: balance, history, pack purchase and fast-track credit (replaces `AICredits`) | MidgarCore, MidgarCommerce |
-| `MidgarCreditsUI` | The credit store screen for packs on the Midgar ID wallet | MidgarCommerceUI, MidgarCredits, MidgarUI |
+| `MidgarCreditsUI` | The credit store screen for packs on the Midgar ID wallet, under the app's hero when it passes one | MidgarCommerceUI, MidgarCredits, MidgarStage, MidgarUI |
 | `MidgarAccount` | Sign in with Apple and account linking | MidgarCore, AuthenticationServices |
 | `MidgarUI` | Shared UIKit, AppKit and SwiftUI scaffolding | MidgarCore, UIKit, AppKit, SwiftUI, QuartzCore, CoreText, ImageIO |
 | `MidgarPortal` | The portal: catalog, entry card and view, `Midgar.present`, telemetry, resources, privacy manifest | MidgarUI, MidgarCore, StoreKit, UIKit, AppKit, SwiftUI, QuartzCore, CoreText, ImageIO |
