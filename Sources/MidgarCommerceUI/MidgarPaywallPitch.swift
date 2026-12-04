@@ -14,11 +14,14 @@ struct MidgarPaywallPitch: View {
     var celebration: AnyHashable?
     /// The height of the window the pitch is laid out in, which a stage hero takes its own height from.
     var windowHeight: CGFloat = 800
+    /// The card in front of a stage hero that tours the benefits. The hero writes it and brings what is written.
+    var front: Binding<String?>?
+    /// Shows the one line that names the card in front in place of the benefit rows, which then follow the plans.
+    var captionsTour = false
 
     @Environment(\.midgarTheme) private var theme
     @State private var picture: Image?
     @State private var cards: [MidgarHeroCard] = []
-    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = MidgarPaywallPitch.baseIconWidth
 
     var body: some View {
         VStack(spacing: isCompact ? theme.spacing.m : theme.spacing.l) {
@@ -41,8 +44,13 @@ struct MidgarPaywallPitch: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            if !hero.features.isEmpty {
-                features
+            if captionsTour, let front {
+                MidgarPaywallTourCaption(features: hero.tourStops, front: front)
+            } else if !hero.features.isEmpty {
+                MidgarPaywallFeatureRows(
+                    features: hero.features, isCompact: isCompact, front: front?.wrappedValue,
+                    pick: front.map { front in { front.wrappedValue = $0.card } }
+                )
             }
         }
         .frame(maxWidth: .infinity)
@@ -97,20 +105,24 @@ struct MidgarPaywallPitch: View {
     /// stops drawing while it is scrolled away.
     private func stageArtwork(_ stage: MidgarPaywallStage) -> some View {
         MidgarHero(
-            look: stage.look, cards: cards, pulse: pulse, celebration: celebration,
+            look: stage.look, cards: cards, pulse: pulse, celebration: celebration, front: front,
             bleed: EdgeInsets(top: theme.spacing.xl, leading: theme.spacing.l, bottom: 44, trailing: theme.spacing.l)
         )
         .frame(maxWidth: .infinity)
-        .frame(height: Self.stageHeight(isCompact: isCompact, windowHeight: windowHeight))
+        .frame(height: Self.stageHeight(isCompact: isCompact, windowHeight: windowHeight, captionsTour: captionsTour))
     }
 
     /// A quarter of the window in one column, so the plans keep their place on a short phone, and more beside
-    /// the purchase, where the pitch has a column to itself.
-    static func stageHeight(isCompact: Bool, windowHeight: CGFloat) -> CGFloat {
+    /// the purchase, where the pitch has a column to itself. A tour that names its cards in one line has given up
+    /// its rows above the plans, and its cards are what is read, so its hero takes some of the room they left.
+    static func stageHeight(isCompact: Bool, windowHeight: CGFloat, captionsTour: Bool = false) -> CGFloat {
         #if os(tvOS)
         300
         #else
-        isCompact ? min(max(windowHeight * 0.25, 140), 230) : min(max(windowHeight * 0.3, 200), 320)
+        if isCompact, captionsTour {
+            return min(max(windowHeight * 0.3, 160), 270)
+        }
+        return isCompact ? min(max(windowHeight * 0.25, 140), 230) : min(max(windowHeight * 0.3, 200), 320)
         #endif
     }
 
@@ -139,48 +151,5 @@ struct MidgarPaywallPitch: View {
         .frame(height: isCompact ? 96 : 148)
         .clipShape(RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous))
         .accessibilityHidden(true)
-    }
-
-    private static var baseIconWidth: CGFloat {
-        #if os(tvOS)
-        56
-        #else
-        34
-        #endif
-    }
-
-    private var features: some View {
-        VStack(alignment: .leading, spacing: isCompact ? theme.spacing.s : theme.spacing.m) {
-            ForEach(hero.features) { feature in
-                HStack(alignment: .firstTextBaseline, spacing: theme.spacing.m) {
-                    Image(systemName: feature.symbol)
-                        .foregroundStyle(theme.accent.color)
-                        .frame(width: iconWidth)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: theme.spacing.xxs) {
-                        Text(verbatim: feature.title)
-                            .midgarFont(.body)
-                            .foregroundStyle(theme.label.color)
-                        if let detail = feature.detail {
-                            Text(verbatim: detail)
-                                .midgarFont(.subheadline)
-                                .foregroundStyle(theme.secondaryLabel.color)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .frame(maxWidth: Self.featuresWidth, alignment: .leading)
-        .frame(maxWidth: .infinity)
-    }
-
-    private static var featuresWidth: CGFloat {
-        #if os(tvOS)
-        820
-        #else
-        480
-        #endif
     }
 }

@@ -35,14 +35,25 @@ struct MidgarPurchaseBar: View {
     let restore: () -> Void
     var redeem: (() -> Void)?
     var dismiss: MidgarPaywallDismissButton?
+    /// States the price on the button itself, and drops the line above it where that line said only the price.
+    var pricesButton = false
     let focus: FocusState<MidgarPaywallFocus?>.Binding
 
     @Environment(\.midgarTheme) private var theme
 
+    private var offerLine: String? {
+        pricesButton ? plan?.pricedButton.offerLine : plan?.offerLine
+    }
+
+    private var buttonTitle: String {
+        guard let plan else { return MidgarCommerceUIStrings.continueButton }
+        return pricesButton ? plan.pricedButton.title : plan.ctaTitle
+    }
+
     var body: some View {
         VStack(spacing: theme.spacing.s) {
-            if let plan {
-                Text(verbatim: plan.offerLine)
+            if let offerLine {
+                Text(verbatim: offerLine)
                     .midgarFont(.subheadline)
                     .foregroundStyle(theme.label.color)
                     .multilineTextAlignment(.center)
@@ -79,8 +90,10 @@ struct MidgarPurchaseBar: View {
     private var purchaseButton: some View {
         Button(action: purchase) {
             ZStack {
-                Text(verbatim: plan?.ctaTitle ?? MidgarCommerceUIStrings.continueButton)
+                Text(verbatim: buttonTitle)
                     .midgarFont(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .modifier(MidgarOnAccentLabel())
                     .opacity(isPurchasing ? 0 : 1)
                 if isPurchasing {

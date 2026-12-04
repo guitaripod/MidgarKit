@@ -1,9 +1,11 @@
 import MidgarUI
 import SwiftUI
 
-/// The name of the coordinate space the paywall measures its backdrop in.
+/// The names a paywall gives its own places: the coordinate space it measures its backdrop in, and the top of its
+/// scrolling column.
 enum MidgarPaywallSpace {
     static let name = "midgar.paywall"
+    static let top = "midgar.paywall.top"
 }
 
 /// A backdrop gradient and the size of the paywall it is drawn across.

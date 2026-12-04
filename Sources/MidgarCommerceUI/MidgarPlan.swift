@@ -20,6 +20,17 @@ struct MidgarPlan: Identifiable, Equatable {
     /// The line above the purchase button.
     let offerLine: String
     let ctaTitle: String
+    /// What the plan costs with how often, e.g. `$19.99/year`, or the price of a one-time product.
+    let priceLine: String
+
+    /// The purchase button's title with the price in it, and the line that is still worth stating above it. A
+    /// plan with an introductory offer keeps its title and its offer line, since the offer is what both say.
+    var pricedButton: (title: String, offerLine: String?) {
+        if trial != nil {
+            return (ctaTitle, offerLine)
+        }
+        return (ctaTitle + " · " + priceLine, offerLine == priceLine ? nil : offerLine)
+    }
 
     var isSubscription: Bool {
         if case .subscription = kind {
@@ -119,7 +130,8 @@ struct MidgarPlanCatalog: Equatable {
             badge: badge,
             trial: presentation,
             offerLine: summary ?? renewal,
-            ctaTitle: ctaTitle(for: presentation)
+            ctaTitle: ctaTitle(for: presentation),
+            priceLine: renewal
         )
     }
 
@@ -141,7 +153,8 @@ struct MidgarPlanCatalog: Equatable {
             badge: nil,
             trial: nil,
             offerLine: ([MidgarCommerceUIStrings.oneTimeOffer(product.displayPrice)] + (note.map { [$0] } ?? [])).joined(separator: " "),
-            ctaTitle: MidgarCommerceUIStrings.continueButton
+            ctaTitle: MidgarCommerceUIStrings.continueButton,
+            priceLine: product.displayPrice
         )
     }
 

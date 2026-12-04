@@ -230,7 +230,7 @@ private struct MidgarPlanHover<S: Shape>: ViewModifier {
 
 /// A tick of selection feedback when the selected plan changes, where the OS has it (visionOS 26 and later, every other platform from 17).
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
-private struct MidgarSelectionFeedback: ViewModifier {
+struct MidgarSelectionFeedback: ViewModifier {
     let trigger: String?
 
     @ViewBuilder

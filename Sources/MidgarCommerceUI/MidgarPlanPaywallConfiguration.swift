@@ -7,13 +7,17 @@ public struct MidgarPaywallFeature: Sendable, Equatable, Identifiable {
     public let symbol: String
     public let title: String
     public let detail: String?
+    /// The id of the card on the paywall's stage hero that shows this benefit. With one, the paywall tours its
+    /// benefits (``MidgarPaywallHero/isTour``).
+    public let card: String?
 
     public var id: String { symbol + "|" + title }
 
-    public init(symbol: String, title: String, detail: String? = nil) {
+    public init(symbol: String, title: String, detail: String? = nil, card: String? = nil) {
         self.symbol = symbol
         self.title = title
         self.detail = detail
+        self.card = card
     }
 }
 
@@ -63,6 +67,21 @@ public struct MidgarPaywallHero: Sendable {
         self.subtitle = subtitle
         self.artwork = artwork
         self.features = features
+    }
+
+    /// Whether the paywall tours its benefits: a stage hero whose cards each show one, named by
+    /// ``MidgarPaywallFeature/card``. In one column the hero's hand then moves from benefit to benefit with one
+    /// line under the headline that names the card in front, the plans stand side by side right under it with the
+    /// price on the purchase button, and the full list of benefits follows the plans. In two columns the rows stay
+    /// beside the hero and the one in front is marked. Hang the cards in the order of the benefits.
+    public var isTour: Bool {
+        guard case .stage = artwork else { return false }
+        return features.contains { $0.card != nil }
+    }
+
+    /// The benefits that have a card, in order.
+    var tourStops: [MidgarPaywallFeature] {
+        features.filter { $0.card != nil }
     }
 }
 

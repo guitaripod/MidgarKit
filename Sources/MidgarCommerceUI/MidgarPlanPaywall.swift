@@ -77,6 +77,8 @@ public struct MidgarPlanPaywall: View {
 struct MidgarPlanPaywallContent: View {
     @State private var model: MidgarPlanPaywallModel
     @State private var fold: MidgarFoldDivision?
+    /// The card in front of a hero that tours the benefits.
+    @State private var front: String?
     @FocusState private var focus: MidgarPaywallFocus?
     @Environment(\.midgarTheme) private var theme
     @Environment(\.purchase) private var purchaseAction
@@ -115,8 +117,21 @@ struct MidgarPlanPaywallContent: View {
         .task {
             await model.load()
             focusSelectedPlan()
+            #if DEBUG
+            await rehearseTour()
+            #endif
         }
     }
+
+    #if DEBUG
+    /// A run with no hand on the device (`MIDGAR_HERO_REHEARSAL` in the environment): once the hero has rehearsed
+    /// by itself, the paywall asks for its last benefit's card the way a tap on that benefit's row does.
+    private func rehearseTour() async {
+        guard ProcessInfo.processInfo.environment["MIDGAR_HERO_REHEARSAL"] != nil, model.configuration.hero.isTour else { return }
+        try? await Task.sleep(for: .seconds(22))
+        front = model.configuration.hero.tourStops.last?.card
+    }
+    #endif
 
     @ViewBuilder
     private func layout(_ arrangement: MidgarPaywallArrangement, size: CGSize, density: MidgarPaywallBarDensity) -> some View {
@@ -132,21 +147,31 @@ struct MidgarPlanPaywallContent: View {
         }
     }
 
+    /// One column. A paywall that tours its benefits keeps the plans and their prices in the first screenful: one
+    /// line names the card in front, the plans stand side by side under it, the button states the price, and the
+    /// full list of benefits follows the plans, where a tap on a row scrolls back up to its card.
     private func singleColumn(_ density: MidgarPaywallBarDensity, height: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: theme.spacing.xl) {
-                    pitch(isCompact: true, windowHeight: height)
-                    purchaseChoices(density)
+        let isTour = model.configuration.hero.isTour && !Self.isTV
+        return VStack(spacing: 0) {
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: theme.spacing.xl) {
+                        pitch(isCompact: true, windowHeight: height, captionsTour: isTour)
+                            .id(MidgarPaywallSpace.top)
+                        purchaseChoices(density, tour: isTour ? { feature in
+                            front = feature.card
+                            withAnimation(.easeInOut(duration: 0.35)) { reader.scrollTo(MidgarPaywallSpace.top, anchor: .top) }
+                        } : nil)
+                    }
+                    .padding(.horizontal, theme.spacing.l)
+                    .padding(.vertical, theme.spacing.xl)
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, theme.spacing.l)
-                .padding(.vertical, theme.spacing.xl)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
+                .scrollBounceBehavior(.basedOnSize)
+                .mask(MidgarScrollFade())
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .mask(MidgarScrollFade())
-            purchaseBar(density)
+            purchaseBar(density, pricesButton: isTour)
         }
     }
 
@@ -223,10 +248,11 @@ struct MidgarPlanPaywallContent: View {
     }
 
     /// The pitch, with a stage hero told which plan is chosen and how many purchases went through.
-    private func pitch(isCompact: Bool, inlinesSymbol: Bool = false, windowHeight: CGFloat) -> some View {
+    private func pitch(isCompact: Bool, inlinesSymbol: Bool = false, windowHeight: CGFloat, captionsTour: Bool = false) -> some View {
         MidgarPaywallPitch(
             hero: model.configuration.hero, isCompact: isCompact, inlinesSymbol: inlinesSymbol,
-            pulse: model.selectedID, celebration: model.successCount, windowHeight: windowHeight
+            pulse: model.selectedID, celebration: model.successCount, windowHeight: windowHeight,
+            front: model.configuration.hero.isTour ? $front : nil, captionsTour: captionsTour
         )
     }
 
@@ -255,8 +281,10 @@ struct MidgarPlanPaywallContent: View {
         #endif
     }
 
+    /// - Parameter tour: called with the benefit whose row was tapped, where the paywall tours its benefits in one
+    ///   column. The plans are then tiles and the benefit rows follow them.
     @ViewBuilder
-    private func purchaseChoices(_ density: MidgarPaywallBarDensity) -> some View {
+    private func purchaseChoices(_ density: MidgarPaywallBarDensity, tour: ((MidgarPaywallFeature) -> Void)? = nil) -> some View {
         VStack(spacing: theme.spacing.l) {
             switch model.phase {
             case .loading:
@@ -266,21 +294,35 @@ struct MidgarPlanPaywallContent: View {
             case .unavailable:
                 unavailable
             case .ready:
-                MidgarPlanPicker(
-                    plans: model.catalog.plans,
-                    selectedID: model.selectedID,
-                    isEnabled: !model.isBusy,
-                    select: { model.select($0) },
-                    focus: $focus
-                )
-                .onChange(of: focus) { _, focused in
-                    followFocus(focused)
+                if tour != nil, !typeSize.isAccessibilitySize, model.catalog.plans.count <= MidgarPlanTiles.mostPlans {
+                    MidgarPlanTiles(
+                        plans: model.catalog.plans,
+                        selectedID: model.selectedID,
+                        isEnabled: !model.isBusy,
+                        select: { model.select($0) },
+                        focus: $focus
+                    )
+                } else {
+                    MidgarPlanPicker(
+                        plans: model.catalog.plans,
+                        selectedID: model.selectedID,
+                        isEnabled: !model.isBusy,
+                        select: { model.select($0) },
+                        focus: $focus
+                    )
+                    .onChange(of: focus) { _, focused in
+                        followFocus(focused)
+                    }
                 }
                 if let anchor = model.catalog.lifetimeAnchor {
                     MidgarLifetimeAnchor(text: anchor)
                 }
                 if !Self.isTV {
                     timeline
+                }
+                if let tour {
+                    MidgarPaywallFeatureRows(features: model.configuration.hero.features, isCompact: true, front: front, pick: tour)
+                        .padding(.top, theme.spacing.s)
                 }
                 if !Self.isTV {
                     legalTail(density)
@@ -338,7 +380,7 @@ struct MidgarPlanPaywallContent: View {
         .frame(maxWidth: .infinity, minHeight: 200)
     }
 
-    private func purchaseBar(_ density: MidgarPaywallBarDensity) -> some View {
+    private func purchaseBar(_ density: MidgarPaywallBarDensity, pricesButton: Bool = false) -> some View {
         MidgarPurchaseBar(
             plan: model.phase == .ready ? model.selectedPlan : nil,
             density: model.phase == .ready ? density : .full,
@@ -351,6 +393,7 @@ struct MidgarPlanPaywallContent: View {
             restore: { Task { await model.restore() } },
             redeem: redeemAction,
             dismiss: dismiss,
+            pricesButton: pricesButton,
             focus: $focus
         )
     }
