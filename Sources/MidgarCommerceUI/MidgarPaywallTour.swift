@@ -21,6 +21,7 @@ struct MidgarPaywallTourCaption: View {
                     ForEach(features) { feature in
                         line(feature)
                             .opacity(feature.id == shown?.id ? 1 : 0)
+                            .animation(Self.change(showing: feature.id == shown?.id), value: shown?.id)
                     }
                 }
                 dots
@@ -77,6 +78,12 @@ struct MidgarPaywallTourCaption: View {
             }
         }
         .accessibilityHidden(true)
+    }
+
+    /// How a line's words change: the old ones are gone before the new ones arrive, so two lines are never read
+    /// through each other.
+    private static func change(showing: Bool) -> Animation {
+        showing ? .easeIn(duration: 0.18).delay(0.12) : .easeOut(duration: 0.12)
     }
 
     private static let dotSize: CGFloat = 6
