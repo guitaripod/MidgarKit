@@ -16,6 +16,7 @@ struct MidgarHeroUniforms {
     var focus = SIMD4<Float>()
     var events = SIMD4<Float>(-1, -1, 0, 0)
     var fades = SIMD4<Float>()
+    var reach = SIMD4<Float>()
     var palette: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) = (SIMD4(), SIMD4(), SIMD4(), SIMD4())
 }
 
@@ -54,10 +55,14 @@ public struct MidgarHeroPlacement: Sendable, Equatable {
     public var fadeTop: Double
     public var fadeBottom: Double
     public var fadeSides: Double
+    /// How far above the frame's top the page the hero is on ends, in the frame's own units, where the frame is 2
+    /// tall. The light rises through all of it, behind a navigation bar or a close button, and meets the page's
+    /// top edge at strength instead of fading out at the frame's. Nil where the light keeps to its frame.
+    public var rise: Double?
 
     public init(
         scale: Double = 1, offsetX: Double = 0, offsetY: Double = 0, aspect: Double,
-        fadeTop: Double = 0.1, fadeBottom: Double = 0.22, fadeSides: Double = 0.08
+        fadeTop: Double = 0.1, fadeBottom: Double = 0.22, fadeSides: Double = 0.08, rise: Double? = nil
     ) {
         self.scale = scale
         self.offsetX = offsetX
@@ -66,24 +71,32 @@ public struct MidgarHeroPlacement: Sendable, Equatable {
         self.fadeTop = fadeTop
         self.fadeBottom = fadeBottom
         self.fadeSides = fadeSides
+        self.rise = rise
     }
 
     /// Where a hero `width` by `height` points lies inside the surface its light reaches, which is wider than the
     /// hero by the bleed on each edge. The light fades over the bleed at the top and the sides, and over the bleed
     /// and the foot of the frame at the bottom, where a paywall's headline begins.
+    ///
+    /// - Parameter rise: how many points above the hero the page it is on ends, when the light is to rise that far.
+    ///   The surface then grows by as much, and the top bleed lies above the page's edge, where the light fades
+    ///   out of sight until the page is pulled down.
     public static func framed(
-        width: Double, height: Double, bleedTop: Double, bleedLeft: Double, bleedBottom: Double, bleedRight: Double
+        width: Double, height: Double, bleedTop: Double, bleedLeft: Double, bleedBottom: Double, bleedRight: Double,
+        rise: Double? = nil
     ) -> MidgarHeroPlacement {
+        let above = bleedTop + max(rise ?? 0, 0)
         let surfaceWidth = width + bleedLeft + bleedRight
-        let surfaceHeight = height + bleedTop + bleedBottom
+        let surfaceHeight = height + above + bleedBottom
         return MidgarHeroPlacement(
             scale: height / surfaceHeight,
             offsetX: (bleedLeft - bleedRight) / surfaceHeight,
-            offsetY: (bleedBottom - bleedTop) / surfaceHeight,
+            offsetY: (bleedBottom - above) / surfaceHeight,
             aspect: width / height,
             fadeTop: max(bleedTop / surfaceHeight, 0.001),
             fadeBottom: (bleedBottom + height * footShare) / surfaceHeight,
-            fadeSides: max(max(bleedLeft, bleedRight) / surfaceWidth, 0.001)
+            fadeSides: max(max(bleedLeft, bleedRight) / surfaceWidth, 0.001),
+            rise: rise.map { max($0, 0) * 2 / height }
         )
     }
 
@@ -294,6 +307,7 @@ public final class MidgarHeroRenderer: @unchecked Sendable {
         uniforms.events = SIMD4(Float(frame.pulseAge ?? -1), Float(frame.celebrateAge ?? -1), tilt.x, tilt.y)
         let levels = Float((front?.texture.mipmapLevelCount ?? 1) - 1)
         uniforms.fades = SIMD4(Float(placement.fadeTop), Float(placement.fadeBottom), Float(placement.fadeSides), min(max(levels - log2(Self.lightSourceEdge), 0), levels))
+        uniforms.reach = SIMD4(Float(1 + (placement.rise ?? 0)), placement.rise == nil ? 0 : 1, 0, 0)
         let colours = look.colours(onDark: onDark).map { SIMD4(Float($0.red), Float($0.green), Float($0.blue), 1) }
         uniforms.palette = (colours[0], colours[1], colours[2], colours[3])
         return uniforms

@@ -412,7 +412,7 @@ struct MidgarLifetimeAnchor: View {
     }
 }
 
-/// The last stretch of a scrolling area fades out, which says there is more to scroll without a line cut in half at the edge. The content's own bottom padding is taller than the fade, so the end of the content is never faded.
+/// The last stretch of a scrolling area fades out, which says there is more to scroll without a line cut in half at the edge. The content's own bottom padding is taller than the fade, so the end of the content is never faded. Above the area nothing is masked, so the hero's light rises through a navigation bar to the top of the sheet.
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
 private struct MidgarScrollFade: View {
     private static let height: CGFloat = 20
@@ -420,6 +420,7 @@ private struct MidgarScrollFade: View {
     var body: some View {
         VStack(spacing: 0) {
             Color.black
+                .ignoresSafeArea(edges: .top)
             LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
                 .frame(height: Self.height)
         }

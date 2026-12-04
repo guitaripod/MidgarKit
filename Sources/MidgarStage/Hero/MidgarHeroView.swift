@@ -10,7 +10,8 @@ import UIKit
 /// cards it hands over.
 ///
 /// The view is clear wherever the hero draws nothing, and its light reaches past its bounds by ``bleed`` so it
-/// fades into the sheet around it instead of ending at an edge; the view that holds it must not clip. It opens
+/// fades into the sheet around it instead of ending at an edge, and rises through a navigation bar above it to
+/// the top of its page (``reachesTop``); the views that hold it must not clip. It opens
 /// without waiting for Metal: the renderer and the cards' pictures are made off the main thread and arrive with
 /// an entrance. It follows the appearance, leans with the device, draws one settled picture under Reduce Motion,
 /// spends less in Low Power Mode, and stops drawing whenever it leaves a window.
@@ -46,6 +47,21 @@ public final class MidgarHeroView: UIView {
         }
     }
 
+    /// Whether the light rises through whatever lies above the hero, such as a navigation bar or a close button,
+    /// and meets the top edge of the screen or sheet the hero is on, instead of fading out above its own frame and
+    /// leaving that strip bare. The hero measures the strip itself. It keeps to its frame where the strip is taller
+    /// than ``tallestRise``, since the hero then sits below other content, and where a view in between clips.
+    public var reachesTop = true {
+        didSet {
+            guard reachesTop != oldValue else { return }
+            setNeedsLayout()
+        }
+    }
+
+    /// The tallest strip above a hero that its light rises through: a navigation bar with a large title under the
+    /// tallest status bar, with room to spare.
+    public static let tallestRise: CGFloat = 200
+
     /// How lively the light is, from 0 to 1, such as the level of the music that plays.
     public var energy = 0.0 {
         didSet { feed?.scene.setEnergy(energy) }
@@ -66,6 +82,8 @@ public final class MidgarHeroView: UIView {
     private var stage: MidgarStageView?
     private var feed: MidgarHeroFeed?
     private var isStill = false
+    private var rise: CGFloat?
+    private var reportedShortfall: CGFloat?
     private var stillHold: Task<Void, Never>?
     private var settings: [NSObjectProtocol] = []
     private let quarterTurns = OSAllocatedUnfairLock(initialState: 0)
@@ -163,22 +181,86 @@ public final class MidgarHeroView: UIView {
     override public func layoutSubviews() {
         super.layoutSubviews()
         guard let stage, bounds.width > 1, bounds.height > 1 else { return }
-        let surface = bounds.inset(by: UIEdgeInsets(top: -bleed.top, left: -bleed.left, bottom: -bleed.bottom, right: -bleed.right))
+        let rise = measuredRise()
+        if rise != self.rise {
+            self.rise = rise
+            if let rise { MidgarLog.info("\(label) rises \(Int(rise.rounded())) points to the top of its page", category: .ui) }
+        }
+        let above = bleed.top + (rise ?? 0)
+        let surface = bounds.inset(by: UIEdgeInsets(top: -above, left: -bleed.left, bottom: -bleed.bottom, right: -bleed.right))
         if stage.frame != surface { stage.frame = surface }
         let scale = window?.screen.scale ?? (traitCollection.displayScale > 0 ? traitCollection.displayScale : 2)
         let placement = MidgarHeroPlacement.framed(
             width: Double(bounds.width), height: Double(bounds.height), bleedTop: Double(bleed.top),
-            bleedLeft: Double(bleed.left), bleedBottom: Double(bleed.bottom), bleedRight: Double(bleed.right)
+            bleedLeft: Double(bleed.left), bleedBottom: Double(bleed.bottom), bleedRight: Double(bleed.right),
+            rise: rise.map { Double($0) }
         )
         feed?.scene.place(placement, pixelsPerPoint: Double(scale))
         noteInterfaceTurn()
         holdOnceStill()
     }
 
+    override public func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
+    }
+
+    /// How many points of page lie above the hero while the page rests at its top, or nil where the light keeps
+    /// to the hero's frame. The page is the outermost view of a view controller the hero is inside: a sheet, or
+    /// the screen. Scroll views are read as they rest, so the answer does not move with the scrolling.
+    private func measuredRise() -> CGFloat? {
+        guard reachesTop, window != nil else { return nil }
+        var above: CGFloat = 0
+        var cut: (above: CGFloat, by: UIView)?
+        var page: (above: CGFloat, cut: (above: CGFloat, by: UIView)?)?
+        var view: UIView = self
+        while let parent = view.superview, !(parent is UIWindow) {
+            above += view.frame.minY
+            if let scroll = parent as? UIScrollView {
+                above += scroll.adjustedContentInset.top
+            } else {
+                above -= parent.bounds.minY
+            }
+            if Self.isAViewControllersOwn(parent) { page = (above, cut) }
+            if parent.clipsToBounds, above < cut?.above ?? .infinity { cut = (above, parent) }
+            view = parent
+        }
+        guard let page else { return nil }
+        guard page.above <= Self.tallestRise else {
+            report(page.above, "\(label) keeps to its frame, \(Int(page.above.rounded())) points below the top of its page")
+            return nil
+        }
+        let rise = max(page.above, 0)
+        if let cut = page.cut, cut.above < rise - 0.5 {
+            report(cut.above, "\(label) cannot rise: \(type(of: cut.by)) clips its light \(Int(cut.above.rounded())) of \(Int(rise.rounded())) points up")
+            return nil
+        }
+        return rise
+    }
+
+    /// Whether `view` is the view a view controller shows: the first view or view controller among the responders
+    /// after it is a view controller. SwiftUI puts a responder of its own between a hosting view and its controller.
+    private static func isAViewControllersOwn(_ view: UIView) -> Bool {
+        var next = view.next
+        while let responder = next, !(responder is UIView) {
+            if responder is UIViewController { return true }
+            next = responder.next
+        }
+        return false
+    }
+
+    /// Says once, for each place it happens, why the light does not rise to the top of the page.
+    private func report(_ place: CGFloat, _ reason: @autoclosure () -> String) {
+        guard reportedShortfall != place else { return }
+        reportedShortfall = place
+        MidgarLog.notice(reason(), category: .ui)
+    }
+
     // MARK: Settings
 
     override public func didMoveToWindow() {
         super.didMoveToWindow()
+        setNeedsLayout()
         settings.forEach(NotificationCenter.default.removeObserver)
         settings = []
         if window != nil {

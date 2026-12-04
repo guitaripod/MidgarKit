@@ -126,6 +126,23 @@ struct MidgarHeroPlacementTests {
         #expect(abs(placement.fadeSides - 24.0 / 408) < 1e-9)
     }
 
+    @Test func aRiseGrowsTheSurfaceUpToThePagesTopAndTheFadeStaysAboveIt() {
+        let placement = MidgarHeroPlacement.framed(
+            width: 360, height: 200, bleedTop: 28, bleedLeft: 24, bleedBottom: 44, bleedRight: 24, rise: 56
+        )
+        #expect(abs(placement.scale - 200.0 / 328) < 1e-9)
+        #expect(abs(placement.offsetY - (44.0 - 84) / 328) < 1e-9)
+        #expect(abs(placement.fadeTop - 28.0 / 328) < 1e-9)
+        #expect(abs((placement.rise ?? 0) - 0.56) < 1e-9)
+        let kept = MidgarHeroPlacement.framed(width: 360, height: 200, bleedTop: 28, bleedLeft: 24, bleedBottom: 44, bleedRight: 24)
+        #expect(kept.rise == nil)
+        let atTheTop = MidgarHeroPlacement.framed(
+            width: 360, height: 200, bleedTop: 28, bleedLeft: 24, bleedBottom: 44, bleedRight: 24, rise: 0
+        )
+        #expect(atTheTop.rise == 0)
+        #expect(atTheTop.scale == kept.scale)
+    }
+
     @Test func aHeroWithNoBleedStillFades() {
         let placement = MidgarHeroPlacement.framed(width: 300, height: 150, bleedTop: 0, bleedLeft: 0, bleedBottom: 0, bleedRight: 0)
         #expect(placement.scale == 1)

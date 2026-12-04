@@ -1,5 +1,6 @@
 #if os(macOS)
 import CoreGraphics
+import CoreText
 import Foundation
 import ImageIO
 import Metal
@@ -11,7 +12,8 @@ import UniformTypeIdentifiers
 /// give it. `MIDGAR_HERO_CARDS` is a folder of pictures to hang (sorted by name), `MIDGAR_HERO_LOOK` picks the
 /// atmosphere, motes and arrangement as `glow,dust,fan`, `MIDGAR_HERO_PALETTE` the colours as hex values joined
 /// by commas, `MIDGAR_HERO_SURFACE` the surface as hex (dark unless it is bright), `MIDGAR_HERO_MOMENTS` the
-/// seconds to draw, and `MIDGAR_HERO_SIZE` the frame in points as `390x230`:
+/// seconds to draw, `MIDGAR_HERO_SIZE` the frame in points as `390x230`, `MIDGAR_HERO_RISE` how many points of page
+/// lie above the hero for its light to rise through, and `MIDGAR_HERO_BAR` a title to write there:
 /// `MIDGAR_SNAPSHOT_DIR=/tmp/hero MIDGAR_HERO_CARDS=covers swift test --filter MidgarHeroSnapshotTests`.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["MIDGAR_SNAPSHOT_DIR"] != nil))
 struct MidgarHeroSnapshotTests {
@@ -54,6 +56,20 @@ struct MidgarHeroSnapshotTests {
         }
     }
 
+    /// Writes a navigation bar's title where one would sit, to see how it reads over the light.
+    private func draw(_ title: String, onDark: Bool, in page: CGContext, midY: Double, width: Double, scale: Double) {
+        let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, 17 * scale, nil) ?? CTFontCreateWithName("Helvetica-Bold" as CFString, 17 * scale, nil)
+        let colour = onDark ? CGColor(gray: 1, alpha: 1) : CGColor(gray: 0, alpha: 1)
+        let text = NSAttributedString(string: title, attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): colour,
+        ])
+        let line = CTLineCreateWithAttributedString(text)
+        let bounds = CTLineGetBoundsWithOptions(line, .useOpticalBounds)
+        page.textPosition = CGPoint(x: (width - bounds.width) / 2, y: midY - bounds.height / 2)
+        CTLineDraw(line, page)
+    }
+
     @Test func writesTheHeroMomentByMoment() throws {
         let directory = URL(fileURLWithPath: try #require(environment["MIDGAR_SNAPSHOT_DIR"]))
         let device = try #require(MTLCreateSystemDefaultDevice())
@@ -63,17 +79,13 @@ struct MidgarHeroSnapshotTests {
         let frameWidth = size.first ?? 390
         let frameHeight = size.count > 1 ? size[1] : 230
         let bleed = (top: 28.0, side: 24.0, bottom: 44.0)
+        let rise = Double(environment["MIDGAR_HERO_RISE"] ?? "")
         let surfaceWidth = frameWidth + bleed.side * 2
-        let surfaceHeight = frameHeight + bleed.top + bleed.bottom
+        let surfaceHeight = frameHeight + bleed.top + bleed.bottom + (rise ?? 0)
         let scale = 3.0
-        let placement = MidgarHeroPlacement(
-            scale: frameHeight / surfaceHeight,
-            offsetX: 0,
-            offsetY: (bleed.bottom - bleed.top) / surfaceHeight,
-            aspect: frameWidth / frameHeight,
-            fadeTop: bleed.top / surfaceHeight,
-            fadeBottom: (bleed.bottom + frameHeight * 0.16) / surfaceHeight,
-            fadeSides: bleed.side / surfaceWidth
+        let placement = MidgarHeroPlacement.framed(
+            width: frameWidth, height: frameHeight, bleedTop: bleed.top, bleedLeft: bleed.side, bleedBottom: bleed.bottom,
+            bleedRight: bleed.side, rise: rise
         )
         let surface = hex(environment["MIDGAR_HERO_SURFACE"] ?? "0B0B10") ?? 0x0B0B10
         let red = CGFloat((surface >> 16) & 0xFF) / 255, green = CGFloat((surface >> 8) & 0xFF) / 255, blue = CGFloat(surface & 0xFF) / 255
@@ -84,7 +96,8 @@ struct MidgarHeroSnapshotTests {
         let name = environment["MIDGAR_HERO_NAME"] ?? "hero"
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let width = Int(surfaceWidth * scale), height = Int(surfaceHeight * scale)
-        let pageHeight = height + Int(120 * scale)
+        let hidden = rise == nil ? 0 : Int(bleed.top * scale)
+        let pageHeight = height - hidden + Int(120 * scale)
         for moment in moments {
             let frame = MidgarHeroDirector.frame(
                 look: look,
@@ -105,7 +118,10 @@ struct MidgarHeroSnapshotTests {
             ))
             page.setFillColor(red: red, green: green, blue: blue, alpha: 1)
             page.fill(CGRect(x: 0, y: 0, width: width, height: pageHeight))
-            page.draw(hero, in: CGRect(x: 0, y: pageHeight - height, width: width, height: height))
+            page.draw(hero, in: CGRect(x: 0, y: pageHeight - height + hidden, width: width, height: height))
+            if let bar = environment["MIDGAR_HERO_BAR"], let rise {
+                draw(bar, onDark: onDark, in: page, midY: Double(pageHeight) - (rise - 22) * scale, width: Double(width), scale: scale)
+            }
             let image = try #require(page.makeImage())
             let url = directory.appendingPathComponent(String(format: "%@-%05.2f.png", name, moment))
             let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))

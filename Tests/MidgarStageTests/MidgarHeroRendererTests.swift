@@ -45,13 +45,14 @@ struct MidgarHeroRendererTests {
         try render(look, onDark: onDark, moment: moment, pictures: { _ in [] }).pixels
     }
 
+    private static let framed = MidgarHeroPlacement.framed(width: 64, height: 36, bleedTop: 6, bleedLeft: 8, bleedBottom: 12, bleedRight: 8)
+
     private func render(
-        _ look: MidgarHeroLook, onDark: Bool = true, moment: MidgarHeroMoment,
+        _ look: MidgarHeroLook, onDark: Bool = true, moment: MidgarHeroMoment, placement: MidgarHeroPlacement = framed,
         pictures: (MTLDevice) throws -> [MidgarHeroPicture]
     ) throws -> Drawn {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let renderer = try MidgarHeroRenderer(device: device)
-        let placement = MidgarHeroPlacement.framed(width: 64, height: 36, bleedTop: 6, bleedLeft: 8, bleedBottom: 12, bleedRight: 8)
         let frame = MidgarHeroDirector.frame(look: look, moment: moment, aspect: placement.aspect)
         let image = try #require(renderer.snapshot(
             frame, look: look, pictures: try pictures(device), placement: placement, onDark: onDark, pixelsPerPoint: 3,
@@ -95,6 +96,28 @@ struct MidgarHeroRendererTests {
                 #expect(pixels.alpha(x: 0, y: y) <= 2, "\(atmosphere) reaches the left edge at \(y)")
                 #expect(pixels.alpha(x: Self.width - 1, y: y) <= 2, "\(atmosphere) reaches the right edge at \(y)")
             }
+        }
+    }
+
+    /// Under a navigation bar the light is alive just below the page's top edge, where a hero that keeps to its
+    /// frame has long faded, and it still fades out above that edge, over the bleed.
+    @Test(arguments: MidgarHeroLook.Atmosphere.allCases)
+    func everyAtmosphereRisesToTheTopOfItsPage(_ atmosphere: MidgarHeroLook.Atmosphere) throws {
+        let palette = [0xFF8A3D, 0x5856D6, 0xBF5AF2, 0x64D2FF].map { MidgarHeroColor(hex: $0) }
+        let look = MidgarHeroLook(atmosphere: atmosphere, palette: palette, motes: .none)
+        let risen = MidgarHeroPlacement.framed(width: 64, height: 24, bleedTop: 6, bleedLeft: 8, bleedBottom: 12, bleedRight: 8, rise: 12)
+        var kept = risen
+        kept.rise = nil
+        let underTheEdge = 1 + (risen.rise ?? 0) * 0.85
+        let strongest: (Drawn) -> Int = { drawn in
+            stride(from: -1.6, through: 1.6, by: 0.2).map { drawn.alpha(atX: $0, y: underTheEdge) }.max() ?? 0
+        }
+        let rising = try render(look, moment: MidgarHeroMoment(time: 4), placement: risen, pictures: { _ in [] })
+        let keeping = try render(look, moment: MidgarHeroMoment(time: 4), placement: kept, pictures: { _ in [] })
+        #expect(strongest(rising) >= 24, "\(atmosphere) leaves the top of its page dark")
+        #expect(strongest(rising) > strongest(keeping) * 2, "\(atmosphere) rises no further than a hero that keeps to its frame")
+        for x in stride(from: 0, to: Self.width, by: 7) {
+            #expect(rising.pixels.alpha(x: x, y: 0) <= 2, "\(atmosphere) does not fade above its page at \(x)")
         }
     }
 

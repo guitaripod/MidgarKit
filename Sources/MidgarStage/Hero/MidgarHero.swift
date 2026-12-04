@@ -18,6 +18,7 @@ public struct MidgarHero: View {
     private let celebration: AnyHashable?
     private let energy: Double
     private let bleed: EdgeInsets
+    private let reachesTop: Bool
     private let isOutOfSight: Bool
     private let label: String
     @State private var hasScrolledAway = false
@@ -29,13 +30,15 @@ public struct MidgarHero: View {
     ///     chosen. The first value to arrive is not a change.
     ///   - celebration: the hero celebrates whenever this value changes, such as a count of purchases.
     ///   - energy: how lively the light is, from 0 to 1.
+    ///   - reachesTop: whether the light rises through a navigation bar above the hero to the top of the screen or
+    ///     sheet, where a stage runs (``MidgarHeroView/reachesTop``).
     ///   - isOutOfSight: true while the hero is covered or otherwise cannot be seen, where it draws nothing. A hero
     ///     that scrolls away inside a scroll view notices that by itself where the system can say so.
     ///   - label: how the hero names itself in the log.
     public init(
         look: MidgarHeroLook, cards: [MidgarHeroCard] = [], pulse: AnyHashable? = nil, celebration: AnyHashable? = nil,
-        energy: Double = 0, bleed: EdgeInsets = MidgarHero.standardBleed, isOutOfSight: Bool = false,
-        label: String = "Paywall hero"
+        energy: Double = 0, bleed: EdgeInsets = MidgarHero.standardBleed, reachesTop: Bool = true,
+        isOutOfSight: Bool = false, label: String = "Paywall hero"
     ) {
         self.look = look
         self.cards = cards
@@ -43,6 +46,7 @@ public struct MidgarHero: View {
         self.celebration = celebration
         self.energy = energy
         self.bleed = bleed
+        self.reachesTop = reachesTop
         self.isOutOfSight = isOutOfSight
         self.label = label
     }
@@ -70,7 +74,7 @@ public struct MidgarHero: View {
         if #available(iOS 17.0, tvOS 17.0, *) {
             MidgarHeroStage(
                 look: look, cards: cards, pulse: pulse, celebration: celebration, energy: energy, bleed: bleed,
-                isOutOfSight: isOutOfSight || hasScrolledAway, label: label
+                reachesTop: reachesTop, isOutOfSight: isOutOfSight || hasScrolledAway, label: label
             )
         } else {
             MidgarHeroStill(look: look, cards: cards, bleed: bleed)
@@ -140,6 +144,7 @@ private struct MidgarHeroStage: UIViewRepresentable {
     let celebration: AnyHashable?
     let energy: Double
     let bleed: EdgeInsets
+    let reachesTop: Bool
     let isOutOfSight: Bool
     let label: String
 
@@ -154,6 +159,7 @@ private struct MidgarHeroStage: UIViewRepresentable {
     func updateUIView(_ hero: MidgarHeroView, context: Context) {
         hero.look = look
         hero.bleed = UIEdgeInsets(top: bleed.top, left: bleed.leading, bottom: bleed.bottom, right: bleed.trailing)
+        hero.reachesTop = reachesTop
         hero.isOutOfSight = isOutOfSight
         if hero.energy != energy { hero.energy = energy }
         hero.show(cards)
