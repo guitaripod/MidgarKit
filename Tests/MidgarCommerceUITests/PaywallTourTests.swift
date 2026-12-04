@@ -64,6 +64,13 @@ import Testing
         #expect(MidgarPaywallHero(title: "Go Pro", artwork: Self.stage, features: Self.stops + plain).tourStops == Self.stops)
     }
 
+    @Test func aToursHeroIsTallerOnlyWhereTheWindowHasTheRoom() {
+        #expect(MidgarPaywallPitch.stageHeight(isCompact: true, windowHeight: 750, captionsTour: true) == 225)
+        #expect(MidgarPaywallPitch.stageHeight(isCompact: true, windowHeight: 750) == 187.5)
+        #expect(MidgarPaywallPitch.stageHeight(isCompact: true, windowHeight: 647, captionsTour: true) == MidgarPaywallPitch.stageHeight(isCompact: true, windowHeight: 647))
+        #expect(MidgarPaywallPitch.stageHeight(isCompact: true, windowHeight: 1200, captionsTour: true) == 270)
+    }
+
     @Test func thePricedButtonStatesThePriceAndKeepsOnlyALineThatSaysMore() throws {
         let plain = PlanFixtures.catalog(presentations: [:], oneTimeNote: "Yours on every device.")
         let monthly = try #require(plain.plan(id: PlanFixtures.monthly))

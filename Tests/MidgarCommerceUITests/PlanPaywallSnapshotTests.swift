@@ -5,6 +5,7 @@ import SwiftUI
 import Testing
 @testable import MidgarCommerce
 import MidgarCore
+import MidgarStage
 import MidgarUI
 @testable import MidgarCommerceUI
 
@@ -47,6 +48,52 @@ extension PaywallSnapshotTests {
         [("full", nil)]
         #endif
     }
+
+    /// A paywall that tours its benefits: a stage hero and a card named for each benefit. `featured` opens that
+    /// plan selected.
+    static func tourConfiguration(featured: String? = nil) -> MidgarPlanPaywallConfiguration {
+        MidgarPlanPaywallConfiguration(
+            productIDs: [yearly, monthly, lifetime],
+            links: links,
+            hero: MidgarPaywallHero(
+                title: "The whole library",
+                subtitle: "Every curated picture beyond the first 24, with new ones as they are released.",
+                artwork: .stage(MidgarPaywallStage(look: MidgarHeroLook(atmosphere: .nebula, palette: [MidgarHeroColor(hex: 0xFFC740)], arrangement: .fan))),
+                features: [
+                    MidgarPaywallFeature(symbol: "photo.stack", title: "The full library, with collections, captions and live status", card: "library"),
+                    MidgarPaywallFeature(symbol: "square.grid.2x2", title: "A widget for your Home Screen", card: "widget"),
+                    MidgarPaywallFeature(symbol: "sparkles", title: "Unlimited AI facts", card: "facts"),
+                    MidgarPaywallFeature(symbol: "person.3.fill", title: "Family Sharing included", card: "family")
+                ]
+            ),
+            featuredProductID: featured,
+            accent: MidgarColor(hex: 0xFFC740)
+        )
+    }
+
+    #if os(iOS)
+    /// The tour in the windows of an iPhone XS, an iPhone SE and the smallest phone, with a plain plan chosen and
+    /// with the trial: the pictures are how a person checks that the plans, their prices and the priced button
+    /// stand in the first screenful.
+    @Test func theTourPaywallRendersOnTallShortAndSmallPhones() async throws {
+        let live = try await makeLive()
+        for window in [("xs", CGSize(width: 375, height: 750)), ("se", CGSize(width: 375, height: 647)), ("small", CGSize(width: 320, height: 548))] {
+            try await capture(
+                MidgarPlanPaywall(configuration: Self.tourConfiguration(featured: Self.monthly), store: live.store),
+                name: "tour-paywall-\(window.0)", size: window.1
+            )
+            try await capture(
+                MidgarPlanPaywall(configuration: Self.tourConfiguration(), store: live.store),
+                name: "tour-paywall-trial-\(window.0)", size: window.1
+            )
+        }
+        try await capture(
+            MidgarPlanPaywall(configuration: Self.tourConfiguration(featured: Self.lifetime), store: live.store),
+            name: "tour-paywall-end", size: CGSize(width: 375, height: 750), scrolledToEnd: true
+        )
+        await live.store.stop()
+    }
+    #endif
 
     @Test func thePlanPaywallRendersEveryLayoutOfThePlatform() async throws {
         let live = try await makeLive()

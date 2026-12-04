@@ -114,17 +114,20 @@ struct MidgarPaywallPitch: View {
 
     /// A quarter of the window in one column, so the plans keep their place on a short phone, and more beside
     /// the purchase, where the pitch has a column to itself. A tour that names its cards in one line has given up
-    /// its rows above the plans, and its cards are what is read, so its hero takes some of the room they left.
+    /// its rows above the plans, and its cards are what is read, so its hero takes some of the room they left,
+    /// except in a window as short as an iPhone SE's, where that room is what keeps the prices in sight.
     static func stageHeight(isCompact: Bool, windowHeight: CGFloat, captionsTour: Bool = false) -> CGFloat {
         #if os(tvOS)
         300
         #else
-        if isCompact, captionsTour {
-            return min(max(windowHeight * 0.3, 160), 270)
+        if isCompact, captionsTour, windowHeight >= shortestWindowForATallTour {
+            return min(windowHeight * 0.3, 270)
         }
         return isCompact ? min(max(windowHeight * 0.25, 140), 230) : min(max(windowHeight * 0.3, 200), 320)
         #endif
     }
+
+    private static let shortestWindowForATallTour: CGFloat = 700
 
     private func symbolArtwork(_ name: String, color: Color? = nil) -> some View {
         Image(systemName: name)

@@ -52,7 +52,7 @@ import AppKit
             storeKit: LiveStoreKit(),
             clock: { Date() },
             sleep: { try await Task.sleep(for: $0) },
-            signal: { _, _ in },
+            signal: { _ in },
             logger: { _ in },
             observesForeground: false
         )
