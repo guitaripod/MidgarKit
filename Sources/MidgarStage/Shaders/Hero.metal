@@ -74,6 +74,11 @@ static float heroFbm(float2 p) {
     return value / 0.875;
 }
 
+static float heroRoundDistance(float2 p, float2 halfSize) {
+    float2 reach = max(halfSize, float2(0.02));
+    return (length(p / reach) - 1.0) * min(reach.x, reach.y);
+}
+
 static float heroBoxDistance(float2 p, float2 halfSize, float radius) {
     float2 q = abs(p) - (halfSize - radius);
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
@@ -259,7 +264,7 @@ fragment float4 hero_light_fragment(
     bool hasCard = u.focus.z > 0.0;
     float2 q = p - u.focus.xy;
     float outside = hasCard
-        ? max(heroBoxDistance(q, u.focus.zw, 0.06), 0.0)
+        ? max(u.clock.w > 0.5 ? heroRoundDistance(q, u.focus.zw * 0.82) : heroBoxDistance(q, u.focus.zw, 0.06), 0.0)
         : max(length(q / float2(u.content.w * 0.8, 0.62)) - 0.45, 0.0) * 0.7;
 
     float4 light;

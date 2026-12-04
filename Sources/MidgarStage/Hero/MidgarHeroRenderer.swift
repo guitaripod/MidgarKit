@@ -284,7 +284,10 @@ public final class MidgarHeroRenderer: @unchecked Sendable {
         var uniforms = MidgarHeroUniforms()
         uniforms.viewport = SIMD4(Float(width), Float(height), Float(width) / Float(max(height, 1)), Float(pixelsPerPoint))
         uniforms.content = SIMD4(Float(placement.scale), Float(placement.offsetX), Float(placement.offsetY), Float(placement.aspect))
-        uniforms.clock = SIMD4(Float(frame.lightTime.truncatingRemainder(dividingBy: 3600)), Float(frame.fade), Float(min(max(energy, 0), 1)), 0)
+        uniforms.clock = SIMD4(
+            Float(frame.lightTime.truncatingRemainder(dividingBy: 3600)), Float(frame.fade), Float(min(max(energy, 0), 1)),
+            front?.isCutout == true ? 1 : 0
+        )
         let followsCard = look.lightFollowsCards && front != nil
         uniforms.style = SIMD4(Float(look.atmosphere.rawValue), onDark ? 1 : 0, Float(look.motes.rawValue), followsCard ? 1 : 0)
         uniforms.focus = SIMD4(Float(frame.focusX), Float(frame.focusY), Float(frame.focusHalfWidth), Float(frame.focusHalfHeight))

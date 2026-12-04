@@ -23,13 +23,39 @@ struct MidgarHeroRendererTests {
         }
     }
 
+    private struct Drawn {
+        let pixels: Pixels
+        let frame: MidgarHeroFrame
+        let placement: MidgarHeroPlacement
+
+        /// The light's strength at a point of the hero's own frame, which is 2 tall with y up.
+        func alpha(atX x: Double, y: Double) -> Int {
+            let stageX = x * placement.scale + placement.offsetX
+            let stageY = y * placement.scale + placement.offsetY
+            let surfaceAspect = Double(MidgarHeroRendererTests.width) / Double(MidgarHeroRendererTests.height)
+            let column = Int(((stageX / surfaceAspect + 1) / 2 * Double(MidgarHeroRendererTests.width)).rounded())
+            let row = Int(((1 - stageY) / 2 * Double(MidgarHeroRendererTests.height)).rounded())
+            return Int(pixels.alpha(
+                x: min(max(column, 0), MidgarHeroRendererTests.width - 1), y: min(max(row, 0), MidgarHeroRendererTests.height - 1)
+            ))
+        }
+    }
+
     private func draw(_ look: MidgarHeroLook, onDark: Bool = true, moment: MidgarHeroMoment = MidgarHeroMoment(time: 4)) throws -> Pixels {
+        try render(look, onDark: onDark, moment: moment, pictures: { _ in [] }).pixels
+    }
+
+    private func render(
+        _ look: MidgarHeroLook, onDark: Bool = true, moment: MidgarHeroMoment,
+        pictures: (MTLDevice) throws -> [MidgarHeroPicture]
+    ) throws -> Drawn {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let renderer = try MidgarHeroRenderer(device: device)
         let placement = MidgarHeroPlacement.framed(width: 64, height: 36, bleedTop: 6, bleedLeft: 8, bleedBottom: 12, bleedRight: 8)
         let frame = MidgarHeroDirector.frame(look: look, moment: moment, aspect: placement.aspect)
         let image = try #require(renderer.snapshot(
-            frame, look: look, pictures: [], placement: placement, onDark: onDark, pixelsPerPoint: 3, width: Self.width, height: Self.height
+            frame, look: look, pictures: try pictures(device), placement: placement, onDark: onDark, pixelsPerPoint: 3,
+            width: Self.width, height: Self.height
         ))
         var bytes = [UInt8](repeating: 0, count: Self.width * Self.height * 4)
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
@@ -40,7 +66,18 @@ struct MidgarHeroRendererTests {
             ))
             context.draw(image, in: CGRect(x: 0, y: 0, width: Self.width, height: Self.height))
         }
-        return Pixels(bytes: bytes)
+        return Drawn(pixels: Pixels(bytes: bytes), frame: frame, placement: placement)
+    }
+
+    /// A cut-out with nothing in it, so a frame shows only the light behind the place it hangs.
+    private func clearCutout(device: MTLDevice) throws -> MidgarHeroPicture {
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(CGContext(
+            data: nil, width: 32, height: 32, bitsPerComponent: 8, bytesPerRow: 128, space: space,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        let image = try #require(context.makeImage())
+        return try #require(MidgarHeroRenderer.picture(from: image, corner: 0, isCutout: true, device: device))
     }
 
     @Test(arguments: MidgarHeroLook.Atmosphere.allCases)
@@ -67,6 +104,20 @@ struct MidgarHeroRendererTests {
         let party = try draw(look, moment: MidgarHeroMoment(time: 4, celebratedAt: 3.7))
         let lit: (Pixels) -> Int = { pixels in stride(from: 3, to: pixels.bytes.count, by: 4).reduce(0) { $0 + Int(pixels.bytes[$1]) } }
         #expect(lit(party) > lit(rest))
+    }
+    /// A glow is no brighter at the corner of a cut-out's frame than beside the frame at the distance a round light
+    /// reaches that corner at. A light shaped like the frame is a fifth brighter at the corner.
+    @Test func theLightBehindACutoutIsRound() throws {
+        let look = MidgarHeroLook(atmosphere: .glow, palette: [MidgarHeroColor(hex: 0x8F59F7)], motes: .none, cardHeight: 0.4)
+        let moment = MidgarHeroMoment(time: 4, cardShapes: [1], cardsShownAt: 0, isStill: true)
+        let drawn = try render(look, moment: moment) { [try clearCutout(device: $0)] }
+        let frame = drawn.frame
+        let across = frame.focusHalfWidth, up = frame.focusHalfHeight
+        let corners = [across, -across].map { drawn.alpha(atX: frame.focusX + $0, y: frame.focusY + up) }
+        let beside = [across, -across].map { drawn.alpha(atX: frame.focusX + $0 * 2.0.squareRoot(), y: frame.focusY) }
+        let corner = Double(corners.reduce(0, +)) / 2, side = Double(beside.reduce(0, +)) / 2
+        #expect(side > 8, "The glow lights nothing beside the cut-out")
+        #expect(corner <= side, "The glow is brighter at the corner of the cut-out's frame (\(corner)) than beside it (\(side))")
     }
 }
 #endif
