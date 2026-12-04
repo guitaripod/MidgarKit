@@ -18,7 +18,6 @@ struct MidgarPaywallPitch: View {
     @Environment(\.midgarTheme) private var theme
     @State private var picture: Image?
     @State private var cards: [MidgarHeroCard] = []
-    @State private var stageIsOutOfSight = false
     @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = MidgarPaywallPitch.baseIconWidth
 
     var body: some View {
@@ -99,12 +98,10 @@ struct MidgarPaywallPitch: View {
     private func stageArtwork(_ stage: MidgarPaywallStage) -> some View {
         MidgarHero(
             look: stage.look, cards: cards, pulse: pulse, celebration: celebration,
-            bleed: EdgeInsets(top: theme.spacing.xl, leading: theme.spacing.l, bottom: 44, trailing: theme.spacing.l),
-            isOutOfSight: stageIsOutOfSight
+            bleed: EdgeInsets(top: theme.spacing.xl, leading: theme.spacing.l, bottom: 44, trailing: theme.spacing.l)
         )
         .frame(maxWidth: .infinity)
         .frame(height: Self.stageHeight(isCompact: isCompact, windowHeight: windowHeight))
-        .modifier(MidgarSightWatch(isOutOfSight: $stageIsOutOfSight))
     }
 
     /// A quarter of the window in one column, so the plans keep their place on a short phone, and more beside
@@ -185,21 +182,5 @@ struct MidgarPaywallPitch: View {
         #else
         480
         #endif
-    }
-}
-
-/// Tells a view when it has scrolled out of sight, where the system can say so.
-@available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
-private struct MidgarSightWatch: ViewModifier {
-    @Binding var isOutOfSight: Bool
-
-    func body(content: Content) -> some View {
-        if #available(iOS 18.0, macOS 15.0, tvOS 18.0, visionOS 2.0, *) {
-            content.onScrollVisibilityChange(threshold: 0.02) { isVisible in
-                isOutOfSight = !isVisible
-            }
-        } else {
-            content
-        }
     }
 }

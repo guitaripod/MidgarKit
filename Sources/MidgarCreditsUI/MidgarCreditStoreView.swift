@@ -1,6 +1,7 @@
 import MidgarCommerce
 import MidgarCommerceUI
 import MidgarCredits
+import MidgarStage
 import MidgarUI
 import SwiftUI
 
@@ -8,12 +9,17 @@ import SwiftUI
 ///
 /// The packs come from ``MidgarCredits/offers()`` and a tap runs ``MidgarCredits/buy(_:)``. A credit mako has not confirmed yet shows as a row that stays until ``MidgarCredits/events()`` reports it credited, so the person is never left wondering whether to pay twice. Pass `shortfall` when the person arrives because an action needs more credits than they have. The column is at most 560 points wide and centered, so it reads the same in an iPhone sheet, an iPad or Mac window and the windows of an iPhone Duo, and it follows Dynamic Type up to the accessibility sizes.
 ///
+/// With a `stage` the store opens on the app's moving hero (`MidgarHero`), the same one its paywall shows: it pulses when the person reaches for a pack and celebrates when the credits arrive. The hero takes a fifth of the store's height, so a half-height sheet still shows the balance and the first pack.
+///
 /// UIKit hosts it in a `UIHostingController(rootView: MidgarCreditStoreView(credits: credits))`.
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
 public struct MidgarCreditStoreView: View {
     @State private var model: MidgarCreditStoreModel
     @State private var hasNotedShown = false
+    @State private var cards: [MidgarHeroCard] = []
+    @State private var storeHeight: CGFloat = 0
     private let allowanceTitles: [String: String]
+    private let stage: MidgarPaywallStage?
 
     @Environment(\.midgarTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -22,18 +28,26 @@ public struct MidgarCreditStoreView: View {
     ///   - credits: The wallet. ``MidgarCredits`` conforms; previews pass a fake.
     ///   - shortfall: How many more credits the person needs, or nil. A banner says so and the smallest pack that covers it is marked.
     ///   - allowanceTitles: The names to show for the free allowances, by the id mako keys them with. An allowance without a name shows its id.
-    public init(credits: any MidgarCreditStoreSource, shortfall: Int? = nil, allowanceTitles: [String: String] = [:]) {
-        self.init(model: MidgarCreditStoreModel(source: credits, shortfall: shortfall), allowanceTitles: allowanceTitles)
+    ///   - stage: The app's moving hero for the top of the store, or nil for a store without one.
+    public init(
+        credits: any MidgarCreditStoreSource, shortfall: Int? = nil, allowanceTitles: [String: String] = [:],
+        stage: MidgarPaywallStage? = nil
+    ) {
+        self.init(model: MidgarCreditStoreModel(source: credits, shortfall: shortfall), allowanceTitles: allowanceTitles, stage: stage)
     }
 
-    init(model: MidgarCreditStoreModel, allowanceTitles: [String: String] = [:]) {
+    init(model: MidgarCreditStoreModel, allowanceTitles: [String: String] = [:], stage: MidgarPaywallStage? = nil) {
         _model = State(initialValue: model)
         self.allowanceTitles = allowanceTitles
+        self.stage = stage
     }
 
     public var body: some View {
         ScrollView {
             VStack(spacing: theme.spacing.l) {
+                if let stage {
+                    hero(stage)
+                }
                 if let shortfall = model.shortfall {
                     MidgarCreditNoticeRow(style: .warning, symbol: "exclamationmark.circle.fill", text: MidgarCreditsUIStrings.creditsShortfall(shortfall))
                 }
@@ -57,9 +71,31 @@ public struct MidgarCreditStoreView: View {
         .scrollBounceBehavior(.basedOnSize)
         .background(theme.background.color.ignoresSafeArea())
         .tint(theme.accent.color)
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) { storeHeight = $0 }
         .task { await model.observe() }
         .task { await model.load() }
+        .task { cards = await stage?.cards() ?? [] }
         .onAppear(perform: noteShownOnce)
+    }
+
+    /// The app's hero over the balance. Its light reaches up to the top of the store, out to its edges and down behind the balance.
+    private func hero(_ stage: MidgarPaywallStage) -> some View {
+        MidgarHero(
+            look: stage.look, cards: cards, pulse: model.packsChosen, celebration: model.creditsArrived,
+            bleed: EdgeInsets(top: theme.spacing.xl, leading: theme.spacing.l, bottom: 36, trailing: theme.spacing.l),
+            label: "Credit store hero"
+        )
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.stageHeight(storeHeight: storeHeight))
+    }
+
+    /// A fifth of the store: short in a half-height sheet, where the balance and the first pack must stay in sight, and taller in a full one.
+    static func stageHeight(storeHeight: CGFloat) -> CGFloat {
+        #if os(tvOS)
+        260
+        #else
+        min(max(storeHeight * 0.2, 96), 168)
+        #endif
     }
 
     /// Reports the store once per presentation through ``MidgarPaywallMoments``: a `limit` when an action ran short of credits, otherwise a `feature`.

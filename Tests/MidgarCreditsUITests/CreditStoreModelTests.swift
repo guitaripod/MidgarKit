@@ -156,6 +156,41 @@ import MidgarCredits
         #expect(model.confirming.isEmpty)
     }
 
+    @Test func aStageHeroHearsOfEveryPackReachedForAndEveryCreditThatArrives() async {
+        let source = FakeCreditSource()
+        let model = model(source)
+        await model.load()
+        #expect(model.packsChosen == 0)
+        #expect(model.creditsArrived == 0)
+
+        source.queue(.cancelled)
+        await model.buy(CreditFixtures.starter)
+        #expect(model.packsChosen == 1)
+        #expect(model.creditsArrived == 0)
+
+        source.queue(.credited(packID: "starter", creditsAdded: 150, balance: 278))
+        await model.buy(CreditFixtures.starter)
+        #expect(model.packsChosen == 2)
+        #expect(model.creditsArrived == 1)
+
+        source.setUnconfirmed(1)
+        source.queue(.creditPending(packID: "plus", credits: 700))
+        await model.buy(CreditFixtures.plus)
+        #expect(model.creditsArrived == 1)
+
+        source.setUnconfirmed(0)
+        await model.handle(.purchaseCredited(packID: "plus", creditsAdded: 700))
+        #expect(model.packsChosen == 3)
+        #expect(model.creditsArrived == 2)
+    }
+
+    @Test func theStageTakesAFifthOfTheStoreBetweenItsShortestAndItsTallest() {
+        #expect(MidgarCreditStoreView.stageHeight(storeHeight: 0) == 96)
+        #expect(MidgarCreditStoreView.stageHeight(storeHeight: 400) == 96)
+        #expect(MidgarCreditStoreView.stageHeight(storeHeight: 700) == 140)
+        #expect(MidgarCreditStoreView.stageHeight(storeHeight: 1200) == 168)
+    }
+
     @Test func approvalIsAMessageAndCancellingShowsNothing() async {
         let source = FakeCreditSource()
         let model = model(source)

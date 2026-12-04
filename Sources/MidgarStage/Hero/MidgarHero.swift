@@ -20,6 +20,7 @@ public struct MidgarHero: View {
     private let bleed: EdgeInsets
     private let isOutOfSight: Bool
     private let label: String
+    @State private var hasScrolledAway = false
 
     public static let standardBleed = EdgeInsets(top: 28, leading: 24, bottom: 44, trailing: 24)
 
@@ -28,7 +29,8 @@ public struct MidgarHero: View {
     ///     chosen. The first value to arrive is not a change.
     ///   - celebration: the hero celebrates whenever this value changes, such as a count of purchases.
     ///   - energy: how lively the light is, from 0 to 1.
-    ///   - isOutOfSight: true while the hero has scrolled away, where it draws nothing.
+    ///   - isOutOfSight: true while the hero is covered or otherwise cannot be seen, where it draws nothing. A hero
+    ///     that scrolls away inside a scroll view notices that by itself where the system can say so.
     ///   - label: how the hero names itself in the log.
     public init(
         look: MidgarHeroLook, cards: [MidgarHeroCard] = [], pulse: AnyHashable? = nil, celebration: AnyHashable? = nil,
@@ -49,6 +51,7 @@ public struct MidgarHero: View {
         content
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+            .modifier(MidgarHeroSightWatch(hasScrolledAway: $hasScrolledAway))
     }
 
     /// How long a celebration is worth watching before the screen that shows it closes. Nil where the hero does
@@ -67,7 +70,7 @@ public struct MidgarHero: View {
         if #available(iOS 17.0, tvOS 17.0, *) {
             MidgarHeroStage(
                 look: look, cards: cards, pulse: pulse, celebration: celebration, energy: energy, bleed: bleed,
-                isOutOfSight: isOutOfSight, label: label
+                isOutOfSight: isOutOfSight || hasScrolledAway, label: label
             )
         } else {
             MidgarHeroStill(look: look, cards: cards, bleed: bleed)
@@ -76,7 +79,7 @@ public struct MidgarHero: View {
         if #available(macOS 14.0, *) {
             MidgarHeroMacStage(
                 look: look, cards: cards, pulse: pulse, celebration: celebration, energy: energy, bleed: bleed,
-                isOutOfSight: isOutOfSight, label: label
+                isOutOfSight: isOutOfSight || hasScrolledAway, label: label
             )
         } else {
             MidgarHeroStill(look: look, cards: cards, bleed: bleed)
@@ -84,6 +87,21 @@ public struct MidgarHero: View {
         #else
         MidgarHeroStill(look: look, cards: cards, bleed: bleed)
         #endif
+    }
+}
+
+/// Tells a hero when it has scrolled out of sight, where the system can say so.
+private struct MidgarHeroSightWatch: ViewModifier {
+    @Binding var hasScrolledAway: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, macOS 15.0, tvOS 18.0, visionOS 2.0, *) {
+            content.onScrollVisibilityChange(threshold: 0.02) { isVisible in
+                hasScrolledAway = !isVisible
+            }
+        } else {
+            content
+        }
     }
 }
 

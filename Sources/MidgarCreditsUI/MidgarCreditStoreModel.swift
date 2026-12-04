@@ -90,6 +90,9 @@ final class MidgarCreditStoreModel {
     private(set) var buyingPackID: String?
     private(set) var confirming: [Confirming] = []
     private(set) var notice: Notice?
+    /// How many times the person has reached for a pack, and how many purchases the wallet has credited, since the store opened. A stage hero pulses when the first changes and celebrates when the second does.
+    private(set) var packsChosen = 0
+    private(set) var creditsArrived = 0
 
     init(source: any MidgarCreditStoreSource, shortfall: Int?) {
         self.source = source
@@ -164,7 +167,7 @@ final class MidgarCreditStoreModel {
         case .purchaseCredited(let packID, let added):
             if let index = confirming.firstIndex(where: { $0.packID == packID }) {
                 confirming.remove(at: index)
-                notice = .credited(added)
+                noteCredited(added)
             }
             await reconcileConfirming()
         }
@@ -176,13 +179,14 @@ final class MidgarCreditStoreModel {
             return
         }
         buyingPackID = offer.pack.id
+        packsChosen += 1
         notice = nil
         defer { buyingPackID = nil }
         do {
             switch try await source.buy(offer.pack.id) {
             case .credited(_, let added, let newBalance):
                 await adoptBalance(newBalance)
-                notice = .credited(added)
+                noteCredited(added)
             case .creditPending(let packID, let credits):
                 confirming.append(Confirming(packID: packID, credits: credits))
             case .awaitingApproval:
@@ -195,6 +199,11 @@ final class MidgarCreditStoreModel {
         } catch {
             notice = .failure(MidgarCreditStoreFailure(error))
         }
+    }
+
+    private func noteCredited(_ added: Int) {
+        notice = .credited(added)
+        creditsArrived += 1
     }
 
     private func adoptBalance(_ credits: Int) async {

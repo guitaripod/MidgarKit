@@ -44,7 +44,7 @@ let package = Package(
         ),
         .target(
             name: "MidgarCreditsUI",
-            dependencies: ["MidgarCommerceUI", "MidgarCredits", "MidgarUI"],
+            dependencies: ["MidgarCommerceUI", "MidgarCredits", "MidgarStage", "MidgarUI"],
             exclude: ["README.md"],
             resources: [.process("Resources/Localizable.xcstrings")]
         ),
