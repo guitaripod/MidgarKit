@@ -53,6 +53,12 @@
             "value": "Adresse copiée"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alamat disalin"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -117,6 +123,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adressen kopierades"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คัดลอกที่อยู่แล้ว"
           }
         },
         "tr": {
@@ -203,6 +215,12 @@
             "value": "Tous les chiffres de Midgar"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semua angka Midgar"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -267,6 +285,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alla siffror från Midgar"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตัวเลขทั้งหมดของ Midgar"
           }
         },
         "tr": {
@@ -353,6 +377,12 @@
             "value": "Une autre app Midgar a été ouverte depuis cet écran."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikasi Midgar lain dibuka dari layar ini."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -417,6 +447,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "En annan Midgar-app öppnades från skärmen."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มีการเปิดแอป Midgar อีกตัวจากหน้าจอนั้น"
           }
         },
         "tr": {
@@ -503,6 +539,12 @@
             "value": "Une autre app Midgar a été affichée sur cet écran."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikasi Midgar lain ditampilkan di layar ini."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -567,6 +609,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "En annan Midgar-app visades på skärmen."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มีการแสดงแอป Midgar อีกตัวบนหน้าจอนั้น"
           }
         },
         "tr": {
@@ -653,6 +701,12 @@
             "value": "Une autre app Midgar a été touchée sur cet écran."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikasi Midgar lain diketuk di layar ini."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -717,6 +771,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Någon tryckte på en annan Midgar-app på skärmen."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มีการแตะแอป Midgar อีกตัวบนหน้าจอนั้น"
           }
         },
         "tr": {
@@ -803,6 +863,12 @@
             "value": "Retour"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kembali"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -867,6 +933,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tillbaka"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ย้อนกลับ"
           }
         },
         "tr": {
@@ -953,6 +1025,12 @@
             "value": "Annuler"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batal"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -1017,6 +1095,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avbryt"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยกเลิก"
           }
         },
         "tr": {
@@ -1103,6 +1187,12 @@
             "value": "Continuer"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lanjut"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -1167,6 +1257,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fortsätt"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ดำเนินการต่อ"
           }
         },
         "tr": {
@@ -1253,6 +1349,12 @@
             "value": "Copié"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disalin"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -1317,6 +1419,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kopierat"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คัดลอกแล้ว"
           }
         },
         "tr": {
@@ -1403,6 +1511,12 @@
             "value": "Copier l'adresse"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salin Alamat"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -1467,6 +1581,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kopiera adress"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คัดลอกที่อยู่"
           }
         },
         "tr": {
@@ -1553,6 +1673,12 @@
             "value": "Les compteurs sont désactivés, donc aucun de ces éléments n'est envoyé."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hitungan dimatikan, jadi tidak ada yang dikirim."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -1617,6 +1743,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Statistiken är avstängd, så inget av detta skickas."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การนับการใช้งานปิดอยู่ จึงไม่มีการส่งข้อมูลเหล่านี้"
           }
         },
         "tr": {
@@ -1703,6 +1835,12 @@
             "value": "Compteurs de plantages, de blocages et d'utilisation intensive du disque ou du processeur, pour corriger ces problèmes."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hitungan crash, kebekuan, dan penggunaan disk atau prosesor yang berat, agar masalahnya diperbaiki."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -1767,6 +1905,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Antal krascher, frysningar och hög belastning på disk eller processor, så att de kan åtgärdas."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จำนวนการขัดข้อง การค้าง และการใช้ดิสก์หรือโปรเซสเซอร์สูง เพื่อนำไปแก้ไข"
           }
         },
         "tr": {
@@ -1853,6 +1997,12 @@
             "value": "Uniquement des compteurs, jamais rien qui vous identifie."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hanya hitungan, tidak pernah apa pun yang mengidentifikasi Anda."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -1917,6 +2067,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bara antal, aldrig något som identifierar dig."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "นับเฉพาะจำนวน ไม่มีข้อมูลที่ระบุตัวตนคุณได้"
           }
         },
         "tr": {
@@ -2003,6 +2159,12 @@
             "value": "Rapports de plantage"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laporan crash"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -2067,6 +2229,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kraschrapporter"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รายงานการขัดข้อง"
           }
         },
         "tr": {
@@ -2153,6 +2321,12 @@
             "value": "Chiffres quotidiens sur la rapidité de démarrage de l'app et la mémoire utilisée, pour corriger les versions lentes."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angka harian tentang seberapa cepat aplikasi dibuka dan berapa memori yang digunakannya, agar versi yang lambat bisa diperbaiki."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -2217,6 +2391,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dagliga siffror över hur snabbt appen startar och hur mycket minne den använder, så att långsamma versioner kan åtgärdas."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลรายวันเกี่ยวกับความเร็วในการเปิดแอปและหน่วยความจำที่ใช้ เพื่อแก้ไขเวอร์ชันที่ช้า"
           }
         },
         "tr": {
@@ -2303,6 +2483,12 @@
             "value": "Installations actives par jour, par semaine et par mois."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalasi aktif harian, mingguan, dan bulanan."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -2367,6 +2553,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aktiva installationer per dag, vecka och månad."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จำนวนการติดตั้งที่ใช้งานอยู่รายวัน รายสัปดาห์ และรายเดือน"
           }
         },
         "tr": {
@@ -2453,6 +2645,12 @@
             "value": "Supprimer le compte"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hapus Akun"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -2517,6 +2715,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Radera konto"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลบบัญชี"
           }
         },
         "tr": {
@@ -2603,6 +2807,12 @@
             "value": "Supprimer votre compte ?"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hapus akun Anda?"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -2667,6 +2877,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Radera ditt konto?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลบบัญชีของคุณหรือไม่?"
           }
         },
         "tr": {
@@ -2753,6 +2969,12 @@
             "value": "Semaine terminée à partir du %@. Ces chiffres comptent des installations, pas des personnes."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minggu yang telah selesai, dimulai %@. Ini menghitung instalasi, bukan orang."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -2817,6 +3039,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avslutad vecka som började %@. Siffrorna avser installationer, inte personer."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สัปดาห์ที่เริ่มวันที่ %@ เสร็จสิ้นแล้ว ข้อมูลนี้นับจำนวนการติดตั้ง ไม่ใช่จำนวนบุคคล"
           }
         },
         "tr": {
@@ -2903,6 +3131,12 @@
             "value": "Étapes de premier lancement avant un achat."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langkah-langkah pengenalan awal sebelum pembelian."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -2967,6 +3201,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Steg vid första start före ett köp."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ขั้นตอนการเริ่มใช้งานครั้งแรกก่อนการซื้อ"
           }
         },
         "tr": {
@@ -3053,6 +3293,12 @@
             "value": "Commencer"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mulai"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -3117,6 +3363,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kom igång"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เริ่มต้นใช้งาน"
           }
         },
         "tr": {
@@ -3203,6 +3455,12 @@
             "value": "Comment un achat que vous avez lancé s'est terminé, et pour quel produit."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bagaimana pembelian yang Anda mulai berakhir, dan untuk produk apa."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -3267,6 +3525,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hur ett köp du påbörjat avslutades och för vilken produkt."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผลลัพธ์ของการซื้อที่คุณเริ่มไว้ และสำหรับสินค้าใด"
           }
         },
         "tr": {
@@ -3353,6 +3617,12 @@
             "value": "Combien des installations actives de la semaine sont gratuites, en essai, payantes ou expirées."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berapa banyak dari instalasi aktif minggu ini yang gratis, dalam uji coba, berbayar, atau sudah berakhir."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -3417,6 +3687,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hur många av veckans aktiva installationer som är gratis, på provperiod, betalande eller utgångna."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จำนวนการติดตั้งที่ใช้งานอยู่ในสัปดาห์นั้นที่เป็นแบบฟรี ทดลองใช้ ชำระเงิน หรือหมดอายุ"
           }
         },
         "tr": {
@@ -3503,6 +3779,12 @@
             "value": "À quelle fréquence l'écran d'achat est affiché, et d'où dans l'app."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seberapa sering layar pembelian ditampilkan, dan dari mana di dalam aplikasi."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -3567,6 +3849,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hur ofta köpskärmen visas och varifrån i appen."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จำนวนครั้งที่หน้าจอซื้อแสดงขึ้น และแสดงมาจากส่วนใดของแอป"
           }
         },
         "tr": {
@@ -3653,6 +3941,12 @@
             "value": "Combien de fois le système a fermé l'app pendant votre utilisation, pour manque de mémoire, blocage ou après un incident, et combien de fois pour manque de mémoire en arrière-plan, afin de les corriger."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seberapa sering sistem menghentikan aplikasi saat Anda menggunakannya, karena memori, kebekuan, atau setelah error, dan seberapa sering karena memori di latar belakang, agar masalah ini diperbaiki."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -3717,6 +4011,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hur ofta systemet avslutade appen medan du använde den, på grund av minne, frysning eller efter ett fel, och hur ofta på grund av minne i bakgrunden, så att detta kan åtgärdas."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จำนวนครั้งที่ระบบปิดแอปขณะคุณใช้งาน เนื่องจากหน่วยความจำ ค้าง หรือหลังเกิดข้อผิดพลาด และจำนวนครั้งที่ปิดเพราะหน่วยความจำขณะทำงานเบื้องหลัง เพื่อให้แก้ไขได้"
           }
         },
         "tr": {
@@ -3803,6 +4103,12 @@
             "value": "Le délai après l'installation avant d'obtenir pour la première fois ce à quoi sert l'app."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seberapa cepat setelah instalasi Anda pertama kali mendapatkan manfaat dari aplikasi ini."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -3867,6 +4173,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hur snart efter installationen du första gången fick det appen är till för."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ระยะเวลาหลังติดตั้งจนคุณได้ใช้งานฟังก์ชันหลักของแอปเป็นครั้งแรก"
           }
         },
         "tr": {
@@ -3953,6 +4265,12 @@
             "value": "Inclut la semaine d'installation de l'app"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termasuk minggu saat aplikasi ini diinstal"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -4017,6 +4335,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Innehåller veckan då appen installerades"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รวมสัปดาห์ในปฏิทินที่ติดตั้งแอปนี้"
           }
         },
         "tr": {
@@ -4103,6 +4427,12 @@
             "value": "Dernier rapport envoyé"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laporan terakhir dikirim"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -4167,6 +4497,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Senast skickade rapport"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รายงานล่าสุดที่ส่งแล้ว"
           }
         },
         "tr": {
@@ -4253,6 +4589,12 @@
             "value": "Nouvelles installations"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalasi baru"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -4317,6 +4659,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nya installationer"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การติดตั้งใหม่"
           }
         },
         "tr": {
@@ -4403,6 +4751,12 @@
             "value": "OK"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -4467,6 +4821,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตกลง"
           }
         },
         "tr": {
@@ -4553,6 +4913,12 @@
             "value": "Désactivé"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nonaktif"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -4617,6 +4983,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Av"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิด"
           }
         },
         "tr": {
@@ -4703,6 +5075,12 @@
             "value": "Activé"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktif"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -4767,6 +5145,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "På"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิด"
           }
         },
         "tr": {
@@ -4853,6 +5237,12 @@
             "value": "Page %1$lld sur %2$lld"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halaman %1$lld dari %2$lld"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -4917,6 +5307,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sida %1$lld av %2$lld"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หน้า %1$lld จาก %2$lld"
           }
         },
         "tr": {
@@ -5003,6 +5399,12 @@
             "value": "Politique de confidentialité"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kebijakan Privasi"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -5067,6 +5469,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Integritetspolicy"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "นโยบายความเป็นส่วนตัว"
           }
         },
         "tr": {
@@ -5153,6 +5561,12 @@
             "value": "Achats effectués dans l'app, par produit."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pembelian yang diselesaikan di aplikasi, per produk."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -5217,6 +5631,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Köp som slutförts i appen, per produkt."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การซื้อที่เสร็จสิ้นในแอป แยกตามสินค้า"
           }
         },
         "tr": {
@@ -5303,6 +5723,12 @@
             "value": "Achats restaurés"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pembelian dipulihkan"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -5367,6 +5793,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Köp återställda"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กู้คืนรายการที่ซื้อแล้ว"
           }
         },
         "tr": {
@@ -5453,6 +5885,12 @@
             "value": "Restaurer les achats"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulihkan Pembelian"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -5517,6 +5955,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Återställ köp"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กู้คืนรายการที่ซื้อ"
           }
         },
         "tr": {
@@ -5603,6 +6047,12 @@
             "value": "Envoyer un e-mail"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kirim Email"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -5667,6 +6117,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skicka e-post"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งอีเมล"
           }
         },
         "tr": {
@@ -5753,6 +6209,12 @@
             "value": "Envoyé au plus une fois par jour"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikirim paling banyak sekali sehari"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -5817,6 +6279,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skickas högst en gång per dag"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งได้อย่างมากวันละครั้ง"
           }
         },
         "tr": {
@@ -5903,6 +6371,12 @@
             "value": "Envoyé au plus une fois par jour, par semaine et par mois"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikirim paling banyak sekali sehari, sekali seminggu, dan sekali sebulan"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -5967,6 +6441,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skickas högst en gång per dag, en gång per vecka och en gång per månad"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งได้อย่างมากวันละครั้ง สัปดาห์ละครั้ง และเดือนละครั้ง"
           }
         },
         "tr": {
@@ -6053,6 +6533,12 @@
             "value": "Envoyé au plus une fois par mois"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikirim paling banyak sekali sebulan"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -6117,6 +6603,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skickas högst en gång per månad"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งได้อย่างมากเดือนละครั้ง"
           }
         },
         "tr": {
@@ -6203,6 +6695,12 @@
             "value": "Envoyé au plus une fois par semaine"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikirim paling banyak sekali seminggu"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -6267,6 +6765,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skickas högst en gång per vecka"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งได้อย่างมากสัปดาห์ละครั้ง"
           }
         },
         "tr": {
@@ -6353,6 +6857,12 @@
             "value": "Envoyé à chaque fois"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikirim setiap kali terjadi"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -6417,6 +6927,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skickas varje gång det sker"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งทุกครั้งที่เกิดขึ้น"
           }
         },
         "tr": {
@@ -6503,6 +7019,12 @@
             "value": "Envoyé uniquement la première fois"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hanya dikirim saat pertama kali terjadi"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -6567,6 +7089,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skickas bara första gången det sker"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งเฉพาะครั้งแรกที่เกิดขึ้นเท่านั้น"
           }
         },
         "tr": {
@@ -6653,6 +7181,12 @@
             "value": "Réglages"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pengaturan"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -6717,6 +7251,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inställningar"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การตั้งค่า"
           }
         },
         "tr": {
@@ -6803,6 +7343,12 @@
             "value": "Partager des compteurs d'utilisation anonymes"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bagikan hitungan penggunaan anonim"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -6867,6 +7413,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dela anonyma användningsantal"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แชร์จำนวนการใช้งานแบบไม่ระบุตัวตน"
           }
         },
         "tr": {
@@ -6953,6 +7505,12 @@
             "value": "Passer"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lewati"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -7017,6 +7575,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoppa över"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้าม"
           }
         },
         "tr": {
@@ -7103,6 +7667,12 @@
             "value": "Une erreur est survenue"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terjadi kesalahan"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -7167,6 +7737,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Något gick fel"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เกิดข้อผิดพลาด"
           }
         },
         "tr": {
@@ -7253,6 +7829,12 @@
             "value": "Assistance"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dukungan"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -7317,6 +7899,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Support"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ฝ่ายสนับสนุน"
           }
         },
         "tr": {
@@ -7403,6 +7991,12 @@
             "value": "Conditions d'utilisation"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ketentuan Penggunaan"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -7467,6 +8061,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Användarvillkor"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อกำหนดการใช้งาน"
           }
         },
         "tr": {
@@ -7553,6 +8153,12 @@
             "value": "Que le résultat mesuré par un test a suivi une installation à laquelle l'une de ses versions avait été affichée."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bahwa hasil yang diukur oleh sebuah uji terjadi pada instalasi yang pernah ditampilkan salah satu versinya."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -7617,6 +8223,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Att det utfall ett test mäter inträffade för en installation som hade fått se en av dess versioner."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผลลัพธ์ที่การทดสอบวัดเกิดขึ้นในการติดตั้งที่เคยถูกแสดงเวอร์ชันหนึ่งของการทดสอบ"
           }
         },
         "tr": {
@@ -7703,6 +8315,12 @@
             "value": "La page App Store d'une autre app Midgar a fini de charger depuis cet écran."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halaman App Store aplikasi Midgar lain selesai dimuat dari layar ini."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -7767,6 +8385,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "App Store-sidan för en annan Midgar-app laddades klart från skärmen."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หน้า App Store ของแอป Midgar อีกตัวโหลดเสร็จจากหน้าจอนั้น"
           }
         },
         "tr": {
@@ -7853,6 +8477,12 @@
             "value": "La feuille App Store d'une autre app Midgar a été affichée au moment opportun."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lembar App Store untuk aplikasi Midgar lain ditampilkan pada saat yang tepat."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -7917,6 +8547,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Panelen i App Store för en annan Midgar-app visades vid ett lämpligt tillfälle."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มีการแสดงชีต App Store ของแอป Midgar อีกตัวในจังหวะที่เหมาะสม"
           }
         },
         "tr": {
@@ -8003,6 +8639,12 @@
             "value": "L'app a été ouverte."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikasi dibuka."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -8067,6 +8709,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Appen öppnades."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แอปถูกเปิด"
           }
         },
         "tr": {
@@ -8153,6 +8801,12 @@
             "value": "L'introduction au premier lancement a été terminée."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pengenalan awal telah diselesaikan."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -8217,6 +8871,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Introduktionen vid första start slutfördes."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การแนะนำการเริ่มใช้งานครั้งแรกเสร็จสิ้นแล้ว"
           }
         },
         "tr": {
@@ -8303,6 +8963,12 @@
             "value": "Impossible d'ouvrir le lien."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tautan tidak dapat dibuka."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -8367,6 +9033,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Länken kunde inte öppnas."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถเปิดลิงก์ได้"
           }
         },
         "tr": {
@@ -8453,6 +9125,12 @@
             "value": "L'écran des autres apps Midgar a été ouvert, et d'où dans l'app."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layar dengan aplikasi Midgar lain dibuka, dan dari mana di dalam aplikasi."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -8517,6 +9195,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skärmen med andra Midgar-appar öppnades, och varifrån i appen."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มีการเปิดหน้าจอที่มีแอป Midgar อื่น และเปิดจากส่วนใดของแอป"
           }
         },
         "tr": {
@@ -8603,6 +9287,12 @@
             "value": "Les chiffres de cette app"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angka aplikasi ini"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -8667,6 +9357,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Appens siffror"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตัวเลขของแอปนี้"
           }
         },
         "tr": {
@@ -8753,6 +9449,12 @@
             "value": "Cette action supprime définitivement votre compte et ses données. Elle est irréversible."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tindakan ini akan menghapus akun dan datanya secara permanen. Tindakan ini tidak dapat dibatalkan."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -8817,6 +9519,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detta raderar ditt konto och dess data permanent. Det kan inte ångras."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การดำเนินการนี้จะลบบัญชีและข้อมูลของคุณอย่างถาวร และไม่สามารถยกเลิกได้"
           }
         },
         "tr": {
@@ -8903,6 +9611,12 @@
             "value": "Si vous désactivez cette option, l'app cesse d'envoyer des compteurs et supprime ceux qui attendent."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mematikan ini membuat aplikasi berhenti mengirim hitungan dan menghapus yang masih menunggu dikirim."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -8967,6 +9681,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "När du stänger av detta slutar appen att skicka statistik och tar bort all statistik som väntar på att skickas."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เมื่อปิดตัวเลือกนี้ แอปจะหยุดส่งจำนวนการใช้งาน และลบข้อมูลที่รอส่งอยู่"
           }
         },
         "tr": {
@@ -9053,6 +9773,12 @@
             "value": "Compteurs d'utilisation"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hitungan Penggunaan"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -9117,6 +9843,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Användningsstatistik"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จำนวนการใช้งาน"
           }
         },
         "tr": {
@@ -9203,6 +9935,12 @@
             "value": "Les compteurs d'utilisation sont des chiffres, pas des personnes. Aucun d'eux ne permet d'identifier votre appareil ou vous, et les petits nombres ne sont jamais affichés."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hitungan penggunaan adalah angka, bukan orang. Tidak ada yang mengidentifikasi perangkat atau Anda, dan angka kecil tidak pernah ditampilkan."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -9267,6 +10005,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Användningsstatistik består av siffror, inte personer. Ingenting i den identifierar din enhet eller dig, och små tal visas aldrig."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จำนวนการใช้งานเป็นตัวเลขนับ ไม่ใช่บุคคล ไม่มีข้อมูลใดระบุอุปกรณ์หรือตัวคุณ และจะไม่แสดงตัวเลขน้อย ๆ"
           }
         },
         "tr": {
@@ -9353,6 +10097,12 @@
             "value": "Version"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versi"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -9417,6 +10167,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เวอร์ชัน"
           }
         },
         "tr": {
@@ -9503,6 +10259,12 @@
             "value": "Version copiée"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versi disalin"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -9567,6 +10329,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Versionen kopierades"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คัดลอกเวอร์ชันแล้ว"
           }
         },
         "tr": {
@@ -9653,6 +10421,12 @@
             "value": "Installations actives par semaine"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalasi aktif mingguan"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -9717,6 +10491,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aktiva installationer per vecka"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การติดตั้งที่ใช้งานอยู่รายสัปดาห์"
           }
         },
         "tr": {
@@ -9803,6 +10583,12 @@
             "value": "Ce qui a précédé un achat effectué dans l'app, à savoir depuis où l'écran d'achat a été ouvert, combien de fois il avait été affiché et depuis combien de temps l'app était installée."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apa yang mendahului pembelian di aplikasi, yaitu dari mana layar pembelian dibuka, seberapa sering layar itu ditampilkan, dan sudah berapa lama aplikasi terinstal."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -9867,6 +10653,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vad som föregick ett köp i appen, nämligen varifrån köpskärmen öppnades, hur ofta den hade visats och hur länge appen hade varit installerad."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สิ่งที่นำไปสู่การซื้อในแอป ได้แก่ หน้าจอซื้อเปิดมาจากที่ใด จำนวนครั้งที่แสดง และระยะเวลาที่แอปถูกติดตั้ง"
           }
         },
         "tr": {
@@ -9953,6 +10745,12 @@
             "value": "Ce que cette app envoie"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yang dikirim aplikasi ini"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -10017,6 +10815,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vad appen skickar"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สิ่งที่แอปนี้ส่ง"
           }
         },
         "tr": {
@@ -10103,6 +10907,12 @@
             "value": "Nouveautés"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yang Baru"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -10167,6 +10977,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nyheter"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มีอะไรใหม่"
           }
         },
         "tr": {
@@ -10253,6 +11069,12 @@
             "value": "Quand le renouvellement d'un abonnement est désactivé, depuis combien de temps il durait et sur combien des quatorze derniers jours l'app a été ouverte."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saat perpanjangan langganan dimatikan, berapa lama langganan itu berjalan dan pada berapa dari empat belas hari terakhir aplikasi dibuka."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -10317,6 +11139,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "När en prenumerations förnyelse stängs av, hur länge den hade pågått och på hur många av de senaste fjorton dagarna appen öppnades."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เมื่อการต่ออายุการสมัครสมาชิกถูกปิด ระยะเวลาที่ใช้งานมาและจำนวนวันที่เปิดแอปในสิบสี่วันล่าสุด"
           }
         },
         "tr": {
@@ -10403,6 +11231,12 @@
             "value": "Lorsque l'app plante ou se bloque : le type d'incident, l'endroit du code de l'app où il s'est produit, la version de l'app, la version du système et le modèle de l'appareil. Rien de ce que vous avez écrit ou ouvert, et rien qui vous identifie."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saat aplikasi crash atau membeku: jenis error, lokasi di kode aplikasi, versi aplikasi, versi sistem, dan model perangkat. Tidak ada yang Anda tulis atau buka, dan tidak ada yang mengidentifikasi Anda."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -10467,6 +11301,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "När appen kraschar eller fryser: vilken typ av fel det var, var i appens kod det uppstod, appversionen, systemversionen och enhetsmodellen. Inget av det du har skrivit eller öppnat, och inget som identifierar dig."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เมื่อแอปขัดข้องหรือค้าง: ชนิดของข้อผิดพลาด ตำแหน่งในโค้ดของแอป เวอร์ชันแอป เวอร์ชันระบบ และรุ่นอุปกรณ์ ไม่มีสิ่งที่คุณพิมพ์หรือเปิด และไม่มีข้อมูลที่ระบุตัวตนคุณ"
           }
         },
         "tr": {
@@ -10553,6 +11393,12 @@
             "value": "Si l'app a planté, s'est bloquée ou a été fermée par le système un jour donné, afin de connaître la part des installations sans incident sur une journée."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apakah aplikasi crash, membeku, atau dihentikan sistem pada suatu hari, agar diketahui berapa persen instalasi yang punya hari tanpa masalah."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -10617,6 +11463,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Om appen kraschade, frös eller avslutades av systemet en dag, så att andelen installationer med en dag utan problem är känd."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แอปขัดข้อง ค้าง หรือถูกระบบปิดในวันใดหรือไม่ เพื่อทราบสัดส่วนการติดตั้งที่มีวันที่ไม่มีปัญหา"
           }
         },
         "tr": {
@@ -10703,6 +11555,12 @@
             "value": "Les incidents que vous avez rencontrés, selon une liste fixe, afin de corriger les plus courants."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kegagalan apa saja yang Anda alami, dari daftar tetap, agar yang paling sering bisa diperbaiki."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -10767,6 +11625,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vilka fel du har stött på, från en fast lista, så att de vanliga åtgärdas."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปัญหาที่คุณพบจากรายการที่กำหนดไว้ เพื่อให้แก้ไขปัญหาที่พบบ่อยได้"
           }
         },
         "tr": {
@@ -10853,6 +11717,12 @@
             "value": "Quelles parties de l'app sont utilisées en une semaine, et si ce sont des installations gratuites ou payantes, afin de connaître celles qui méritent d'être développées."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bagian aplikasi mana yang dipakai dalam seminggu, dan apakah oleh instalasi gratis atau berbayar, agar diketahui mana yang layak dikembangkan."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -10917,6 +11787,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vilka delar av appen som används under en vecka och om det sker via gratis eller betalande installationer, så att de som är värda att bygga vidare på är kända."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่วนใดของแอปที่ถูกใช้ในหนึ่งสัปดาห์ และใช้โดยการติดตั้งแบบฟรีหรือแบบชำระเงิน เพื่อทราบว่าส่วนใดควรพัฒนาต่อ"
           }
         },
         "tr": {
@@ -11003,6 +11879,12 @@
             "value": "Quelle version d'un écran en test a été affichée à cette installation, afin de comparer deux versions par comptage."
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versi layar yang sedang diuji mana yang ditampilkan di instalasi ini, agar dua versi bisa dibandingkan dengan menghitung."
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -11067,6 +11949,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vilken version av en skärm under test den här installationen visades, så att två versioner kan jämföras genom räkning."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เวอร์ชันใดของหน้าจอที่กำลังทดสอบถูกแสดงในการติดตั้งนี้ เพื่อเปรียบเทียบสองเวอร์ชันจากการนับ"
           }
         },
         "tr": {
@@ -11153,6 +12041,12 @@
             "value": "moins de %lld"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kurang dari %lld"
+          }
+        },
         "is": {
           "stringUnit": {
             "state": "translated",
@@ -11217,6 +12111,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "färre än %lld"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "น้อยกว่า %lld"
           }
         },
         "tr": {

@@ -148,6 +148,18 @@
             "state": "translated",
             "value": "Loka"
           }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutup"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิด"
+          }
         }
       }
     },
@@ -297,6 +309,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Þú ert með %lld af %lld"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anda punya %lld dari %lld"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คุณมี %lld จาก %lld"
           }
         }
       }
@@ -448,6 +472,18 @@
             "state": "translated",
             "value": "Öll öppin sem við gerum eru hér. Dragðu til að kanna, ýttu á tákn til að skoða nánar."
           }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setiap aplikasi yang saya buat ada di sini. Seret untuk menjelajah, ketuk ikon untuk melihat lebih dekat."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แอปทุกตัวที่สร้างขึ้นอยู่ที่นี่ ลากเพื่อสำรวจ แตะไอคอนเพื่อดูใกล้ขึ้น"
+          }
         }
       }
     },
@@ -597,6 +633,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "ÖLL ÖPP"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SEMUA APLIKASI"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แอปทั้งหมด"
           }
         }
       }
@@ -748,6 +796,18 @@
             "state": "translated",
             "value": "OPNA"
           }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BUKA"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิด"
+          }
         }
       }
     },
@@ -897,6 +957,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "SKOÐA"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LIHAT"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ดู"
           }
         }
       }
@@ -1048,6 +1120,18 @@
             "state": "translated",
             "value": "SÆKJA"
           }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAPATKAN"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รับ"
+          }
         }
       }
     },
@@ -1197,6 +1281,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "SENDA Á %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KIRIM KE %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ส่งไปยัง %@"
           }
         }
       }
@@ -1348,6 +1444,18 @@
             "state": "translated",
             "value": "Þú ert hér"
           }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anda di sini"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คุณอยู่ที่นี่"
+          }
         }
       }
     },
@@ -1497,6 +1605,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uppsett"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terinstal"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ติดตั้งแล้ว"
           }
         }
       }
@@ -1648,6 +1768,18 @@
             "state": "translated",
             "value": "Midgar-alheimurinn"
           }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semesta Midgar"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จักรวาล Midgar"
+          }
         }
       }
     },
@@ -1797,6 +1929,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld öpp til að kanna"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld aplikasi untuk dijelajahi"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld แอปให้สำรวจ"
           }
         }
       }
@@ -1948,6 +2092,18 @@
             "state": "translated",
             "value": "Öll öpp frá Midgar Oy"
           }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semua aplikasi oleh Midgar Oy"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แอปทั้งหมดโดย Midgar Oy"
+          }
         }
       }
     },
@@ -2097,6 +2253,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Þitt Midgar"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midgar Anda"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midgar ของคุณ"
           }
         }
       }
@@ -2248,6 +2416,18 @@
             "state": "translated",
             "value": "Þín öpp"
           }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikasi Anda"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แอปของคุณ"
+          }
         }
       }
     },
@@ -2397,6 +2577,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Meira frá Midgar"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lainnya dari Midgar"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพิ่มเติมจาก Midgar"
           }
         }
       }
@@ -2548,6 +2740,18 @@
             "state": "translated",
             "value": "Ævilangt"
           }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seumur Hidup"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตลอดชีพ"
+          }
         }
       }
     },
@@ -2697,6 +2901,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opnað"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buka Kunci"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปลดล็อกแล้ว"
           }
         }
       }
@@ -2848,6 +3064,18 @@
             "state": "translated",
             "value": "Virk til %@"
           }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktif hingga %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้งานได้ถึง %@"
+          }
         }
       }
     },
@@ -2997,6 +3225,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vandamál með greiðslu, virk til %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masalah penagihan, aktif hingga %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปัญหาการเรียกเก็บเงิน ใช้งานได้ถึง %@"
           }
         }
       }
