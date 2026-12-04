@@ -15,6 +15,7 @@ public struct MidgarHero: View {
     private let look: MidgarHeroLook
     private let cards: [MidgarHeroCard]
     private let pulse: AnyHashable?
+    private let front: Binding<String?>?
     private let celebration: AnyHashable?
     private let energy: Double
     private let bleed: EdgeInsets
@@ -29,6 +30,8 @@ public struct MidgarHero: View {
     ///   - pulse: the hero pulses whenever this value changes from one value to another, such as the plan that is
     ///     chosen. The first value to arrive is not a change.
     ///   - celebration: the hero celebrates whenever this value changes, such as a count of purchases.
+    ///   - front: the id of the card in front of a fanned hand, or on its way there. The hero writes it as the hand
+    ///     moves along, and brings a card to the front when the app writes its id. A still picture leaves it alone.
     ///   - energy: how lively the light is, from 0 to 1.
     ///   - reachesTop: whether the light rises through a navigation bar above the hero to the top of the screen or
     ///     sheet, where a stage runs (``MidgarHeroView/reachesTop``).
@@ -37,13 +40,14 @@ public struct MidgarHero: View {
     ///   - label: how the hero names itself in the log.
     public init(
         look: MidgarHeroLook, cards: [MidgarHeroCard] = [], pulse: AnyHashable? = nil, celebration: AnyHashable? = nil,
-        energy: Double = 0, bleed: EdgeInsets = MidgarHero.standardBleed, reachesTop: Bool = true,
-        isOutOfSight: Bool = false, label: String = "Paywall hero"
+        front: Binding<String?>? = nil, energy: Double = 0, bleed: EdgeInsets = MidgarHero.standardBleed,
+        reachesTop: Bool = true, isOutOfSight: Bool = false, label: String = "Paywall hero"
     ) {
         self.look = look
         self.cards = cards
         self.pulse = pulse
         self.celebration = celebration
+        self.front = front
         self.energy = energy
         self.bleed = bleed
         self.reachesTop = reachesTop
@@ -73,7 +77,7 @@ public struct MidgarHero: View {
         #if canImport(UIKit) && !os(watchOS) && !os(visionOS)
         if #available(iOS 17.0, tvOS 17.0, *) {
             MidgarHeroStage(
-                look: look, cards: cards, pulse: pulse, celebration: celebration, energy: energy, bleed: bleed,
+                look: look, cards: cards, pulse: pulse, celebration: celebration, front: front, energy: energy, bleed: bleed,
                 reachesTop: reachesTop, isOutOfSight: isOutOfSight || hasScrolledAway, label: label
             )
         } else {
@@ -82,7 +86,7 @@ public struct MidgarHero: View {
         #elseif os(macOS)
         if #available(macOS 14.0, *) {
             MidgarHeroMacStage(
-                look: look, cards: cards, pulse: pulse, celebration: celebration, energy: energy, bleed: bleed,
+                look: look, cards: cards, pulse: pulse, celebration: celebration, front: front, energy: energy, bleed: bleed,
                 isOutOfSight: isOutOfSight || hasScrolledAway, label: label
             )
         } else {
@@ -114,6 +118,8 @@ private struct MidgarHeroSightWatch: ViewModifier {
 final class MidgarHeroMemory {
     var pulse: AnyHashable?
     var celebration: AnyHashable?
+    /// The card the hero last said is in front, or the app last asked for.
+    var front: String?
 
     init(pulse: AnyHashable?, celebration: AnyHashable?) {
         self.pulse = pulse
@@ -133,6 +139,20 @@ final class MidgarHeroMemory {
         celebration = next
         return true
     }
+
+    /// The card the app asks for, when `asked` names another one than the hero last said is in front.
+    func takesFront(_ asked: String?) -> String? {
+        guard let asked, asked != front else { return nil }
+        front = asked
+        return asked
+    }
+
+    /// Notes the card the hero says is in front. False when that is nothing new.
+    func hears(front id: String) -> Bool {
+        guard front != id else { return false }
+        front = id
+        return true
+    }
 }
 
 #if canImport(UIKit) && !os(watchOS) && !os(visionOS)
@@ -142,6 +162,7 @@ private struct MidgarHeroStage: UIViewRepresentable {
     let cards: [MidgarHeroCard]
     let pulse: AnyHashable?
     let celebration: AnyHashable?
+    let front: Binding<String?>?
     let energy: Double
     let bleed: EdgeInsets
     let reachesTop: Bool
@@ -165,6 +186,14 @@ private struct MidgarHeroStage: UIViewRepresentable {
         hero.show(cards)
         if context.coordinator.takesPulse(pulse) { hero.pulse() }
         if context.coordinator.takesCelebration(celebration) { hero.celebrate() }
+        let memory = context.coordinator
+        if let asked = memory.takesFront(front?.wrappedValue) { hero.bring(asked) }
+        hero.onFront = front.map { front in
+            { [weak memory] id in
+                guard memory?.hears(front: id) == true else { return }
+                front.wrappedValue = id
+            }
+        }
     }
 }
 #elseif os(macOS)
@@ -174,6 +203,7 @@ private struct MidgarHeroMacStage: NSViewRepresentable {
     let cards: [MidgarHeroCard]
     let pulse: AnyHashable?
     let celebration: AnyHashable?
+    let front: Binding<String?>?
     let energy: Double
     let bleed: EdgeInsets
     let isOutOfSight: Bool
@@ -195,6 +225,14 @@ private struct MidgarHeroMacStage: NSViewRepresentable {
         hero.show(cards)
         if context.coordinator.takesPulse(pulse) { hero.pulse() }
         if context.coordinator.takesCelebration(celebration) { hero.celebrate() }
+        let memory = context.coordinator
+        if let asked = memory.takesFront(front?.wrappedValue) { hero.bring(asked) }
+        hero.onFront = front.map { front in
+            { [weak memory] id in
+                guard memory?.hears(front: id) == true else { return }
+                front.wrappedValue = id
+            }
+        }
     }
 }
 #endif

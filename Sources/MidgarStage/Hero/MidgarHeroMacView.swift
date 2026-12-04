@@ -105,6 +105,23 @@ public final class MidgarHeroView: NSView {
         feed?.show(cards)
     }
 
+    /// Called whenever another card takes the front of a fanned hand or sets out for it, with the card's id.
+    public var onFront: ((String) -> Void)?
+
+    /// The card that is in front or on its way there.
+    public var front: String? { feed?.front }
+
+    /// Brings the card with `id` to the front of a fanned hand by the shorter way round. The hand rests there as
+    /// long as on any card and then moves along by itself again.
+    public func bring(_ id: String) {
+        feed?.bring(id)
+    }
+
+    /// Moves a fanned hand along by one card.
+    public func advance() {
+        feed?.scene.advance()
+    }
+
     /// Sends a soft swell of light out from the cards, as when a plan is chosen.
     public func pulse() {
         feed?.scene.pulse()
@@ -127,12 +144,19 @@ public final class MidgarHeroView: NSView {
         }
         canvas.metalLayer.device = device
         let label = label
-        let scene = MidgarHeroScene(look: look, onDark: true, placement: MidgarHeroPlacement(aspect: 1.7)) {
-            MidgarLog.info("\(label) on screen \(Int((CACurrentMediaTime() - began) * 1000)) ms after it was made", category: .ui)
-        }
+        let scene = MidgarHeroScene(
+            look: look, onDark: true, placement: MidgarHeroPlacement(aspect: 1.7),
+            onFirstFrame: {
+                MidgarLog.info("\(label) on screen \(Int((CACurrentMediaTime() - began) * 1000)) ms after it was made", category: .ui)
+            },
+            onFront: { [weak self] place in
+                Task { @MainActor in self?.feed?.fronted(place) }
+            }
+        )
         addSubview(canvas)
         let feed = MidgarHeroFeed(scene: scene, device: device, pixelFormat: canvas.metalLayer.pixelFormat, label: label)
         feed.onDelivery = { [weak self] arrived in self?.delivered(arrived) }
+        feed.onFront = { [weak self] id in self?.onFront?(id) }
         self.feed = feed
         feed.buildRenderer()
         MidgarLog.info("\(label) made in \(Int((CACurrentMediaTime() - began) * 1000)) ms on the main thread", category: .ui)

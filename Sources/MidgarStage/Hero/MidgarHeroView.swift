@@ -121,6 +121,25 @@ public final class MidgarHeroView: UIView {
         feed?.show(cards)
     }
 
+    /// Called whenever another card takes the front of a fanned hand or sets out for it, with the card's id.
+    public var onFront: ((String) -> Void)?
+
+    /// The card that is in front or on its way there.
+    public var front: String? { feed?.front }
+
+    /// Brings the card with `id` to the front of a fanned hand by the shorter way round. The hand rests there as
+    /// long as on any card and then moves along by itself again.
+    public func bring(_ id: String) {
+        feed?.bring(id)
+        holdOnceStill()
+    }
+
+    /// Moves a fanned hand along by one card.
+    public func advance() {
+        feed?.scene.advance()
+        holdOnceStill()
+    }
+
     /// Sends a soft swell of light out from the cards, as when a plan is chosen.
     public func pulse() {
         feed?.scene.pulse()
@@ -138,9 +157,15 @@ public final class MidgarHeroView: UIView {
         let look = look, label = label
         var made: (scene: MidgarHeroScene, device: MTLDevice)?
         let stage = MidgarStageView(label: label, pixelFormat: .bgra8Unorm, isOpaque: false) { device, _ in
-            let scene = MidgarHeroScene(look: look, onDark: true, placement: MidgarHeroPlacement(aspect: 1.7)) {
-                MidgarLog.info("\(label) on screen \(Int((CACurrentMediaTime() - began) * 1000)) ms after it was made", category: .ui)
-            }
+            let scene = MidgarHeroScene(
+                look: look, onDark: true, placement: MidgarHeroPlacement(aspect: 1.7),
+                onFirstFrame: {
+                    MidgarLog.info("\(label) on screen \(Int((CACurrentMediaTime() - began) * 1000)) ms after it was made", category: .ui)
+                },
+                onFront: { [weak self] place in
+                    Task { @MainActor in self?.feed?.fronted(place) }
+                }
+            )
             made = (scene, device)
             return scene
         }
@@ -149,6 +174,7 @@ public final class MidgarHeroView: UIView {
         self.stage = stage
         let feed = MidgarHeroFeed(scene: made.scene, device: made.device, pixelFormat: .bgra8Unorm, label: label)
         feed.onDelivery = { [weak self] arrived in self?.delivered(arrived) }
+        feed.onFront = { [weak self] id in self?.onFront?(id) }
         self.feed = feed
         feed.buildRenderer()
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (hero: MidgarHeroView, _) in hero.applyLook() }

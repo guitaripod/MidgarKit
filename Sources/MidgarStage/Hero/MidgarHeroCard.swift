@@ -80,8 +80,14 @@ enum MidgarHeroWorkshop {
     }
 
     static func pictures(of cards: [MidgarHeroCard], device: MTLDevice) -> [MidgarHeroPicture] {
-        cards.prefix(MidgarHeroLook.mostCards).compactMap {
-            MidgarHeroRenderer.picture(from: $0.image, corner: $0.corner, isCutout: $0.isCutout, device: device)
+        hangings(of: cards, device: device).map(\.picture)
+    }
+
+    /// The pictures of the cards that can hang, each with its card's id, in the order they hang.
+    static func hangings(of cards: [MidgarHeroCard], device: MTLDevice) -> [(id: String, picture: MidgarHeroPicture)] {
+        cards.prefix(MidgarHeroLook.mostCards).compactMap { card in
+            MidgarHeroRenderer.picture(from: card.image, corner: card.corner, isCutout: card.isCutout, device: device)
+                .map { (card.id, $0) }
         }
     }
 }
@@ -96,6 +102,15 @@ final class MidgarHeroFeed {
     private let label: String
     private var hung: [String]?
     private var hanging: Task<Void, Never>?
+    /// The ids of the cards the scene holds, in the order it holds them.
+    private var held: [String] = []
+    private var isHanging = false
+    private var wanted: String?
+
+    /// The card that is in front or on its way there.
+    private(set) var front: String?
+    /// Called whenever another card takes the front or sets out for it.
+    var onFront: ((String) -> Void)?
 
     /// Called when the renderer or a set of cards has reached the scene, with false when the renderer could not
     /// be built and the hero has nothing to show.
@@ -133,14 +148,15 @@ final class MidgarHeroFeed {
     private var rehearsal: Task<Void, Never>?
 
     /// A run with no hand on the device (`MIDGAR_HERO_REHEARSAL` in the environment): the hero pulses twice,
-    /// celebrates and then hears two seconds of loud music by itself, so the pacing of each stretch can be read
-    /// from the log.
+    /// celebrates, hears two seconds of loud music and then has its hand moved along twice and brought back to
+    /// its first card by itself, so the pacing of each stretch can be read from the log.
     func rehearseIfAsked() {
         guard rehearsal == nil, ProcessInfo.processInfo.environment["MIDGAR_HERO_REHEARSAL"] != nil else { return }
         let scene = scene
         let steps: [(wait: Double, act: @Sendable () -> Void)] = [
             (3.0, { scene.pulse() }), (1.6, { scene.pulse() }), (2.2, { scene.celebrate() }),
             (3.4, { scene.setEnergy(0.8) }), (2.0, { scene.setEnergy(0) }),
+            (2.0, { scene.advance() }), (0.3, { scene.advance() }), (2.5, { scene.bring(0) }),
         ]
         rehearsal = Task {
             for step in steps {
@@ -158,13 +174,40 @@ final class MidgarHeroFeed {
         guard ids != hung else { return }
         hung = ids
         hanging?.cancel()
+        isHanging = true
         let device = device
         hanging = Task { [weak self] in
-            let pictures = await MidgarHeroWorkshop.make { MidgarHeroWorkshop.pictures(of: cards, device: device) }
+            let hangings = await MidgarHeroWorkshop.make { MidgarHeroWorkshop.hangings(of: cards, device: device) }
             guard !Task.isCancelled, let self else { return }
-            scene.hang(pictures)
+            held = hangings.map(\.id)
+            isHanging = false
+            scene.hang(hangings.map(\.picture))
+            bringWanted()
             onDelivery?(true)
         }
+    }
+
+    /// Brings the card with `id` to the front. Asked while cards are on their way, it waits for them.
+    func bring(_ id: String) {
+        wanted = id
+        bringWanted()
+    }
+
+    private func bringWanted() {
+        guard !isHanging, let id = wanted else { return }
+        wanted = nil
+        guard let place = held.firstIndex(of: id) else { return }
+        scene.bring(place)
+    }
+
+    /// Hears from the scene that the card at `place` took the front.
+    func fronted(_ place: Int) {
+        guard !isHanging, held.indices.contains(place), front != held[place] else { return }
+        front = held[place]
+        #if DEBUG
+        MidgarLog.info("\(label) turns to \(held[place])", category: .ui)
+        #endif
+        onFront?(held[place])
     }
 }
 #endif

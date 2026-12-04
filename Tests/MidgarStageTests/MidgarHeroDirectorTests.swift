@@ -91,6 +91,96 @@ struct MidgarHeroDirectorTests {
         #expect(frame(MidgarHeroMoment(time: 10.1, tiltX: 0.4, tiltMovedAt: 10.0), look: plain).pace == .full)
         #expect(frame(MidgarHeroMoment(time: 10.0 + MidgarHeroDirector.tiltLinger + 0.1, tiltX: 0.4, tiltMovedAt: 10.0), look: plain).pace == .rest)
     }
+
+    // MARK: A hand that can be turned
+
+    private func hand(_ count: Int, at time: Double, turn: MidgarHeroTurn? = nil, isStill: Bool = false) -> MidgarHeroFrame {
+        frame(MidgarHeroMoment(time: time, cardShapes: Array(repeating: 0.8, count: count), cardsShownAt: 0, isStill: isStill, turn: turn))
+    }
+
+    @Test func twoCardsBothShowAndPassWithoutCrossing() {
+        for step in 0..<200 {
+            let poses = hand(2, at: 3 + Double(step) * 0.05).poses
+            #expect(poses.count == 2)
+            #expect(poses.allSatisfy { $0.opacity == 1 })
+            let first = poses.first { $0.card == 0 }, second = poses.first { $0.card == 1 }
+            #expect((first?.x ?? 1) <= 0)
+            #expect((second?.x ?? -1) >= 0)
+        }
+        let resting = hand(2, at: 5).poses
+        #expect(abs((resting.first { $0.card == 1 }?.x ?? 0) - (resting.first { $0.card == 0 }?.x ?? 0)) > 0.2)
+    }
+
+    @Test func aLongHandShowsFiveAtOnceAndGivesEveryCardTheFront() {
+        var fronts = Set<Int>()
+        for step in 0..<400 {
+            let frame = hand(9, at: 2 + Double(step) * 0.1)
+            #expect(frame.poses.count <= MidgarHeroDirector.mostFanned + 1)
+            if let front = frame.front { fronts.insert(front) }
+        }
+        #expect(fronts == Set(0..<9))
+        #expect(hand(9, at: 9.3).poses.count == MidgarHeroDirector.mostFanned)
+    }
+
+    @Test func aTurnBringsItsCardToTheFrontAtOnceByTheShorterWayAndThenTheHandMovesOn() throws {
+        let asked = 6.0
+        let turn = try #require(MidgarHeroDirector.turn(to: 6, of: 7, at: asked, after: nil))
+        #expect(turn.from == 1)
+        #expect(turn.to == -1)
+        #expect(hand(7, at: asked, turn: turn).front == 6)
+        let arrived = hand(7, at: asked + MidgarHeroDirector.fanMove + 0.01, turn: turn)
+        let nearest = arrived.poses.max { $0.z < $1.z }
+        #expect(nearest?.card == 6)
+        #expect(abs(nearest?.x ?? 1) < 1e-9)
+        let rested = asked + MidgarHeroDirector.fanCycle - 0.05
+        #expect(hand(7, at: rested, turn: turn).front == 6)
+        #expect(hand(7, at: asked + MidgarHeroDirector.fanMove + MidgarHeroDirector.fanCycle + 0.01, turn: turn).front == 0)
+    }
+
+    @Test func aTurnStartsWhereTheHandIsEvenInTheMiddleOfAMove() throws {
+        let asked = MidgarHeroDirector.fanCycle - MidgarHeroDirector.fanMove / 2
+        let before = MidgarHeroDirector.fanHand(at: asked, turn: nil, isStill: false)
+        #expect(before.moving)
+        let turn = try #require(MidgarHeroDirector.turn(to: 3, of: 5, at: asked, after: nil))
+        #expect(MidgarHeroDirector.fanHand(at: asked, turn: turn, isStill: false).phase == before.phase)
+        let landing = MidgarHeroDirector.fanHand(at: asked + MidgarHeroDirector.fanMove, turn: turn, isStill: false)
+        #expect(landing.phase == landing.phase.rounded())
+        #expect(MidgarHeroDirector.front(of: 5, at: landing.phase) == 3)
+        #expect(!landing.moving)
+    }
+
+    @Test func aCardThatIsOnItsWayIsNotAskedForTwice() throws {
+        #expect(MidgarHeroDirector.turn(to: 1, of: 5, at: 5, after: nil) == nil)
+        let turn = try #require(MidgarHeroDirector.turn(to: 4, of: 5, at: 5, after: nil))
+        #expect(MidgarHeroDirector.turn(to: 4, of: 5, at: 5.2, after: turn) == nil)
+        #expect(MidgarHeroDirector.turn(to: 2, of: 1, at: 5, after: nil) == nil)
+        #expect(MidgarHeroDirector.turn(to: 9, of: 5, at: 5, after: nil) == nil)
+    }
+
+    @Test func movingAlongGoesOneCardPastTheOneTheHandIsHeadingFor() throws {
+        let first = try #require(MidgarHeroDirector.turn(by: 1, of: 4, at: 1, after: nil))
+        #expect(first.to == 1)
+        let second = try #require(MidgarHeroDirector.turn(by: 1, of: 4, at: 1.1, after: first))
+        #expect(second.to == 2)
+        #expect(hand(4, at: 1.1, turn: second).front == 2)
+        #expect(MidgarHeroDirector.turn(by: 1, of: 1, at: 1, after: nil) == nil)
+    }
+
+    @Test func aStillHandShowsTheCardItWasAskedForWithoutTheFlight() throws {
+        let turn = try #require(MidgarHeroDirector.turn(to: 3, of: 5, at: 40, after: nil, isStill: true))
+        let still = hand(5, at: 40, turn: turn, isStill: true)
+        #expect(still.front == 3)
+        #expect(still.pace == .rest)
+        #expect(still.poses.max { $0.z < $1.z }?.card == 3)
+    }
+
+    @Test func oneCardAndAWallNameTheirFrontAsTheyCan() {
+        #expect(hand(1, at: 5).front == 0)
+        let wall = MidgarHeroLook(palette: [MidgarHeroColor(hex: 0xFF8A3D)], arrangement: .wall(columns: 4))
+        let crowd = MidgarHeroMoment(time: 5, cardShapes: Array(repeating: 1.0, count: 12), cardsShownAt: 0)
+        #expect(frame(crowd, look: wall).front == nil)
+        #expect(frame(MidgarHeroMoment(time: 5)).front == nil)
+    }
 }
 
 struct MidgarHeroLookTests {
@@ -170,6 +260,18 @@ struct MidgarHeroMemoryTests {
     @Test func aPlanKnownFromTheStartPulsesOnItsFirstChange() {
         let memory = MidgarHeroMemory(pulse: "yearly", celebration: 0)
         #expect(memory.takesPulse("lifetime"))
+    }
+
+    @Test func aCardIsBroughtOnlyWhenTheAppNamesAnotherThanTheHeroLastSaid() {
+        let memory = MidgarHeroMemory(pulse: nil, celebration: nil)
+        #expect(memory.takesFront(nil) == nil)
+        #expect(memory.hears(front: "widgets"))
+        #expect(!memory.hears(front: "widgets"))
+        #expect(memory.takesFront("widgets") == nil)
+        #expect(memory.takesFront("wallpaper") == "wallpaper")
+        #expect(!memory.hears(front: "wallpaper"))
+        #expect(memory.hears(front: "ambient"))
+        #expect(memory.takesFront("wallpaper") == "wallpaper")
     }
 
     @Test func everyNewPurchaseCelebratesOnce() {

@@ -43,6 +43,24 @@ public struct MidgarHeroPose: Sendable, Equatable {
     public static let noGloss = -1.0
 }
 
+/// A turn of a fanned hand asked for from outside, such as a tap on the line that names the card in front: where
+/// the hand was, the card it goes to, and when. The hand flies there, rests as long as it rests on any card, and
+/// then moves along by itself again.
+public struct MidgarHeroTurn: Sendable, Equatable {
+    /// How far the hand had moved along when the turn was asked for, in cards.
+    public var from: Double
+    /// Where it goes: a whole number of cards along.
+    public var to: Double
+    /// When the turn was asked for, on the stage's clock.
+    public var at: Double
+
+    public init(from: Double, to: Double, at: Double) {
+        self.from = from
+        self.to = to
+        self.at = at
+    }
+}
+
 /// What a hero stage is told from outside at one moment: its clock, its cards, and what just happened around it.
 public struct MidgarHeroMoment: Sendable, Equatable {
     /// Seconds since the stage's first frame.
@@ -66,11 +84,13 @@ public struct MidgarHeroMoment: Sendable, Equatable {
     public var isStill: Bool
     /// Whether the stage should spend as little as it can, as in Low Power Mode.
     public var savesPower: Bool
+    /// The last turn of a fanned hand that was asked for from outside.
+    public var turn: MidgarHeroTurn?
 
     public init(
         time: Double, cardShapes: [Double] = [], cardsShownAt: Double? = nil, pulsedAt: Double? = nil,
         celebratedAt: Double? = nil, tiltX: Double = 0, tiltY: Double = 0, tiltMovedAt: Double? = nil,
-        energy: Double = 0, isStill: Bool = false, savesPower: Bool = false
+        energy: Double = 0, isStill: Bool = false, savesPower: Bool = false, turn: MidgarHeroTurn? = nil
     ) {
         self.time = time
         self.cardShapes = cardShapes
@@ -83,6 +103,7 @@ public struct MidgarHeroMoment: Sendable, Equatable {
         self.energy = energy
         self.isStill = isStill
         self.savesPower = savesPower
+        self.turn = turn
     }
 }
 
@@ -101,6 +122,9 @@ public struct MidgarHeroFrame: Sendable, Equatable {
     public var focusY: Double
     public var focusHalfWidth: Double
     public var focusHalfHeight: Double
+    /// The card that hangs in front, as its place among the cards handed over. Nil while no card hangs and where
+    /// no one card is in front, as on a wall.
+    public var front: Int?
     /// How far the whole stage has faded in, from 0 to 1.
     public var fade: Double
     /// Seconds since the pulse began, while it lasts.
@@ -129,9 +153,10 @@ public enum MidgarHeroDirector {
         let time = moment.isStill ? stillTime : moment.time
         let shapes = Array(moment.cardShapes.prefix(MidgarHeroLook.mostCards))
         let entered = moment.isStill ? Double.infinity : moment.cardsShownAt.map { max(moment.time - $0, 0) }
-        var hanging = Hanging(poses: [], focus: (0, 0, 0, 0), group: (0, 0, 0), moves: false)
+        var hanging = Hanging(poses: [], focus: (0, 0, 0, 0), group: (0, 0, 0), moves: false, front: nil)
         if let entered, !shapes.isEmpty {
-            hanging = hang(shapes, look: look, time: time, entered: entered, aspect: aspect)
+            let hand = fanHand(at: time, turn: moment.turn, isStill: moment.isStill)
+            hanging = hang(shapes, look: look, time: time, hand: hand, entered: entered, aspect: aspect)
         }
         let pulseAge = age(since: moment.pulsedAt, at: moment.time, lasting: pulseLength, isStill: moment.isStill)
         let celebrateAge = age(since: moment.celebratedAt, at: moment.time, lasting: celebrationLength, isStill: moment.isStill)
@@ -148,6 +173,7 @@ public enum MidgarHeroDirector {
             focusY: hanging.focus.1,
             focusHalfWidth: hanging.focus.2,
             focusHalfHeight: hanging.focus.3,
+            front: hanging.front,
             fade: moment.isStill ? 1 : smooth(moment.time / fadeIn),
             pulseAge: pulseAge,
             celebrateAge: celebrateAge,
@@ -185,23 +211,25 @@ public enum MidgarHeroDirector {
         var group: (Double, Double, Double)
         /// Whether a card moves steadily enough to need more than the resting rate.
         var moves: Bool
+        /// The card in front, where one is.
+        var front: Int?
     }
 
-    private static func hang(_ shapes: [Double], look: MidgarHeroLook, time: Double, entered: Double, aspect: Double) -> Hanging {
+    private static func hang(_ shapes: [Double], look: MidgarHeroLook, time: Double, hand: FanHand, entered: Double, aspect: Double) -> Hanging {
         switch look.arrangement {
         case .spotlight:
             return spotlight(shapes, look: look, time: time, entered: entered, aspect: aspect)
         case .fan:
             return shapes.count < 2
                 ? spotlight(shapes, look: look, time: time, entered: entered, aspect: aspect)
-                : fan(shapes, look: look, time: time, entered: entered, aspect: aspect)
+                : fan(shapes, look: look, time: time, hand: hand, entered: entered, aspect: aspect)
         case .orbit:
             return shapes.count < 4
-                ? hang(shapes, look: with(look, .fan), time: time, entered: entered, aspect: aspect)
+                ? hang(shapes, look: with(look, .fan), time: time, hand: hand, entered: entered, aspect: aspect)
                 : orbit(shapes, look: look, time: time, entered: entered, aspect: aspect)
         case .wall(let columns):
             return shapes.count < 4
-                ? hang(shapes, look: with(look, .fan), time: time, entered: entered, aspect: aspect)
+                ? hang(shapes, look: with(look, .fan), time: time, hand: hand, entered: entered, aspect: aspect)
                 : wall(shapes, columns: columns, time: time, entered: entered, aspect: aspect)
         }
     }
@@ -235,7 +263,8 @@ public enum MidgarHeroDirector {
             poses: [pose],
             focus: (0, pose.y, tall * shapes[0] / 2, tall / 2),
             group: (0, 0, 0),
-            moves: pose.gloss != MidgarHeroPose.noGloss
+            moves: pose.gloss != MidgarHeroPose.noGloss,
+            front: 0
         )
     }
 
@@ -243,20 +272,83 @@ public enum MidgarHeroDirector {
     static let fanMove = 0.9
     static let mostFanned = 5
 
-    /// A hand of cards. Every few seconds the hand moves along by one, so each card takes the front in turn, and
-    /// the card that leaves one end comes back at the other, unseen.
-    private static func fan(_ shapes: [Double], look: MidgarHeroLook, time: Double, entered: Double, aspect: Double) -> Hanging {
-        let count = min(shapes.count, mostFanned)
+    /// Where a fanned hand is: how many cards along, the card it rests on or is on its way to, whether it is
+    /// moving on, and how long it has rested.
+    struct FanHand: Equatable {
+        var phase: Double
+        var heading: Double
+        var moving: Bool
+        var within: Double
+    }
+
+    /// The hand at `time`. Left alone it moves along by one card every `fanCycle`; a turn asked for from outside
+    /// flies it to its card, and the hand then carries on from there as if its clock had started over. A still
+    /// stage shows the first card, or the one a turn asked for, without the flight.
+    static func fanHand(at time: Double, turn: MidgarHeroTurn?, isStill: Bool) -> FanHand {
+        guard let turn else { return restingHand(at: isStill ? 0 : time) }
+        if isStill { return FanHand(phase: turn.to, heading: turn.to, moving: false, within: 0) }
+        let since = time - turn.at
+        guard since >= fanMove else {
+            let flown = smooth(max(since, 0) / fanMove)
+            return FanHand(phase: turn.from + (turn.to - turn.from) * flown, heading: turn.to, moving: true, within: 0)
+        }
+        let after = restingHand(at: since - fanMove)
+        return FanHand(phase: turn.to + after.phase, heading: turn.to + after.heading, moving: after.moving, within: after.within)
+    }
+
+    private static func restingHand(at time: Double) -> FanHand {
         let turn = time / fanCycle
-        let within = (turn - floor(turn)) * fanCycle
+        let rested = floor(turn)
+        let within = (turn - rested) * fanCycle
         let moving = within > fanCycle - fanMove
-        let phase = floor(turn) + (moving ? smooth((within - (fanCycle - fanMove)) / fanMove) : 0)
-        let reach = Double(count - 1) / 2
+        return FanHand(
+            phase: rested + (moving ? smooth((within - (fanCycle - fanMove)) / fanMove) : 0),
+            heading: rested + (moving ? 1 : 0), moving: moving, within: within
+        )
+    }
+
+    /// The turn that brings `card` of `count` to the front by the shorter way round, asked for at `time` of a
+    /// hand that last heard `turn`. Nil where there is no hand to turn, and where the card is in front or on its
+    /// way there already.
+    public static func turn(to card: Int, of count: Int, at time: Double, after turn: MidgarHeroTurn?, isStill: Bool = false) -> MidgarHeroTurn? {
+        guard count > 1, (0..<count).contains(card) else { return nil }
+        let hand = fanHand(at: time, turn: turn, isStill: isStill)
+        guard front(of: count, at: hand.heading) != card else { return nil }
+        let way = wrapped(Double(card) - hand.phase, around: Double(count))
+        return MidgarHeroTurn(from: hand.phase, to: (hand.phase + way).rounded(), at: time)
+    }
+
+    /// The turn that moves a hand of `count` along by `steps` cards from the one nearest the front.
+    public static func turn(by steps: Int, of count: Int, at time: Double, after turn: MidgarHeroTurn?, isStill: Bool = false) -> MidgarHeroTurn? {
+        guard count > 1 else { return nil }
+        let hand = fanHand(at: time, turn: turn, isStill: isStill)
+        return MidgarHeroTurn(from: hand.phase, to: hand.heading + Double(steps), at: time)
+    }
+
+    /// The card a hand of `count` holds in front once it is `along` cards along.
+    static func front(of count: Int, at along: Double) -> Int {
+        let card = Int(along.rounded()) % count
+        return card < 0 ? card + count : card
+    }
+
+    /// A hand of cards. Every few seconds the hand moves along by one, so each card takes the front in turn, and
+    /// the card that leaves one end comes back at the other, unseen. At most `mostFanned` show at once; the rest
+    /// wait their turn out of sight. Two cards keep a side each instead, the first on the left and the second on
+    /// the right: the one behind peeks out beside the one in front, and they pass without crossing.
+    private static func fan(_ shapes: [Double], look: MidgarHeroLook, time: Double, hand: FanHand, entered: Double, aspect: Double) -> Hanging {
+        let count = shapes.count
+        let isPair = count == 2
+        let shown = min(count, mostFanned)
+        let reach = Double(shown - 1) / 2
+        let farthest = Double(shown) / 2 - 0.62
         var poses: [MidgarHeroPose] = []
-        var front = (y: 0.0, halfWidth: 0.0, halfHeight: 0.0, nearness: -1.0)
+        var front = (y: 0.0, halfWidth: 0.0, halfHeight: 0.0, nearness: -Double.infinity)
         for index in 0..<count {
-            let seat = wrapped(Double(index) - phase, around: Double(count))
-            let away = abs(seat)
+            let around = wrapped(Double(index) - hand.phase, around: Double(count))
+            let away = abs(around)
+            let seat = isPair ? (index == 0 ? -away : away) : around
+            let opacity = isPair ? 1 : 1 - smooth((away - farthest) / 0.5)
+            guard opacity > 0.001 else { continue }
             let tall = height(of: shapes[index], share: look.cardHeight * 0.94, widthShare: 0.56, aspect: aspect) * (1 - 0.08 * away)
             let wide = tall * shapes[index]
             let spread = reach > 0 ? min(0.62 * wide, (aspect * 0.9 - wide * 0.4) / max(reach, 1)) : 0
@@ -269,10 +361,10 @@ public enum MidgarHeroDirector {
                 pitch: 0.04 * sin(time * 0.33 + Double(index) * 2.1),
                 roll: -0.10 * seat,
                 height: tall,
-                opacity: 1 - smooth((away - (Double(count) / 2 - 0.62)) / 0.5),
+                opacity: opacity,
                 blur: min(1, 0.45 * away),
                 dim: min(0.5, 0.26 * away),
-                gloss: away < 0.3 && !moving ? glossSweep(at: within + 2.4) : MidgarHeroPose.noGloss
+                gloss: away < 0.3 && !hand.moving ? glossSweep(at: hand.within + 2.4) : MidgarHeroPose.noGloss
             )
             arrive(&pose, after: entered - 0.08 * away)
             poses.append(pose)
@@ -286,7 +378,8 @@ public enum MidgarHeroDirector {
             poses: poses,
             focus: (0, front.y, front.halfWidth, front.halfHeight),
             group: (0, 0, 0),
-            moves: moving || sweeping
+            moves: hand.moving || sweeping,
+            front: self.front(of: count, at: hand.heading)
         )
     }
 
@@ -299,7 +392,7 @@ public enum MidgarHeroDirector {
         let radius = aspect * 0.8
         let turn = -2 * Double.pi * time / (orbitSecondsPerCard * Double(count))
         var poses: [MidgarHeroPose] = []
-        var front = (halfWidth: 0.0, halfHeight: 0.0, nearness: -1.0)
+        var front = (card: 0, halfWidth: 0.0, halfHeight: 0.0, nearness: -1.0)
         for index in 0..<count {
             let angle = wrapped(2 * Double.pi * Double(index) / Double(count) + turn, around: 2 * Double.pi)
             let depth = (1 - cos(angle)) / 2
@@ -319,10 +412,10 @@ public enum MidgarHeroDirector {
             arrive(&pose, after: entered - 0.25 * depth)
             poses.append(pose)
             if 1 - depth > front.nearness {
-                front = (tall * shapes[index] / 2, tall / 2, 1 - depth)
+                front = (index, tall * shapes[index] / 2, tall / 2, 1 - depth)
             }
         }
-        return Hanging(poses: poses, focus: (0, 0, front.halfWidth, front.halfHeight), group: (0, 0, 0), moves: true)
+        return Hanging(poses: poses, focus: (0, 0, front.halfWidth, front.halfHeight), group: (0, 0, 0), moves: true, front: front.card)
     }
 
     static let wallGap = 0.075
@@ -363,7 +456,7 @@ public enum MidgarHeroDirector {
                 }
             }
         }
-        return Hanging(poses: poses, focus: (0, 0, aspect * 0.5, 0.42), group: (0.40, -0.30, -0.13), moves: true)
+        return Hanging(poses: poses, focus: (0, 0, aspect * 0.5, 0.42), group: (0.40, -0.30, -0.13), moves: true, front: nil)
     }
 
     // MARK: Motion

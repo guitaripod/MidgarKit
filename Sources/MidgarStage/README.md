@@ -19,7 +19,11 @@ hero.show(cards)          // uploaded off the main thread, arrive with an entran
 hero.pulse()              // a plan was chosen
 hero.celebrate()          // a purchase went through; keep the screen up for MidgarHeroView.celebrationWorthWatching
 hero.energy = level       // 0 to 1, such as the music that plays
+hero.onFront = { id in }  // another card took the front of a fanned hand, or set out for it
+hero.bring("widgets")     // that card to the front by the shorter way round; hero.advance() for the next one
 ```
+
+A fanned hand is a tour when each card shows one thing the app sells: the hand moves along by one card every 4.2 seconds through all of its cards (up to twelve, five showing at once), `onFront` names the card in front so a line of text can follow it, and `bring` or `advance` answers a tap; the hand then rests as long as on any card and moves on by itself. Two cards both show, each on its own side. In SwiftUI it is `MidgarHero(front:)`, a binding the hero writes and obeys. A Debug build logs `<label> turns to <id>`.
 
 What it does by itself, so no app has to:
 
@@ -29,7 +33,7 @@ What it does by itself, so no app has to:
 - It draws on a thread of its own (`MidgarStageLoop`) and asks the display only for what the moment needs (`MidgarHeroDirector`): the fastest rate for an entrance, a pulse, a celebration and a lean, 60 while the cards drift or music plays, 30 at rest. The light is drawn at a third of the pixels and at most 31 times a second, since it is soft everywhere; cards and motes at every pixel.
 - The cards lean with the device (`MidgarHeroLean`, one motion manager for every hero) and toward the pointer on a Mac.
 - Reduce Motion gives one settled picture that is drawn once and held; Low Power Mode never asks for the fastest rate; a hero that scrolled away (`isOutOfSight`), a covered Mac window and the background draw nothing.
-- It logs `<label> made in N ms on the main thread`, `<label> on screen N ms after it was made` and the pacing of every stretch. Launch a Debug build with `MIDGAR_HERO_REHEARSAL=1` and the hero pulses twice, celebrates and hears two seconds of music by itself, which is how a device run is judged without a hand on the device.
+- It logs `<label> made in N ms on the main thread`, `<label> on screen N ms after it was made` and the pacing of every stretch. Launch a Debug build with `MIDGAR_HERO_REHEARSAL=1` and the hero pulses twice, celebrates, hears two seconds of music, moves its hand along twice and brings its first card back by itself (a plan paywall that tours then asks for its last benefit's card, as a tap on that row does), which is how a device run is judged without a hand on the device.
 
 Every frame is `MidgarHeroDirector.frame(look:moment:aspect:)`, a pure function of the look and the moment, so the choreography is unit tested and `MidgarHeroRenderer.snapshot` draws any moment to a picture (`MidgarHeroSnapshotTests`, `MIDGAR_SNAPSHOT_DIR`).
 

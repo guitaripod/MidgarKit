@@ -21,6 +21,13 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
     private let lock = NSLock()
     private var state: State
     private let onFirstFrame: @Sendable () -> Void
+    private let onFront: @Sendable (Int) -> Void
+
+    /// A turn of the hand the main thread asked for and no frame has dated yet.
+    private enum FrontAsked {
+        case card(Int)
+        case next
+    }
 
     private struct State {
         var look: MidgarHeroLook
@@ -35,6 +42,9 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
         var wantsCelebration = false
         var pulsedAt: Double?
         var celebratedAt: Double?
+        var frontAsked: FrontAsked?
+        var turn: MidgarHeroTurn?
+        var toldFront: Int?
         var tilt = SIMD2<Float>(0, 0)
         var drawnTilt = SIMD2<Float>(0, 0)
         var tiltMovedAt: Double?
@@ -48,10 +58,17 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
         var clearQueue: MTLCommandQueue?
     }
 
-    /// - Parameter onFirstFrame: called once, on the drawing thread, after the first frame that showed the hero.
-    public init(look: MidgarHeroLook, onDark: Bool, placement: MidgarHeroPlacement, onFirstFrame: @escaping @Sendable () -> Void = {}) {
+    /// - Parameters:
+    ///   - onFirstFrame: called once, on the drawing thread, after the first frame that showed the hero.
+    ///   - onFront: called on the drawing thread whenever another card takes the front, or sets out for it, with
+    ///     its place among the cards that hang.
+    public init(
+        look: MidgarHeroLook, onDark: Bool, placement: MidgarHeroPlacement,
+        onFirstFrame: @escaping @Sendable () -> Void = {}, onFront: @escaping @Sendable (Int) -> Void = { _ in }
+    ) {
         state = State(look: look, onDark: onDark, placement: placement)
         self.onFirstFrame = onFirstFrame
+        self.onFront = onFront
     }
 
     // MARK: From the main thread
@@ -93,6 +110,16 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
         lock.withLock { state.wantsCelebration = true }
     }
 
+    /// Brings the card at `card` among the ones that hang to the front, by the shorter way round.
+    public func bring(_ card: Int) {
+        lock.withLock { state.frontAsked = .card(card) }
+    }
+
+    /// Moves the hand along by one card.
+    public func advance() {
+        lock.withLock { state.frontAsked = .next }
+    }
+
     /// How the device leans, each axis from -1 to 1.
     public func lean(_ tilt: SIMD2<Float>) {
         lock.withLock { state.tilt = simd_clamp(tilt, SIMD2(-1, -1), SIMD2(1, 1)) }
@@ -113,13 +140,16 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
     // MARK: On the drawing thread
 
     public func draw(_ tick: MidgarStageTick, to drawable: CAMetalDrawable) {
-        let drawn: (renderer: MidgarHeroRenderer, frame: MidgarHeroFrame, state: State, isFirst: Bool)? = lock.withLock {
+        let drawn: (renderer: MidgarHeroRenderer, frame: MidgarHeroFrame, state: State, isFirst: Bool, newFront: Int?)? = lock.withLock {
             guard let renderer = state.renderer else { return nil }
             let time = heroTime(at: tick.time)
             settle(at: time)
             let isFirst = !state.hasDrawn
             state.hasDrawn = true
-            return (renderer, frame(at: time), state, isFirst)
+            let frame = frame(at: time)
+            let newFront = frame.front == state.toldFront ? nil : frame.front
+            state.toldFront = frame.front
+            return (renderer, frame, state, isFirst, newFront)
         }
         guard let drawn else {
             clear(drawable)
@@ -131,6 +161,7 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
             pixelsPerPoint: drawn.state.pixelsPerPoint, to: drawable.texture, presenting: drawable
         )
         if drawn.isFirst { onFirstFrame() }
+        if let front = drawn.newFront { onFront(front) }
     }
 
     public func isAtRest(at time: Double) -> Bool {
@@ -141,7 +172,7 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
     public func pace(at time: Double) -> MidgarStagePace {
         lock.withLock {
             guard state.renderer != nil else { return .full }
-            if state.wantsPulse || state.wantsCelebration || state.arrivingPictures != nil { return .full }
+            if state.wantsPulse || state.wantsCelebration || state.arrivingPictures != nil || state.frontAsked != nil { return .full }
             return frame(at: heroTime(at: time)).pace
         }
     }
@@ -171,6 +202,12 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
             state.arrivingPictures = nil
             state.pictures = arriving
             state.cardsShownAt = arriving.isEmpty ? nil : time
+            state.turn = nil
+            state.toldFront = nil
+        }
+        if let asked = state.frontAsked {
+            state.frontAsked = nil
+            state.turn = turn(asked, at: time) ?? state.turn
         }
         if state.wantsPulse {
             state.wantsPulse = false
@@ -187,6 +224,17 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
         state.drawnTilt += (state.tilt - state.drawnTilt) * Self.leanFollow
     }
 
+    /// The turn of the hand that answers `asked` at `time`. Called with the lock held.
+    private func turn(_ asked: FrontAsked, at time: Double) -> MidgarHeroTurn? {
+        let count = state.pictures.count
+        switch asked {
+        case .card(let card):
+            return MidgarHeroDirector.turn(to: card, of: count, at: time, after: state.turn, isStill: state.isStill)
+        case .next:
+            return MidgarHeroDirector.turn(by: 1, of: count, at: time, after: state.turn, isStill: state.isStill)
+        }
+    }
+
     /// The smallest change in the device's lean that is worth the display's fast rate.
     private static let leanWorthDrawing: Float = 0.012
     /// How much of the way to the device's lean the stage moves each frame, which smooths the sensor's noise.
@@ -200,7 +248,7 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
                 time: time, cardShapes: state.pictures.map(\.shape), cardsShownAt: state.cardsShownAt,
                 pulsedAt: state.pulsedAt, celebratedAt: state.celebratedAt,
                 tiltX: Double(state.drawnTilt.x), tiltY: Double(state.drawnTilt.y), tiltMovedAt: state.tiltMovedAt,
-                energy: state.energy, isStill: state.isStill, savesPower: state.savesPower
+                energy: state.energy, isStill: state.isStill, savesPower: state.savesPower, turn: state.turn
             ),
             aspect: state.placement.aspect
         )
