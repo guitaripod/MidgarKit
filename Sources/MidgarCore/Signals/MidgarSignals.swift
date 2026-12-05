@@ -99,7 +99,7 @@ public actor MidgarSignals {
             directory: directory,
             appVersion: appVersion ?? MidgarSignalsPlatform.bundleVersion(),
             installDate: { MidgarSignalsInstallDate.ofThisApp() },
-            isTestInstall: { await MidgarSignalsInstallSource.isTestInstall() },
+            isTestInstall: { await MidgarTestInstall.shared.isTest() },
             logger: logger,
             policy: .standard,
             platform: MidgarSignalsPlatform.current,

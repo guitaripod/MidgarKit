@@ -15,6 +15,8 @@ public struct MidgarHTTPConfiguration: Sendable {
     public let userAgent: String
     public let timeout: TimeInterval
     public let logger: (@Sendable (String) -> Void)?
+    /// Whether this run is a test install (simulator, debug, Xcode or TestFlight): true sends `X-Midgar-Test: 1`, so the services leave the request out of the business numbers. Nil means not known yet and sends nothing. Defaults to the answer usage counts use.
+    public let testInstall: @Sendable () async -> Bool?
 
     public init(
         baseURL: URL = MidgarHTTPConfiguration.defaultBaseURL,
@@ -24,7 +26,8 @@ public struct MidgarHTTPConfiguration: Sendable {
         tokenInvalidator: (@Sendable (_ rejectedToken: String) async -> Void)? = nil,
         userAgent: String? = nil,
         timeout: TimeInterval = 30,
-        logger: (@Sendable (String) -> Void)? = nil
+        logger: (@Sendable (String) -> Void)? = nil,
+        testInstall: (@Sendable () async -> Bool?)? = nil
     ) {
         self.baseURL = baseURL
         self.appID = appID
@@ -34,6 +37,7 @@ public struct MidgarHTTPConfiguration: Sendable {
         self.userAgent = userAgent ?? Self.defaultUserAgent()
         self.timeout = timeout
         self.logger = logger
+        self.testInstall = testInstall ?? { await MidgarTestInstall.shared.knownAnswer() }
     }
 
     /// The same configuration with another token provider and the closure that discards a token the service rejected. Pass nil for a client that must never authorize itself, such as the identity client, whose own calls would otherwise wait on the token they are fetching.
@@ -49,7 +53,8 @@ public struct MidgarHTTPConfiguration: Sendable {
             tokenInvalidator: tokenInvalidator,
             userAgent: userAgent,
             timeout: timeout,
-            logger: logger
+            logger: logger,
+            testInstall: testInstall
         )
     }
 

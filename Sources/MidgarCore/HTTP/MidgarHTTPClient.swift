@@ -49,7 +49,10 @@ public final class MidgarHTTPClient: Sendable {
 
     /// Runs the attempts for one request. Only retryable requests get more than one attempt, and a token the service rejects gets one more attempt with a new token whatever the method, because a rejected request was never processed.
     private func execute(_ request: MidgarRequest, requestID: String) async throws(MidgarHTTPError) -> (Data, HTTPURLResponse) {
-        let urlRequest = try prepare(request, requestID: requestID)
+        var urlRequest = try prepare(request, requestID: requestID)
+        if await configuration.testInstall() == true {
+            urlRequest.setValue("1", forHTTPHeaderField: "X-Midgar-Test")
+        }
         let maximumAttempts = request.isRetryable ? retryPolicy.maximumAttempts : 1
         var attempt = 1
         var replacedRejectedToken = false

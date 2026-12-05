@@ -184,6 +184,7 @@ func makeStubClient(
     tokenInvalidator: (@Sendable (String) async -> Void)? = nil,
     userAgent: String? = "TestApp/1.0 MidgarKit/4.0.0",
     logger: (@Sendable (String) -> Void)? = nil,
+    testInstall: @escaping @Sendable () async -> Bool? = { false },
     sleeps: SleepRecorder = SleepRecorder()
 ) -> MidgarHTTPClient {
     let configuration = MidgarHTTPConfiguration(
@@ -194,7 +195,8 @@ func makeStubClient(
         tokenInvalidator: tokenInvalidator,
         userAgent: userAgent,
         timeout: 5,
-        logger: logger
+        logger: logger,
+        testInstall: testInstall
     )
     return MidgarHTTPClient(configuration: configuration, retryPolicy: .testing) { duration in
         await sleeps.record(duration)

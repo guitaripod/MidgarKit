@@ -51,6 +51,29 @@ private actor TokenCounter {
         #expect(UUID(uuidString: requestID) != nil)
     }
 
+    @Test func marksATestInstallAndOnlyATestInstall() async throws {
+        for (answer, expected) in [(Bool?.some(true), Optional("1")), (false, nil), (nil, nil)] {
+            let host = HTTPTestHost()
+            host.enqueue([.json(200, "{\"ok\":true,\"version\":\"1\"}")])
+            let client = makeStubClient(host, testInstall: { answer })
+            let _: Pong = try await client.send(MidgarRequest(service: "health"))
+            let sent = try #require(host.requests.first)
+            #expect(sent.headers["X-Midgar-Test"] == expected, "\(String(describing: answer))")
+        }
+    }
+
+    @Test func testInstallAnswerNeverWaitsAndIsAskedOnce() async {
+        let asks = TokenCounter(tokens: [nil])
+        let install = MidgarTestInstall(ask: {
+            _ = await asks.next()
+            return true
+        })
+        #expect(await install.knownAnswer() == nil)
+        #expect(await install.isTest())
+        #expect(await install.knownAnswer() == true)
+        #expect(await asks.calls == 1)
+    }
+
     @Test func requestIDIsFreshForEveryRequest() async throws {
         let host = HTTPTestHost()
         host.enqueue([.json(200, "{\"ok\":true,\"version\":\"1\"}"), .json(200, "{\"ok\":true,\"version\":\"1\"}")])
