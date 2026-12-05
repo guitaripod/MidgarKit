@@ -261,3 +261,35 @@ struct MidgarPlanTiles: View {
     /// How far a badge stands above its tile's top edge.
     private static let badgeRise: CGFloat = 10
 }
+
+/// The benefits as their titles, two to a row, where the room under them is wanted for something else, such as the
+/// code a television's paywall offers to buy on a phone. At ten feet a benefit's name says enough.
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
+struct MidgarPaywallFeatureGrid: View {
+    let features: [MidgarPaywallFeature]
+
+    @Environment(\.midgarTheme) private var theme
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 44
+
+    var body: some View {
+        LazyVGrid(
+            columns: [GridItem(.flexible(), spacing: theme.spacing.xl, alignment: .leading), GridItem(.flexible(), alignment: .leading)],
+            alignment: .leading,
+            spacing: theme.spacing.m
+        ) {
+            ForEach(features) { feature in
+                HStack(spacing: theme.spacing.m) {
+                    Image(systemName: feature.symbol)
+                        .foregroundStyle(theme.accent.color)
+                        .frame(width: iconWidth)
+                        .accessibilityHidden(true)
+                    Text(verbatim: feature.title)
+                        .midgarFont(.body)
+                        .foregroundStyle(theme.label.color)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}

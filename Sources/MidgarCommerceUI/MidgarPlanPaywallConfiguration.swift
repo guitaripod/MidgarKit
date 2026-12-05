@@ -107,6 +107,8 @@ public struct MidgarPlanPaywallConfiguration: Sendable {
     public let ownsPurchaseOutsideStore: (@Sendable @MainActor () async -> Bool)?
     /// Whether the footer offers to redeem an offer code. Turn it on where the platform has the App Store's redemption sheet (iOS, visionOS and macOS).
     public let offersCodeRedemption: Bool
+    /// A code to scan that buys on the customer's iPhone, drawn beside the plans on tvOS and ignored elsewhere. The paywall then watches for the purchase to arrive from the phone.
+    public let phoneHandoff: MidgarPhoneHandoff?
 
     public init(
         productIDs: [String],
@@ -119,7 +121,8 @@ public struct MidgarPlanPaywallConfiguration: Sendable {
         planNames: [String: String] = [:],
         oneTimeNote: String? = nil,
         offersCodeRedemption: Bool = false,
-        ownsPurchaseOutsideStore: (@Sendable @MainActor () async -> Bool)? = nil
+        ownsPurchaseOutsideStore: (@Sendable @MainActor () async -> Bool)? = nil,
+        phoneHandoff: MidgarPhoneHandoff? = nil
     ) {
         self.productIDs = productIDs
         self.links = links
@@ -132,6 +135,7 @@ public struct MidgarPlanPaywallConfiguration: Sendable {
         self.oneTimeNote = oneTimeNote
         self.offersCodeRedemption = offersCodeRedemption
         self.ownsPurchaseOutsideStore = ownsPurchaseOutsideStore
+        self.phoneHandoff = phoneHandoff
     }
 
     var showsTrialReminder: Bool {

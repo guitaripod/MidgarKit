@@ -114,6 +114,7 @@ struct MidgarPlanPaywallContent: View {
         .tint(theme.accent.color)
         .midgarToast($model.toast)
         .midgarFailureAlert($model.failureMessage)
+        .modifier(MidgarPurchaseElsewhereWatch(model: model))
         .task {
             await model.load()
             focusSelectedPlan()
@@ -187,10 +188,26 @@ struct MidgarPlanPaywallContent: View {
         .padding(.horizontal, fold == nil ? theme.spacing.xl : 0)
     }
 
+    /// On a TV that offers ``MidgarPhoneHandoff`` the code is pinned under the scrolling pitch, so it stays whole on screen in every language however long the pitch runs.
+    @ViewBuilder
     private func pitchColumn(height: CGFloat) -> some View {
+        if Self.isTV, let handoff = model.configuration.phoneHandoff {
+            VStack(spacing: theme.spacing.l) {
+                pitchScroll(height: height, fillsHeight: false, gridsFeatures: true)
+                MidgarPhoneHandoffPanel(handoff: handoff, hasArrived: model.purchaseArrivedElsewhere)
+                    .padding(.horizontal, theme.spacing.l)
+                    .frame(maxWidth: Self.pitchColumnWidth)
+                    .frame(maxWidth: .infinity)
+            }
+        } else {
+            pitchScroll(height: height, fillsHeight: Self.isTV, gridsFeatures: false)
+        }
+    }
+
+    private func pitchScroll(height: CGFloat, fillsHeight: Bool, gridsFeatures: Bool) -> some View {
         ScrollView {
             VStack(spacing: theme.spacing.xl) {
-                pitch(isCompact: Self.isTV, inlinesSymbol: Self.isTV, windowHeight: height)
+                pitch(isCompact: Self.isTV, inlinesSymbol: Self.isTV, windowHeight: height, gridsFeatures: gridsFeatures)
                 if Self.isTV {
                     timeline
                 }
@@ -201,7 +218,7 @@ struct MidgarPlanPaywallContent: View {
             .padding(.vertical, Self.isTV ? 0 : theme.spacing.xl)
             .padding(.horizontal, theme.spacing.l)
             .frame(maxWidth: Self.pitchColumnWidth)
-            .frame(maxWidth: .infinity, minHeight: Self.isTV ? height : nil, alignment: .top)
+            .frame(maxWidth: .infinity, minHeight: fillsHeight ? height : nil, alignment: .top)
         }
         .scrollBounceBehavior(.basedOnSize)
         .mask(MidgarScrollFade())
@@ -248,11 +265,11 @@ struct MidgarPlanPaywallContent: View {
     }
 
     /// The pitch, with a stage hero told which plan is chosen and how many purchases went through.
-    private func pitch(isCompact: Bool, inlinesSymbol: Bool = false, windowHeight: CGFloat, captionsTour: Bool = false) -> some View {
+    private func pitch(isCompact: Bool, inlinesSymbol: Bool = false, windowHeight: CGFloat, captionsTour: Bool = false, gridsFeatures: Bool = false) -> some View {
         MidgarPaywallPitch(
             hero: model.configuration.hero, isCompact: isCompact, inlinesSymbol: inlinesSymbol,
             pulse: model.selectedID, celebration: model.successCount, windowHeight: windowHeight,
-            front: model.configuration.hero.isTour ? $front : nil, captionsTour: captionsTour
+            front: model.configuration.hero.isTour ? $front : nil, captionsTour: captionsTour, gridsFeatures: gridsFeatures
         )
     }
 
@@ -266,7 +283,7 @@ struct MidgarPlanPaywallContent: View {
 
     private static var purchaseColumnWidth: CGFloat {
         #if os(tvOS)
-        760
+        840
         #else
         400
         #endif
@@ -505,6 +522,20 @@ private struct MidgarOutcomeFeedback: ViewModifier {
         content
             .sensoryFeedback(.success, trigger: successes)
             .sensoryFeedback(.error, trigger: failures)
+        #endif
+    }
+}
+
+/// On tvOS, a paywall that offers ``MidgarPhoneHandoff`` waits for the purchase to arrive from the phone for as long as it is up.
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
+private struct MidgarPurchaseElsewhereWatch: ViewModifier {
+    let model: MidgarPlanPaywallModel
+
+    func body(content: Content) -> some View {
+        #if os(tvOS)
+        content.task { await model.watchForPurchaseElsewhere() }
+        #else
+        content
         #endif
     }
 }

@@ -32,8 +32,10 @@ final class MidgarPlanPaywallModel {
     var isPresentingOfferCodeSheet = false
     private(set) var successCount = 0
     private(set) var failureCount = 0
+    /// A purchase made on another device has unlocked this paywall (``watchForPurchaseElsewhere()``).
+    private(set) var purchaseArrivedElsewhere = false
 
-    @ObservationIgnored private let store: MidgarStore
+    @ObservationIgnored let store: MidgarStore
     @ObservationIgnored private let trialPolicy: MidgarTrialPolicy
     @ObservationIgnored private let loadProduct: @Sendable (String) async throws -> Product?
     @ObservationIgnored private let onEvent: @MainActor (MidgarPaywallEvent) -> Void
@@ -134,6 +136,35 @@ final class MidgarPlanPaywallModel {
             return true
         }
         return await configuration.ownsPurchaseOutsideStore?() ?? false
+    }
+
+    /// While a paywall that offers ``MidgarPhoneHandoff`` is up, asks the store on ``MidgarPhoneHandoffSchedule`` and listens to it. When one of this paywall's products arrives from another device, the hero celebrates, the handoff panel turns into its `arrived` line and the app hears ``MidgarPaywallEvent/restored``, once. A purchase or restore this paywall runs reports itself, and nothing is watched for a customer who already owns a plan. Ends when the paywall goes.
+    func watchForPurchaseElsewhere() async {
+        guard configuration.phoneHandoff != nil, await !ownsAPlan() else {
+            return
+        }
+        let events = await store.events()
+        let poll = Task { [store] in await MidgarPhoneHandoffSchedule.watch(store) }
+        defer { poll.cancel() }
+        for await _ in events {
+            guard successCount == 0, !isBusy, await ownsAPlan() else {
+                continue
+            }
+            MidgarLog.info("paywall: a purchase arrived from another device", category: .commerce)
+            successCount += 1
+            purchaseArrivedElsewhere = true
+            try? await Task.sleep(for: max(MidgarHero.celebrationWorthWatching ?? .zero, Self.arrivalHold))
+            onEvent(.restored)
+            return
+        }
+    }
+
+    /// How long the unlocked paywall stays up before the app closes it. The customer was looking at the phone in
+    /// their hand, so the television says it heard the purchase for long enough to be seen when they look up.
+    static let arrivalHold = Duration.seconds(2.5)
+
+    private func ownsAPlan() async -> Bool {
+        await store.entitlements.contains { configuration.productIDs.contains($0.productID) }
     }
 
     /// Opens the offer code sheet.

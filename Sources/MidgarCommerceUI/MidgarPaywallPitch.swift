@@ -18,6 +18,8 @@ struct MidgarPaywallPitch: View {
     var front: Binding<String?>?
     /// Shows the one line that names the card in front in place of the benefit rows, which then follow the plans.
     var captionsTour = false
+    /// Shows the benefits as their titles, two to a row, to leave room under them on a television.
+    var gridsFeatures = false
 
     @Environment(\.midgarTheme) private var theme
     @State private var picture: Image?
@@ -46,6 +48,8 @@ struct MidgarPaywallPitch: View {
             .accessibilityElement(children: .combine)
             if captionsTour, let front {
                 MidgarPaywallTourCaption(features: hero.tourStops, front: front)
+            } else if gridsFeatures, !hero.features.isEmpty {
+                MidgarPaywallFeatureGrid(features: hero.features)
             } else if !hero.features.isEmpty {
                 MidgarPaywallFeatureRows(
                     features: hero.features, isCompact: isCompact, front: front?.wrappedValue,
@@ -109,16 +113,18 @@ struct MidgarPaywallPitch: View {
             bleed: EdgeInsets(top: theme.spacing.xl, leading: theme.spacing.l, bottom: 44, trailing: theme.spacing.l)
         )
         .frame(maxWidth: .infinity)
-        .frame(height: Self.stageHeight(isCompact: isCompact, windowHeight: windowHeight, captionsTour: captionsTour))
+        .frame(height: Self.stageHeight(isCompact: isCompact, windowHeight: windowHeight, captionsTour: captionsTour, sharesTheColumn: gridsFeatures))
     }
 
     /// A quarter of the window in one column, so the plans keep their place on a short phone, and more beside
     /// the purchase, where the pitch has a column to itself. A tour that names its cards in one line has given up
     /// its rows above the plans, and its cards are what is read, so its hero takes some of the room they left,
     /// except in a window as short as an iPhone SE's, where that room is what keeps the prices in sight.
-    static func stageHeight(isCompact: Bool, windowHeight: CGFloat, captionsTour: Bool = false) -> CGFloat {
+    /// On a television the hero gives up some height when the pitch shares its column with more than the benefits,
+    /// such as the code to buy on a phone, so a two-line headline and a three-line subtitle still leave it on screen.
+    static func stageHeight(isCompact: Bool, windowHeight: CGFloat, captionsTour: Bool = false, sharesTheColumn: Bool = false) -> CGFloat {
         #if os(tvOS)
-        300
+        sharesTheColumn ? 192 : 300
         #else
         if isCompact, captionsTour, windowHeight >= shortestWindowForATallTour {
             return min(windowHeight * 0.3, 270)
