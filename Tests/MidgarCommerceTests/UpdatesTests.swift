@@ -196,3 +196,51 @@ import Testing
         #expect(await eventually { await h.signals.events.count == 1 })
     }
 }
+
+@Suite struct RefreshOnDeviceTests {
+    @Test func aPurchaseMadeOnAnotherDeviceIsPublishedFromStoreKitAloneWithoutAskingTheLedger() async throws {
+        let h = StoreHarness()
+        h.ledger.serve(midgarId: FakeIdentity.first)
+        await h.store.refresh()
+        let queriesBefore = h.ledger.entitlementQueries.count
+        #expect(await !h.store.isEntitled(to: "pro"))
+        let events = await h.store.events()
+        let changed = Task {
+            for await event in events where event == .entitlementsChanged {
+                return true
+            }
+            return false
+        }
+
+        let elsewhere = h.transaction(id: 40, token: UUID())
+        h.storeKit.setCurrent([.verified(elsewhere)])
+        await h.store.refreshOnDevice()
+
+        #expect(await h.store.isEntitled(to: "pro"))
+        #expect(await changed.value)
+        #expect(h.ledger.entitlementQueries.count == queriesBefore)
+        #expect(h.ledger.reports.isEmpty)
+    }
+
+    @Test func aReadThatFindsNothingNewPublishesNothing() async throws {
+        let h = StoreHarness()
+        let owned = h.transaction(id: 41)
+        h.storeKit.setCurrent([.verified(owned)])
+        await h.store.refresh()
+        #expect(await h.store.isEntitled(to: "pro"))
+        let events = await h.store.events()
+        let seen = Task {
+            var count = 0
+            for await event in events where event == .entitlementsChanged {
+                count += 1
+            }
+            return count
+        }
+
+        await h.store.refreshOnDevice()
+        await h.store.refreshOnDevice()
+        await h.store.stop()
+
+        #expect(await seen.value == 0)
+    }
+}

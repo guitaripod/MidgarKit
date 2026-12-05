@@ -14,6 +14,12 @@ extension MidgarStore {
         await task.value
     }
 
+    /// Re-reads StoreKit's current entitlements on this device and tells observers when they changed, without asking the ledger or sending the queue. Cheap enough to call every few seconds while a screen waits for a purchase made on another device, such as a television's paywall waiting for the customer's iPhone: StoreKit lists that purchase here once the App Store has synced it, sometimes before its updates listener delivers it. Call ``refresh()`` for the full run.
+    public func refreshOnDevice() async {
+        await refreshLocal()
+        publishIfChanged()
+    }
+
     private func performRefresh() async {
         repeat {
             rerunRequested = false
