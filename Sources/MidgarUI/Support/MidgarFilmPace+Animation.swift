@@ -13,6 +13,14 @@ extension View {
     }
 }
 
+extension Animation {
+    /// This animation at the pace a recording asked for (`MidgarFilmPace`), for an `.animation(_:value:)`, which
+    /// sets its own animation and so is not slowed by `midgarFilmPace()` above it. Unchanged at life speed.
+    public var midgarFilmPaced: Animation {
+        MidgarFilmPace.isSlowed ? speed(1 / MidgarFilmPace.factor) : self
+    }
+}
+
 #if canImport(UIKit) && !os(watchOS)
 import QuartzCore
 import UIKit
