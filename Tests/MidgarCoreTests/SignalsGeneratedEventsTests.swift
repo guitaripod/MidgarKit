@@ -61,7 +61,7 @@ import Testing
     @Test func theClosedSetsMatchWhatTheClientsSendToday() {
         #expect(MidgarSignal.Period.allCases.map(\.rawValue) == MidgarActivePeriod.allCases.map(\.rawValue))
         #expect(MidgarSignal.Placement.allCases.map(\.rawValue) == ["settings", "entry", "onboarding", "launch", "paywall", "feature", "limit", "moment"])
-        #expect(MidgarSignal.FunnelStep.allCases.map(\.rawValue) == ["sample_played", "add_music_opened", "library_filled", "import_succeeded", "import_failed", "trial_started", "picker_cancelled", "wifi_transfer_opened", "import_nothing_found", "import_unsupported", "import_archive", "import_already_present", "second_look_offered", "second_look_started", "cheaper_plan_offered"])
+        #expect(MidgarSignal.FunnelStep.allCases.map(\.rawValue) == ["sample_played", "add_music_opened", "library_filled", "import_succeeded", "import_failed", "trial_started", "picker_cancelled", "wifi_transfer_opened", "import_nothing_found", "import_unsupported", "import_archive", "import_already_present", "second_look_offered", "second_look_started", "cheaper_plan_offered", "companion_setup_opened", "companion_command_copied", "companion_found", "companion_paired", "companion_pair_failed", "companion_setup_easy", "companion_setup_hard"])
         #expect(MidgarSignal.Outcome.allCases.map(\.rawValue) == ["started", "purchased", "pending", "cancelled", "failed"])
     }
 
