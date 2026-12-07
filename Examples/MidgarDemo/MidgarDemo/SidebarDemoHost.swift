@@ -5,7 +5,9 @@ import UIKit
 /// card offers "Midgar Demo Pro", which here unlocks for nothing, so the funnel can be walked end to end.
 final class SidebarDemoHost: UIViewController {
     private let stack = UINavigationController()
-    private lazy var sidebar = MidgarSidebar(host: self, configuration: MidgarSidebarConfiguration(purchaseName: "Midgar Demo Pro"))
+    private lazy var sidebar = MidgarSidebar(host: self, configuration: MidgarSidebarConfiguration(purchaseName: "Midgar Demo Pro", isStaged: {
+        ProcessInfo.processInfo.environment["MIDGAR_DEMO_STAGED"] != nil
+    }))
     private var place = "home"
     private var isUnlocked = false
     private var downloads = 3
