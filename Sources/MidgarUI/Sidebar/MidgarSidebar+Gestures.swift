@@ -17,25 +17,27 @@ extension MidgarSidebar: UIGestureRecognizerDelegate {
         if recognizer === edgePan { return !isShown && swipe != .none && canOpen }
         let velocity = recognizer.velocity(in: view)
         guard abs(velocity.x) > abs(velocity.y) else { return false }
-        if isShown { return headsOpen || velocity.x > 0 }
-        return swipe == .edgeAndContent && canOpen && velocity.x > 0 && !keepsTheSwipe(touched)
+        let towardOpen = velocity.x * forward > 0
+        if isShown { return headsOpen || towardOpen }
+        return swipe == .edgeAndContent && canOpen && towardOpen && !keepsTheSwipe(touched)
     }
 
-    /// A rail already at its left end has nowhere to go under a swipe to the right, so it waits to see whether the swipe
-    /// is the sidebar's; a swipe the other way fails here at once and the rail scrolls as it always has.
+    /// A rail already at its start has nowhere to go under a swipe toward open (to the right, or to the left in a
+    /// right-to-left language), so it waits to see whether the swipe is the sidebar's; a swipe the other way fails here
+    /// at once and the rail scrolls as it always has.
     public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
         guard gestureRecognizer === pan, !isShown, canOpen, let rail = otherGestureRecognizer.view as? UIScrollView,
               otherGestureRecognizer === rail.panGestureRecognizer, let root = front?.view, rail.isDescendant(of: root) else { return false }
-        return rail.scrollsSideways && rail.isAtLeftEnd
+        return rail.scrollsSideways && rail.isAtEnd(facing: forward)
     }
 
-    /// Whether something under the finger scrolls back toward the left, or follows a finger sideways itself, and so
+    /// Whether something under the finger scrolls back toward its start, or follows a finger sideways itself, and so
     /// keeps the swipe.
     private func keepsTheSwipe(_ view: UIView?) -> Bool {
         var current = view
         let root = front?.view
         while let candidate = current, candidate !== root {
-            if let scroller = candidate as? UIScrollView, scroller.scrollsSideways, !scroller.isAtLeftEnd { return true }
+            if let scroller = candidate as? UIScrollView, scroller.scrollsSideways, !scroller.isAtEnd(facing: forward) { return true }
             if candidate is UISlider || candidate is UISwitch { return true }
             if delegate?.sidebar(self, keepsSwipeAt: candidate) == true { return true }
             current = candidate.superview
@@ -45,14 +47,18 @@ extension MidgarSidebar: UIGestureRecognizerDelegate {
 }
 
 @available(iOS 17.0, *)
-private extension UIScrollView {
+extension UIScrollView {
     /// Whether there is more across than fits, so a sideways swipe scrolls it.
     var scrollsSideways: Bool {
         isScrollEnabled && contentSize.width + adjustedContentInset.left + adjustedContentInset.right > bounds.width + 0.5
     }
 
-    var isAtLeftEnd: Bool {
-        contentOffset.x <= -adjustedContentInset.left + 1
+    /// Whether a finger moving toward `forward` (+1 to the right, -1 to the left) has nothing left to pull in: the
+    /// scroller rests at its left end for a swipe to the right, at its right end for one to the left, which is where a
+    /// right-to-left rail starts.
+    func isAtEnd(facing forward: CGFloat) -> Bool {
+        guard forward < 0 else { return contentOffset.x <= -adjustedContentInset.left + 1 }
+        return contentOffset.x >= contentSize.width + adjustedContentInset.right - bounds.width - 1
     }
 }
 

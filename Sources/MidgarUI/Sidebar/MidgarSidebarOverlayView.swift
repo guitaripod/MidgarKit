@@ -3,7 +3,8 @@ import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
 /// What the sidebar puts over the window: a shade over everything else, which a tap shuts the sidebar from, and the
-/// panel. `place` runs from 0, the panel out of sight past the left edge, to 1, the panel at rest inside it.
+/// panel. `place` runs from 0, the panel out of sight past the leading edge (the left one, or the right one in a
+/// right-to-left language), to 1, the panel at rest inside it.
 @available(iOS 17.0, *)
 @MainActor
 final class MidgarSidebarOverlayView: UIView {
@@ -21,6 +22,11 @@ final class MidgarSidebarOverlayView: UIView {
 
     var place: CGFloat = 0 {
         didSet { arrange() }
+    }
+
+    /// +1 where the panel comes in from the left edge, -1 where it comes in from the right, in a right-to-left language.
+    var forward: CGFloat {
+        effectiveUserInterfaceLayoutDirection == .rightToLeft ? -1 : 1
     }
 
     /// How far the panel moves between shut and open.
@@ -45,6 +51,9 @@ final class MidgarSidebarOverlayView: UIView {
         touchWatch.cancelsTouchesInView = false
         touchWatch.delaysTouchesEnded = false
         addGestureRecognizer(touchWatch)
+        registerForTraitChanges([UITraitLayoutDirection.self]) { (overlay: MidgarSidebarOverlayView, _: UITraitCollection) in
+            overlay.setNeedsLayout()
+        }
     }
 
     @available(*, unavailable)
@@ -62,20 +71,21 @@ final class MidgarSidebarOverlayView: UIView {
     }
 
     /// The panel is as wide as it is on an upright phone plus whatever the screen's own edge takes from it on its side,
-    /// so its rows have the same room beside a camera housing.
+    /// so its rows have the same room beside a camera housing. It floats inside the leading edge.
     override func layoutSubviews() {
         super.layoutSubviews()
         shade.frame = bounds
         let gap = MidgarSidebarStyle.gap
-        let width = min(MidgarSidebarStyle.widest + safeAreaInsets.left, bounds.width - MidgarSidebarStyle.beside)
+        let edge = forward > 0 ? safeAreaInsets.left : safeAreaInsets.right
+        let width = min(MidgarSidebarStyle.widest + edge, bounds.width - MidgarSidebarStyle.beside)
         let height = bounds.height - gap * 2
         panel.bounds = CGRect(x: 0, y: 0, width: width, height: height)
-        panel.center = CGPoint(x: gap + width / 2, y: bounds.midY)
+        panel.center = CGPoint(x: forward > 0 ? gap + width / 2 : bounds.width - gap - width / 2, y: bounds.midY)
         arrange()
     }
 
     private func arrange() {
-        panel.transform = CGAffineTransform(translationX: (place - 1) * travel, y: 0)
+        panel.transform = CGAffineTransform(translationX: (place - 1) * travel * forward, y: 0)
         shade.alpha = min(max(place, 0), 1) * MidgarSidebarStyle.deepestShade
     }
 

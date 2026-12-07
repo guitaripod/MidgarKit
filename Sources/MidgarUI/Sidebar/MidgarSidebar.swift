@@ -80,7 +80,7 @@ public final class MidgarSidebar: NSObject {
     /// Starts listening for the swipe that opens the sidebar.
     public func install() {
         guard let view = host?.view, edgePan.view == nil else { return }
-        edgePan.edges = .left
+        faceLeadingEdge()
         for recognizer in [edgePan, pan] {
             recognizer.addTarget(self, action: #selector(dragged(_:)))
             recognizer.delegate = self
@@ -117,6 +117,7 @@ public final class MidgarSidebar: NSObject {
 
     /// Builds the panel ahead of the first swipe, so that swipe has nothing to wait for.
     public func warm() {
+        faceLeadingEdge()
         guard isAvailable, overlay == nil else { return }
         _ = makeOverlay()
         #if DEBUG
@@ -163,6 +164,18 @@ public final class MidgarSidebar: NSObject {
         refresh(overlay.panel)
     }
 
+    /// +1 where the panel opens from the left edge, -1 where it opens from the right, as it does in a right-to-left
+    /// language: what a finger's sideways movement is multiplied by to say how far it went toward open.
+    var forward: CGFloat {
+        if let overlay { return overlay.forward }
+        return host?.view.effectiveUserInterfaceLayoutDirection == .rightToLeft ? -1 : 1
+    }
+
+    /// Listens for the edge swipe on the screen's leading edge, the right one in a right-to-left language.
+    private func faceLeadingEdge() {
+        edgePan.edges = forward > 0 ? .left : .right
+    }
+
     /// Holds the display at its fastest while the panel is in a hand or on a spring.
     private func keepPace() {
         pace.keep(isDragging || animator != nil, on: host?.view.window?.windowScene?.screen)
@@ -191,9 +204,9 @@ public final class MidgarSidebar: NSObject {
             recognizer.setTranslation(.zero, in: view)
             take()
         case .changed:
-            move(by: recognizer.translation(in: view).x)
+            move(by: recognizer.translation(in: view).x * forward)
         case .ended:
-            release(velocity: recognizer.velocity(in: view).x)
+            release(velocity: recognizer.velocity(in: view).x * forward)
         case .cancelled, .failed:
             guard isDragging else { return }
             isDragging = false
@@ -213,11 +226,13 @@ public final class MidgarSidebar: NSObject {
         MidgarHaptics.shared.readyThud()
     }
 
+    /// Follows a finger that has moved `translation` points toward open since it took the panel.
     func move(by translation: CGFloat) {
         guard isDragging else { return }
         put(CGFloat(motion.place(from: Double(takenAt), translation: Double(translation))))
     }
 
+    /// Lets the panel go at `velocity`, in points a second toward open.
     func release(velocity: CGFloat) {
         guard isDragging else { return }
         isDragging = false
@@ -239,7 +254,7 @@ public final class MidgarSidebar: NSObject {
         self.animator = nil
         guard animator.state == .active else { return }
         animator.stopAnimation(true)
-        put(CGFloat(motion.place(offset: Double(overlay.panel.transform.tx))))
+        put(CGFloat(motion.place(offset: Double(overlay.panel.transform.tx * overlay.forward))))
     }
 
     /// Sends the panel to open or shut on a spring that starts at `velocity`, the finger's, in points a second.
