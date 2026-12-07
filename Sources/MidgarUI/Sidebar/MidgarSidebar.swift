@@ -25,6 +25,8 @@ public final class MidgarSidebar: NSObject {
     public weak var delegate: (any MidgarSidebarDelegate)?
     /// The screen's own leading items the button was last put in front of, by navigation item.
     private let leadingItemsBehindButton = NSMapTable<UINavigationItem, NSArray>.weakToStrongObjects()
+    /// Every button this sidebar made, whatever identifier each carries, so `offerButton` knows its own.
+    private let buttons = NSHashTable<UIBarButtonItem>.weakObjects()
 
     weak var host: UIViewController?
     let memory: MidgarSidebarMemory
@@ -376,6 +378,7 @@ public final class MidgarSidebar: NSObject {
         item.title = MidgarUIStrings.sidebar
         item.accessibilityLabel = MidgarUIStrings.sidebar
         item.accessibilityIdentifier = identifier
+        buttons.add(item)
         return item
     }
 
@@ -386,7 +389,7 @@ public final class MidgarSidebar: NSObject {
     public func offerButton(on screen: UIViewController) {
         let item = screen.navigationItem
         let shown = item.leftBarButtonItems ?? []
-        let ours = shown.first { $0.accessibilityIdentifier == Self.buttonIdentifier }
+        let ours = shown.first { buttons.contains($0) }
         let own = ownLeadingItems(of: item, shown: shown, buttonShown: ours != nil)
         let wanted = wantsButton(screen) ? [ours ?? barButtonItem()] + own : own
         if wanted.count > own.count {
@@ -402,7 +405,7 @@ public final class MidgarSidebar: NSObject {
     /// first item, which is the button, and leaves the rest: a screen that set one item where the button stood in
     /// front of the items it had meant that item in place of its first.
     private func ownLeadingItems(of item: UINavigationItem, shown: [UIBarButtonItem], buttonShown: Bool) -> [UIBarButtonItem] {
-        let own = shown.filter { $0.accessibilityIdentifier != Self.buttonIdentifier }
+        let own = shown.filter { !buttons.contains($0) }
         guard !buttonShown, let behind = leadingItemsBehindButton.object(forKey: item) as? [UIBarButtonItem],
               own.count == behind.count + 1, own.dropFirst().elementsEqual(behind, by: ===) else { return own }
         return [own[0]] + behind.dropFirst()

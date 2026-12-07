@@ -51,6 +51,15 @@ import UIKit
         #expect(ids(rig.screen) == [MidgarSidebar.buttonIdentifier], "offering twice adds one button")
     }
 
+    @Test func aButtonTheScreenPutThereItselfIsTheOneButton() {
+        let rig = Rig()
+        let own = rig.sidebar.barButtonItem(identifier: "home.sidebar")
+        rig.screen.navigationItem.leftBarButtonItems = [own, item("home.title")]
+        rig.sidebar.offerButton(on: rig.screen)
+        #expect(ids(rig.screen) == ["home.sidebar", "home.title"])
+        #expect(rig.screen.navigationItem.leftBarButtonItems?.first === own)
+    }
+
     @Test func theScreensOwnLeadingItemsFollowTheButton() {
         let rig = Rig()
         let menu = UIBarButtonItem(customView: UIButton(type: .system))
