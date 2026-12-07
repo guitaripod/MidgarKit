@@ -121,7 +121,7 @@ extension MidgarTheme {
 }
 #endif
 
-#if canImport(AppKit)
+#if canImport(AppKit) && !targetEnvironment(macCatalyst)
 extension MidgarTheme {
     public var nsAccent: NSColor { accent.nsColor }
     public var nsBackground: NSColor { background.nsColor }

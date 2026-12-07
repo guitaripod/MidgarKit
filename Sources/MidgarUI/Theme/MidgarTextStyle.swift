@@ -156,7 +156,7 @@ extension Font.Weight {
 }
 #endif
 
-#if canImport(AppKit)
+#if canImport(AppKit) && !targetEnvironment(macCatalyst)
 extension MidgarTextStyle {
     var appKit: NSFont.TextStyle {
         switch self {

@@ -99,7 +99,7 @@ extension MidgarColor {
 }
 #endif
 
-#if canImport(AppKit)
+#if canImport(AppKit) && !targetEnvironment(macCatalyst)
 extension MidgarColor {
     /// A dynamic `NSColor` that follows the effective appearance it is drawn in.
     public var nsColor: NSColor {
