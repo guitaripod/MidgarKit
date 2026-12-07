@@ -47,7 +47,7 @@ final class MidgarSidebarPanel: UIView {
         self.memory = memory
         self.purchaseName = purchaseName
         if Self.prefersGlass {
-            glass = MidgarGlass.effectView(fallback: .systemChromeMaterial, tint: MidgarSidebarStyle.glassTint)
+            glass = MidgarGlass.effectView(fallback: .systemChromeMaterial)
         } else {
             glass = UIVisualEffectView(effect: nil)
             glass.backgroundColor = MidgarSidebarStyle.surface
@@ -101,6 +101,9 @@ final class MidgarSidebarPanel: UIView {
         }, for: .primaryActionTriggered)
 
         let content = glass.contentView
+        if MidgarGlass.isAvailable && Self.prefersGlass {
+            frost(content)
+        }
         for view in [header, well] {
             view.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(view)
@@ -140,6 +143,15 @@ final class MidgarSidebarPanel: UIView {
 
     /// Fades the list where rows pass under the head and past the foot, each edge only as far as there is more to
     /// scroll to that way, so a list at rest at its top shows its first card whole.
+    /// Lays the theme's surface over the glass, under everything the panel shows.
+    private func frost(_ content: UIView) {
+        let frost = UIView(frame: content.bounds)
+        frost.backgroundColor = MidgarSidebarStyle.frost
+        frost.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        frost.isUserInteractionEnabled = false
+        content.insertSubview(frost, at: 0)
+    }
+
     private func shadeEdges() {
         let height = max(list.bounds.height, 1)
         let reach = MidgarSidebarStyle.edgeFade
