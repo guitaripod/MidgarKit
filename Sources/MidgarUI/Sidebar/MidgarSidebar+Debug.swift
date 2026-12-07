@@ -1,0 +1,156 @@
+#if canImport(UIKit) && os(iOS) && DEBUG
+import MidgarCore
+import UIKit
+
+@available(iOS 17.0, *)
+extension MidgarSidebar {
+    /// Does what `MIDGAR_SIDEBAR` asks of a debug launch, two seconds after the panel is first built, so the sidebar can
+    /// be seen and timed on a real device with no hand on it: `open`, `peek` (the first look, without using it up), `end`
+    /// (open and scrolled to its end), `drag` (pulled open and pushed shut the way a finger would, with the frames of
+    /// each logged as `Sidebar drag:`), or an item's id (opened, then that item followed as a tap would).
+    func runDebugRequest() {
+        guard let request = MidgarSidebarConfiguration.debugRequest, !debugRequestRan else { return }
+        debugRequestRan = true
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(2)))
+            guard let self else { return }
+            MidgarLog.notice("Sidebar: MIDGAR_SIDEBAR=\(request)", category: .ui)
+            switch request {
+            case "open":
+                open()
+            case "peek":
+                _ = debugPeek()
+            case "end":
+                open()
+                try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(1)))
+                _ = debugScrollToEnd()
+            case "drag":
+                await debugDragBothWays()
+            default:
+                open()
+                try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(1.2)))
+                if !debugFollow(request) { MidgarLog.notice("Sidebar: no item \(request)", category: .ui) }
+            }
+        }
+    }
+
+    /// Two rounds of a drag open and a drag shut: the first pays for whatever the first showing costs, the second is
+    /// what every later swipe feels like.
+    private func debugDragBothWays() async {
+        for round in 1...2 {
+            guard debugDrag(open: true, over: 0.35, round: round) else {
+                MidgarLog.notice("Sidebar: the drag could not start, the sidebar cannot open here", category: .ui)
+                return
+            }
+            try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(1.6)))
+            _ = debugDrag(open: false, over: 0.3, round: round)
+            try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(1.4)))
+        }
+    }
+
+    /// Pulls the panel open or pushes it shut the way a finger would, over `seconds` of the app's time
+    /// (`MidgarFilmPace`), and lets go at a flick's speed; the frames of the drag and of the spring after it are counted
+    /// and logged as one `Sidebar drag:` line, named for its way and, past the first, its round ("open 2").
+    public func debugDrag(open: Bool, over seconds: TimeInterval, round: Int = 1) -> Bool {
+        guard open ? (canOpen && !headsOpen) : headsOpen else { return false }
+        take()
+        let reach = (open ? 0.62 : -0.5) * (overlay?.travel ?? 0)
+        let stretched = MidgarFilmPace.stretched(seconds)
+        let began = CACurrentMediaTime()
+        let probe = MidgarSidebarDragProbe(name: (open ? "open" : "shut") + (round > 1 ? " \(round)" : ""))
+        self.probe = probe
+        probe.start(on: host?.view.window?.windowScene?.screen) { [weak self] probe in
+            guard let self else { return probe.stop() }
+            switch probe.phase {
+            case .drag:
+                let share = min((CACurrentMediaTime() - began) / stretched, 1)
+                move(by: reach * CGFloat(share * share * (3 - 2 * share)))
+                guard share >= 1 else { return }
+                probe.phase = .spring
+                release(velocity: open ? 900 : -900)
+            case .spring:
+                guard animator == nil else { return }
+                probe.finish()
+                self.probe = nil
+            }
+        }
+        return true
+    }
+
+    /// Follows the item `id` names, as a tap on it does: a locked one goes to the purchase screen.
+    public func debugFollow(_ id: String) -> Bool {
+        guard headsOpen, let panel = overlay?.panel, let item = panel.content.item(id) else { return false }
+        panel.follow(item)
+        return true
+    }
+
+    /// Scrolls the open panel's list to its end.
+    public func debugScrollToEnd() -> Bool {
+        guard headsOpen, let panel = overlay?.panel else { return false }
+        panel.debugScrollToEnd()
+        return true
+    }
+
+    /// Shows the first look now, whether or not it is still owed, and leaves what is owed as it was.
+    public func debugPeek() -> Bool {
+        guard canOpen, !isShown else { return false }
+        peek(remembering: false)
+        return true
+    }
+}
+
+/// Counts the frames of a scripted drag and of the spring after it, from a display link that also drives the drag,
+/// and logs both stretches in one line when the spring has landed.
+@available(iOS 17.0, *)
+@MainActor
+final class MidgarSidebarDragProbe: NSObject {
+    enum Phase {
+        case drag, spring
+    }
+
+    var phase = Phase.drag
+    private let name: String
+    private var link: CADisplayLink?
+    private var tick: ((MidgarSidebarDragProbe) -> Void)?
+    private var last: CFTimeInterval = 0
+    private var drag = MidgarFrameTally()
+    private var spring = MidgarFrameTally()
+
+    init(name: String) {
+        self.name = name
+    }
+
+    func start(on screen: UIScreen?, _ tick: @escaping (MidgarSidebarDragProbe) -> Void) {
+        self.tick = tick
+        let link = CADisplayLink(target: self, selector: #selector(fire(_:)))
+        let rate = Float(screen?.maximumFramesPerSecond ?? 60)
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    func finish() {
+        let line = "Sidebar drag: \(name), \(drag.frames) frames, \(drag.late) late, spring \(spring.frames) frames, \(spring.late) late"
+        MidgarLog.notice(line, category: .ui)
+        stop()
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+        tick = nil
+    }
+
+    @objc private func fire(_ link: CADisplayLink) {
+        defer { last = link.timestamp }
+        if last > 0 {
+            let frame = max(link.targetTimestamp - link.timestamp, 1.0 / 120)
+            switch phase {
+            case .drag: drag.note(wait: link.timestamp - last, frame: frame)
+            case .spring: spring.note(wait: link.timestamp - last, frame: frame)
+            }
+        }
+        tick?(self)
+    }
+}
+#endif

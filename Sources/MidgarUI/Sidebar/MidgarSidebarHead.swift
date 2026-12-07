@@ -1,0 +1,176 @@
+#if canImport(UIKit) && os(iOS)
+import UIKit
+
+/// The head of the sidebar: an avatar and a name over a subtitle, and a chevron. It opens the account or Settings.
+@available(iOS 17.0, *)
+@MainActor
+final class MidgarSidebarHeaderButton: UIControl {
+    private let avatar = MidgarSidebarAvatar()
+    private let nameLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.name, MidgarSidebarStyle.label, lines: 2)
+    private let subtitleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.subtitle, MidgarSidebarStyle.secondaryLabel, lines: 2)
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        clipsToBounds = true
+        avatar.isUserInteractionEnabled = false
+        let text = UIStackView(arrangedSubviews: [nameLabel, subtitleLabel])
+        text.axis = .vertical
+        text.spacing = MidgarSidebarStyle.cardLineSpacing
+        let row = UIStackView(arrangedSubviews: [avatar, text, MidgarSidebarCardCell.chevron()])
+        row.axis = .horizontal
+        row.spacing = MidgarSidebarStyle.headerSpacing
+        row.alignment = .center
+        row.isUserInteractionEnabled = false
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+        let padding = MidgarSidebarStyle.headerPadding
+        let bottom = row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -padding.bottom)
+        bottom.priority = .init(999)
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: topAnchor, constant: padding.top),
+            bottom,
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: padding.left),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -padding.right),
+        ])
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        accessibilityIdentifier = "sidebar.profile"
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isHighlighted: Bool {
+        didSet { alpha = isHighlighted ? MidgarSidebarStyle.pressedAlpha : 1 }
+    }
+
+    func show(_ header: MidgarSidebarHeader, images: ((MidgarSidebarArt) async -> UIImage?)?) {
+        avatar.show(name: header.name, art: header.avatar, images: images)
+        nameLabel.text = header.name
+        subtitleLabel.text = header.subtitle
+        subtitleLabel.isHidden = header.subtitle.isEmpty
+        accessibilityLabel = header.spokenLabel
+        accessibilityValue = header.subtitle.isEmpty ? header.name : "\(header.name), \(header.subtitle)"
+    }
+}
+
+/// A round picture, or the initials of a name on the accent's gradient while there is none.
+@available(iOS 17.0, *)
+@MainActor
+final class MidgarSidebarAvatar: UIView {
+    private let gradient = CAGradientLayer()
+    private let initials = UILabel()
+    private let picture = UIImageView()
+    private var art: MidgarSidebarArt?
+    private var loading: Task<Void, Never>?
+
+    init() {
+        super.init(frame: .zero)
+        layer.insertSublayer(gradient, at: 0)
+        layer.masksToBounds = true
+        gradient.startPoint = CGPoint(x: 0.43, y: 0)
+        gradient.endPoint = CGPoint(x: 0.57, y: 1)
+        initials.font = MidgarSidebarStyle.initials
+        initials.textColor = MidgarSidebarStyle.onAvatar
+        initials.adjustsFontForContentSizeCategory = true
+        picture.contentMode = .scaleAspectFill
+        picture.isHidden = true
+        for view in [initials, picture] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+        }
+        let side = MidgarSidebarStyle.avatarDiameter
+        NSLayoutConstraint.activate([
+            widthAnchor.constraint(equalToConstant: side),
+            heightAnchor.constraint(equalToConstant: side),
+            initials.centerXAnchor.constraint(equalTo: centerXAnchor),
+            initials.centerYAnchor.constraint(equalTo: centerYAnchor),
+            picture.topAnchor.constraint(equalTo: topAnchor),
+            picture.bottomAnchor.constraint(equalTo: bottomAnchor),
+            picture.leadingAnchor.constraint(equalTo: leadingAnchor),
+            picture.trailingAnchor.constraint(equalTo: trailingAnchor),
+        ])
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: MidgarSidebarAvatar, _: UITraitCollection) in view.paint() }
+        paint()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        gradient.frame = bounds
+        layer.cornerRadius = bounds.width / 2
+    }
+
+    func show(name: String, art: MidgarSidebarArt?, images: ((MidgarSidebarArt) async -> UIImage?)?) {
+        let letters = Self.initials(of: name)
+        initials.text = letters.isEmpty ? "?" : letters
+        guard art != self.art else { return }
+        self.art = art
+        loading?.cancel()
+        picture.image = nil
+        picture.isHidden = true
+        guard let art, let images else { return }
+        loading = Task { [weak self] in
+            let image = await images(art)
+            guard !Task.isCancelled, let self, self.art == art, let image else { return }
+            picture.image = image
+            picture.isHidden = false
+        }
+    }
+
+    /// The first letter of the first and last words of `name`, as a monogram shows them: "Marcus Ahlberg" is "MA".
+    static func initials(of name: String) -> String {
+        let words = name.split(whereSeparator: { $0.isWhitespace || $0 == "-" }).filter { $0.first?.isLetter == true || $0.first?.isNumber == true }
+        let letters = [words.first, words.count > 1 ? words.last : nil].compactMap { $0?.first }
+        return String(letters).uppercased()
+    }
+
+    private func paint() {
+        gradient.colors = MidgarSidebarStyle.avatarGradient.map { $0.resolvedColor(with: traitCollection).cgColor }
+    }
+}
+
+/// The foot of the sidebar: the app's mark and version, in the footnote's size and colour. A tap opens About.
+@available(iOS 17.0, *)
+@MainActor
+final class MidgarSidebarFooterCell: UICollectionViewListCell {
+    private var art: MidgarSidebarArt?
+    private var loaded: UIImage?
+    private var loading: Task<Void, Never>?
+    private var footer: MidgarSidebarFooter?
+
+    func show(_ footer: MidgarSidebarFooter, images: ((MidgarSidebarArt) async -> UIImage?)?) {
+        self.footer = footer
+        apply()
+        backgroundConfiguration = MidgarSidebarPanel.rowBackground()
+        accessibilityLabel = footer.spokenLabel
+        accessibilityValue = footer.spokenValue
+        accessibilityIdentifier = "sidebar.about"
+        guard footer.art != art else { return }
+        art = footer.art
+        loaded = nil
+        loading?.cancel()
+        guard let art = footer.art, let images else { return }
+        loading = Task { [weak self] in
+            let image = await images(art)
+            guard !Task.isCancelled, let self, self.art == art else { return }
+            loaded = image
+            apply()
+        }
+    }
+
+    private func apply() {
+        guard let footer else { return }
+        var content = UIListContentConfiguration.sidebarCell()
+        content.text = footer.text
+        content.textProperties.font = MidgarSidebarStyle.footer
+        content.textProperties.color = MidgarSidebarStyle.secondaryLabel
+        content.image = loaded ?? footer.symbol.flatMap { UIImage(systemName: $0) }
+        let side = MidgarSidebarStyle.footerMarkSide
+        content.imageProperties.maximumSize = CGSize(width: side, height: side)
+        contentConfiguration = content
+    }
+}
+#endif

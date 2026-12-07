@@ -30,6 +30,20 @@ public protocol MidgarHapticPlaying {
     var isSupported: Bool { get }
     func prepare()
     func play(_ event: MidgarHapticEvent)
+    /// Wakes the engine for a `thud` that is about to be felt.
+    func prepareThud()
+    /// Something heavy coming to rest, as hard as it arrived: `strength` runs from 0 to 1.
+    func thud(strength: Double)
+}
+
+extension MidgarHapticPlaying {
+    public func prepareThud() {
+        prepare()
+    }
+
+    public func thud(strength: Double) {
+        play(.impact(.soft))
+    }
 }
 
 /// Plays haptics when the platform has them and does nothing on Apple TV, Vision Pro and Macs without a Force Touch trackpad.
@@ -66,6 +80,18 @@ public final class MidgarHaptics {
     public func error() { play(.error) }
     public func selection() { play(.selection) }
     public func impact(_ style: MidgarImpactStyle = .medium) { play(.impact(style)) }
+
+    /// Wakes the engine for a `thud` that is about to be felt, so it lands on the frame it belongs to.
+    public func readyThud() {
+        guard isEnabled, player.isSupported else { return }
+        player.prepareThud()
+    }
+
+    /// Something heavy coming to rest, as hard as it arrived: `strength` runs from 0 to 1.
+    public func thud(strength: Double) {
+        guard isEnabled, player.isSupported else { return }
+        player.thud(strength: min(max(strength, 0), 1))
+    }
 
     /// The player for the platform this code runs on.
     public static func livePlayer() -> any MidgarHapticPlaying {
@@ -116,6 +142,16 @@ private final class UIKitHapticPlayer: MidgarHapticPlaying {
         case .selection: selectionGenerator.selectionChanged()
         case .impact(let style): impactGenerator(for: style).impactOccurred()
         }
+    }
+
+    private let thudGenerator = UIImpactFeedbackGenerator(style: .soft)
+
+    func prepareThud() {
+        thudGenerator.prepare()
+    }
+
+    func thud(strength: Double) {
+        thudGenerator.impactOccurred(intensity: CGFloat(strength))
     }
 
     /// Generators are kept per style so repeated impacts stay prepared.

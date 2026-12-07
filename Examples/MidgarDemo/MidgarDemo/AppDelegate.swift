@@ -7,7 +7,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        true
+        MidgarLog.configure(fileName: "midgardemo.log")
+        return true
     }
 
     func application(
@@ -25,7 +26,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = UINavigationController(rootViewController: SettingsDemoViewController())
+        window.rootViewController = SidebarDemoHost()
         window.makeKeyAndVisible()
         self.window = window
         #if DEBUG

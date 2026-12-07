@@ -52,6 +52,7 @@ let package = Package(
         .target(
             name: "MidgarUI",
             dependencies: ["MidgarCore"],
+            exclude: ["Sidebar/README.md"],
             resources: [.process("Resources/Localizable.xcstrings")]
         ),
         .target(

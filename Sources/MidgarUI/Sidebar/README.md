@@ -1,0 +1,48 @@
+# Sidebar
+
+The iPad's sidebar on an iPhone, one engine for every app (iOS 17 and later): a panel of glass that a swipe to the right pulls over the first screen of the app's stack, from the left edge or from anywhere there that has nothing of its own to scroll that way, and that a bar button opens too. A screen further in keeps the swipe for going back. Ported from Crucible's home sidebar, which it replaces (P6.82, brief `roadmap/proposals/midgar-sidebar-2026-12-07.md`).
+
+Each app decides what its sidebar lists, because the point is that app's iPad sidebar on its iPhone: where the iPad has a sidebar, the iPhone lists at least its places, from one outline both read, with a test that the two id lists match. How the sidebar looks is decided here once, in `MidgarSidebarStyle`, from the app's `MidgarTheme.current`: a change there reaches every app.
+
+## What it lists
+
+`MidgarSidebarContent` is plain values: a header (`MidgarSidebarHeader`: a name, a line under it, an avatar of initials in the accent's gradient or the app's own picture), sections (`MidgarSidebarSection`, the first usually untitled; titled ones fold, and the folds are remembered), and a footer (`MidgarSidebarFooter`, such as the version). Every item (`MidgarSidebarItem`) has an id that is unique in the whole sidebar, a kind and an access:
+
+- `.row`: a symbol, a title and an optional badge (a count or a word), as the iPad's sidebar rows are. `MidgarSidebarItem.row("home", title:symbol:badge:)` makes one.
+- `.lead`: the one thing to do next, as a card at the top: a still with a progress track, an action ("▶ Resume"), a title and a detail.
+- `.status`: something that runs on its own, at a glance: a tile with a health dot (`asking`, `good`, `trouble`), a title, a status that can turn red (`isAlarming`) and tallies that wrap only between each other.
+- `.offer`: what a purchase or a setup brings: a tile, a title, a line and an action in the accent.
+- `.locked(feature:)` on any kind marks it with a lock and says "Films, with Crucible Pro" to VoiceOver (`purchaseName` in the configuration). A tap on it goes to `sidebar(_:didSelectLocked:)`, where the app offers the purchase leading with that feature and, once bought, goes where the item goes. Locked items are the funnel: what a buyer gets, shown where a person already reaches for it, never a nag.
+
+Pictures (`MidgarSidebarArt`) are keys the delegate turns into images, asynchronously, so the content stays `Sendable` and `Hashable`. A reload with the same structure redraws only the items that changed (`redrawn(since:)`); a new structure is applied without animation.
+
+## Wiring it in UIKit
+
+An app owns one per window, hosted by the controller that holds its stacks (a tab bar controller or a split view):
+
+```swift
+sidebar = MidgarSidebar(host: self, configuration: MidgarSidebarConfiguration(purchaseName: "Crucible Pro", isStaged: { Staging.isActive }))
+sidebar.delegate = self
+sidebar.install()                 // viewDidLoad
+sidebar.warm(); sidebar.peekWhenDue()  // viewDidAppear
+sidebar.offerButton(on: screen)   // each stack's first screen, as it appears
+sidebar.widthChanged()            // the width class changed
+sidebar.leave()                   // the app goes somewhere by its own hand
+sidebar.reload()                  // what it lists changed
+```
+
+The delegate (`MidgarSidebarDelegate`) gives the content, the id standing for where the person is, and the screen in front while the sidebar may open over it (nil anywhere else), and hears selections once the panel is already on its way out. `sidebarYieldsToSystem` returns `MidgarSidebar.systemSidebarRule(traits)` for an app whose wide windows have a sidebar of the system's own (an iPad, and from iOS 27 a wide iPhone window), or `padRule` for one whose iPad keeps its own layout. `MidgarSidebarSwipe` picks the swipe: `edgeAndContent` (the default), `edgeOnly` for screens full of things that drag, or `none` for the button alone.
+
+## What it does by itself
+
+- The panel follows the finger point for point, gives way with growing resistance past open, and leaves the finger at the finger's own speed on a spring (`MidgarDrawerMotion`), so a flick throws it and a slow drag sets it down; a touch catches it in flight. It lands with a thud as hard as it was thrown (`MidgarHaptics.thud(strength:)`).
+- Shut, the panel sits past the edge already drawn, so the first frame of a swipe has nothing to build.
+- The first time the first screen rests in front of someone who has never opened it, the panel comes a little way out and goes back, once per install (`foundKey`), never in a staged launch (the app's `isStaged`, such as a demo or screenshot world, or `MIDGAR_SIDEBAR` set), so the swipe is found without being taught.
+- Glass is Liquid Glass from iOS 26 (`MidgarGlass`), a blur before; the shade, corners and widths are `MidgarSidebarStyle`'s.
+- VoiceOver reads every card as one element, a locked one with what unlocks it; escape shuts the panel, and focus returns to the screen's bar.
+
+## Proof
+
+Launch a Debug build with `MIDGAR_SIDEBAR` set and, two seconds after the panel is built, it does by itself: `open`, `peek` (the first look, without using it up), `end` (open and scrolled to its end), `drag` (pulled open and pushed shut as a finger would, logged as `Sidebar drag: <name>, N frames, N late, spring N frames, N late`), or an item's id (opened, then that item followed as a tap would). Film pace (`MidgarFilmPace`) slows all of it.
+
+`MidgarSidebarRenderTests` draws the panel with every kind, upright, on its side and folded, light and dark, to `MIDGAR_SNAPSHOT_DIR`; look at the pictures. `MidgarDrawerMotionTests` and `MidgarSidebarContentTests` cover the motion and the content.

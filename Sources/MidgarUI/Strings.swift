@@ -129,4 +129,22 @@ enum MidgarUIStrings {
             comment: "Footer under the usage counts switch in settings"
         )
     }
+
+    static var sidebar: String {
+        String(localized: "Sidebar", bundle: .module, comment: "Name of the button that opens the phone's sidebar, and of the sidebar itself to VoiceOver")
+    }
+
+    static var closeSidebar: String {
+        String(localized: "Close", bundle: .module, comment: "VoiceOver label of the shade beside the open sidebar; a tap closes the sidebar")
+    }
+
+    /// What VoiceOver says of an item that needs a purchase: "Movies, with Crucible Pro".
+    static func locked(_ title: String, with purchase: String) -> String {
+        String(localized: "\(title), with \(purchase)", bundle: .module, comment: "VoiceOver label of a sidebar item that needs a purchase, e.g. Movies, with Crucible Pro")
+    }
+
+    /// What VoiceOver says of an item that needs a purchase the app has not named: "Movies, locked".
+    static func locked(_ title: String) -> String {
+        String(localized: "\(title), locked", bundle: .module, comment: "VoiceOver label of a sidebar item that needs a purchase, e.g. Movies, locked")
+    }
 }
