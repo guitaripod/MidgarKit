@@ -23,6 +23,8 @@ import UIKit
 public final class MidgarSidebar: NSObject {
     public let configuration: MidgarSidebarConfiguration
     public weak var delegate: (any MidgarSidebarDelegate)?
+    /// The screen's own leading items the button was last put in front of, by navigation item.
+    private let leadingItemsBehindButton = NSMapTable<UINavigationItem, NSArray>.weakToStrongObjects()
 
     weak var host: UIViewController?
     let memory: MidgarSidebarMemory
@@ -378,18 +380,32 @@ public final class MidgarSidebar: NSObject {
     }
 
     /// Gives `screen` the button at the leading end of its bar when it is the first screen of its stack in a window
-    /// with this sidebar, and takes it away when it no longer is. A screen with leading items of its own keeps them.
+    /// with this sidebar, and takes it away when it no longer is. Leading items of the screen's own, a title menu or a
+    /// filter, stay where they were, just after the button, as an iPad's sidebar button sits in front of them; a
+    /// screen that sets its leading items again is offered the button again.
     public func offerButton(on screen: UIViewController) {
         let item = screen.navigationItem
         let shown = item.leftBarButtonItems ?? []
-        let ours = shown.count == 1 && shown[0].accessibilityIdentifier == Self.buttonIdentifier
-        guard shown.isEmpty || ours else { return }
-        let wanted = wantsButton(screen)
-        if wanted, !ours {
-            item.leftBarButtonItem = barButtonItem()
-        } else if !wanted, ours {
-            item.leftBarButtonItem = nil
+        let ours = shown.first { $0.accessibilityIdentifier == Self.buttonIdentifier }
+        let own = ownLeadingItems(of: item, shown: shown, buttonShown: ours != nil)
+        let wanted = wantsButton(screen) ? [ours ?? barButtonItem()] + own : own
+        if wanted.count > own.count {
+            leadingItemsBehindButton.setObject(own as NSArray, forKey: item)
+        } else {
+            leadingItemsBehindButton.removeObject(forKey: item)
         }
+        guard wanted.map(ObjectIdentifier.init) != shown.map(ObjectIdentifier.init) else { return }
+        item.leftBarButtonItems = wanted.isEmpty ? nil : wanted
+    }
+
+    /// The leading items the screen means to show, without the button. `leftBarButtonItem`'s setter replaces the
+    /// first item, which is the button, and leaves the rest: a screen that set one item where the button stood in
+    /// front of the items it had meant that item in place of its first.
+    private func ownLeadingItems(of item: UINavigationItem, shown: [UIBarButtonItem], buttonShown: Bool) -> [UIBarButtonItem] {
+        let own = shown.filter { $0.accessibilityIdentifier != Self.buttonIdentifier }
+        guard !buttonShown, let behind = leadingItemsBehindButton.object(forKey: item) as? [UIBarButtonItem],
+              own.count == behind.count + 1, own.dropFirst().elementsEqual(behind, by: ===) else { return own }
+        return [own[0]] + behind.dropFirst()
     }
 
     private func wantsButton(_ screen: UIViewController) -> Bool {
