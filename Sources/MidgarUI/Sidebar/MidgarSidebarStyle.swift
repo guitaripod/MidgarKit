@@ -17,6 +17,9 @@ enum MidgarSidebarStyle {
     static let hidingRoom: CGFloat = 32
     static let deepestShade: CGFloat = 0.42
     static let panelRadius: CGFloat = 30
+    /// How much of the theme's surface colour the panel's glass carries. Plain glass shows a busy screen under it as
+    /// coloured shapes that can pass for the panel's own highlights; this much surface turns them into a soft glow.
+    static let glassFrost: CGFloat = 0.85
     static let fallbackShadow = (opacity: Float(0.3), radius: CGFloat(24), offset: CGSize(width: 0, height: 8))
 
     static let openDuration: TimeInterval = 0.46
@@ -79,6 +82,7 @@ enum MidgarSidebarStyle {
     static var secondaryLabel: UIColor { theme.uiSecondaryLabel }
     static var tertiaryLabel: UIColor { .tertiaryLabel }
     static var surface: UIColor { theme.uiSurface }
+    static var glassTint: UIColor { surface.withAlphaComponent(glassFrost) }
     static var destructive: UIColor { theme.uiDestructive }
     static var good: UIColor { theme.uiSuccess }
     static var tileBackground: UIColor { theme.accent.opacity(tileFill).uiColor }

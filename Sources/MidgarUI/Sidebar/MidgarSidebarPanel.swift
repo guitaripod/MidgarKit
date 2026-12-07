@@ -45,7 +45,7 @@ final class MidgarSidebarPanel: UIView {
         self.memory = memory
         self.purchaseName = purchaseName
         if Self.prefersGlass {
-            glass = MidgarGlass.effectView(fallback: .systemChromeMaterial)
+            glass = MidgarGlass.effectView(fallback: .systemChromeMaterial, tint: MidgarSidebarStyle.glassTint)
         } else {
             glass = UIVisualEffectView(effect: nil)
             glass.backgroundColor = MidgarSidebarStyle.surface

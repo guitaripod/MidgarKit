@@ -10,11 +10,12 @@ public enum MidgarGlass {
         return false
     }
 
-    /// A view filled with glass, or with a blur of `fallback` before iOS 26.
-    public static func effectView(fallback: UIBlurEffect.Style, clear: Bool = false, interactive: Bool = false) -> UIVisualEffectView {
+    /// A view filled with glass, tinted with `tint` when one is given, or with a blur of `fallback` before iOS 26.
+    public static func effectView(fallback: UIBlurEffect.Style, clear: Bool = false, interactive: Bool = false, tint: UIColor? = nil) -> UIVisualEffectView {
         if #available(iOS 26.0, *) {
             let effect = UIGlassEffect(style: clear ? .clear : .regular)
             effect.isInteractive = interactive
+            effect.tintColor = tint
             return UIVisualEffectView(effect: effect)
         }
         return UIVisualEffectView(effect: UIBlurEffect(style: fallback))
