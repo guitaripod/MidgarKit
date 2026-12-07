@@ -483,3 +483,93 @@ private func day(_ text: String) -> Date {
         #expect(sent.compactMap { $0.props["code"] as? String } == ["offline", "corrupt"])
     }
 }
+
+private let abortMeta = #""exceptionType":10,"signal":6,"terminationReason":"Namespace SIGNAL, Code 0x6","appBuildVersion":"281","osVersion":"iPhone OS 27.2.1 (24B156)","deviceType":"iPhone18,2""#
+private let abortChain = frame("libsystem_kernel.dylib", systemUUID, 45_564, sub: [frame("libobjc.A.dylib", systemUUID, 249_060, sub: [frame("CoreAutoLayout", systemUUID, 10_492, sub: [frame("UIKitCore", systemUUID, 463_400)])])])
+private let throwSite = [
+    MidgarCrashFrame(binary: "CoreFoundation", uuid: systemUUID, offset: 1_200, inApp: false),
+    MidgarCrashFrame(binary: "libobjc.A.dylib", uuid: systemUUID, offset: 88_000, inApp: false),
+    MidgarCrashFrame(binary: "UIKitCore", uuid: systemUUID, offset: 7_700, inApp: false),
+    MidgarCrashFrame(binary: "Flaccy", uuid: appUUID, offset: 482_112, inApp: true)
+]
+
+private func thrown(at text: String = "2026-11-20T12:00:00Z", name: String? = "NSGenericException") -> MidgarThrowSnapshot {
+    MidgarThrowSnapshot(name: name, frames: throwSite, at: day(text))
+}
+
+@Suite struct CrashThrowSiteTests {
+    @Test func anAbortTakesTheFramesItsExceptionWasThrownFrom() throws {
+        let data = payload(crashes: [crash(meta: abortMeta, root: abortChain)])
+        let card = try #require(MidgarCrashCards.cards(fromDiagnosticJSON: data, appBinaries: binaries, trail: nil, thrown: thrown()).first)
+        #expect(card.type == "EXC_CRASH")
+        #expect(card.signal == "SIGABRT")
+        #expect(card.objcName == "NSGenericException")
+        #expect(card.frames == throwSite)
+    }
+
+    @Test func withoutAThrowTheAbortKeepsTheStackTheSystemReported() throws {
+        let data = payload(crashes: [crash(meta: abortMeta, root: abortChain)])
+        let card = try #require(cards(data).first)
+        #expect(card.objcName == nil)
+        #expect(card.frames.first?.binary == "libsystem_kernel.dylib")
+    }
+
+    @Test func aThrowFromAnotherTimeIsNotPutOnTheAbort() throws {
+        let data = payload(crashes: [crash(meta: abortMeta, root: abortChain)])
+        let card = try #require(MidgarCrashCards.cards(fromDiagnosticJSON: data, appBinaries: binaries, trail: nil, thrown: thrown(at: "2026-11-23T12:00:00Z")).first)
+        #expect(card.objcName == nil)
+        #expect(card.frames.first?.binary == "libsystem_kernel.dylib")
+    }
+
+    @Test func onlyAnAbortTakesTheThrowAndOnlyTheFirst() throws {
+        let data = payload(crashes: [crash(), crash(meta: abortMeta, root: abortChain), crash(meta: abortMeta, root: abortChain)])
+        let made = MidgarCrashCards.cards(fromDiagnosticJSON: data, appBinaries: binaries, trail: nil, thrown: thrown())
+        #expect(made.count == 3)
+        #expect(made[0].signal == "SIGSEGV")
+        #expect(made[0].frames.first?.binary == "libswiftCore.dylib")
+        #expect(made[1].frames == throwSite)
+        #expect(made[2].frames.first?.binary == "libsystem_kernel.dylib")
+    }
+
+    @Test func theSystemsOwnExceptionNameWins() throws {
+        let meta = abortMeta + #","objectiveCexceptionReason":{"exceptionName":"NSInternalInconsistencyException","className":"NSException","composedMessage":"secret"}"#
+        let data = payload(crashes: [crash(meta: meta, root: abortChain)])
+        let card = try #require(MidgarCrashCards.cards(fromDiagnosticJSON: data, appBinaries: binaries, trail: nil, thrown: thrown()).first)
+        #expect(card.objcName == "NSInternalInconsistencyException")
+        #expect(card.frames == throwSite)
+    }
+
+    @Test func aThrowsNameIsKeptOnlyWhenItIsAnIdentifier() {
+        #expect(MidgarThrow.cleanName("NSInternalInconsistencyException") == "NSInternalInconsistencyException")
+        #expect(MidgarThrow.cleanName("user typed: hello") == nil)
+        #expect(MidgarThrow.cleanName("") == nil)
+    }
+
+    #if canImport(Darwin)
+    @Test func anAddressBecomesItsBinaryItsUUIDAndItsDistanceFromTheHeader() throws {
+        let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "strlen"))
+        let address = UInt(bitPattern: symbol)
+        var info = Dl_info()
+        #expect(dladdr(symbol, &info) != 0)
+        let binary = URL(fileURLWithPath: String(cString: try #require(info.dli_fname))).lastPathComponent
+        let frame = try #require(MidgarThrow.frames(of: [address, 0], appBinaries: [binary]).first)
+        #expect(MidgarThrow.frames(of: [address, 0], appBinaries: []).count == 1)
+        #expect(frame.binary == binary)
+        #expect(frame.inApp)
+        #expect(frame.uuid.range(of: #"^[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}$"#, options: .regularExpression) != nil)
+        #expect(UInt(bitPattern: try #require(info.dli_fbase)) + UInt(frame.offset) == address)
+    }
+    #endif
+
+    @Test func theFileOfAThrowIsReadByTheNextRunForAWeek() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("throw-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let snapshot = thrown()
+        MidgarThrowStore(fileURL: url).write(snapshot)
+        let next = MidgarThrowStore(fileURL: url)
+        #expect(next.previous(now: day("2026-11-26T12:00:00Z")) == snapshot)
+        #expect(next.previous(now: day("2026-11-28T12:00:00Z")) == nil)
+        next.clear()
+        #expect(MidgarThrowStore(fileURL: url).previous(now: day("2026-11-20T12:00:00Z")) == nil)
+    }
+}

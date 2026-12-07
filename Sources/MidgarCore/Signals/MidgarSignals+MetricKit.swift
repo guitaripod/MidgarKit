@@ -101,13 +101,17 @@ final class MidgarMetricKitSubscriber: NSObject, MXMetricManagerSubscriber, @unc
         let documents = payloads.map { $0.jsonRepresentation() }
         let binaries = MidgarSignalsPlatform.bundleBinaries()
         let trail = MidgarTrail.previousRun()
+        let previousThrow = MidgarThrow.previousRun()
         let signals = signals
         Task {
+            var thrown = previousThrow
             for diagnostic in diagnostics {
                 await signals.recordDiagnostics(diagnostic)
             }
             for document in documents {
-                await signals.recordDiagnosticJSON(document, appBinaries: binaries, trail: trail)
+                if await signals.recordDiagnosticJSON(document, appBinaries: binaries, trail: trail, thrown: thrown) {
+                    thrown = nil
+                }
             }
         }
     }

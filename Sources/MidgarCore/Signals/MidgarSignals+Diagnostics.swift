@@ -51,15 +51,23 @@ extension MidgarSignals {
     ///   - data: `MXDiagnosticPayload.jsonRepresentation()`.
     ///   - appBinaries: The names of the binaries that ship inside the app.
     ///   - trail: The trail of the run before this launch.
-    func recordDiagnosticJSON(_ data: Data, appBinaries: Set<String>, trail: MidgarTrailSnapshot?) async {
-        let cards = MidgarCrashCards.cards(fromDiagnosticJSON: data, appBinaries: appBinaries, trail: trail)
+    ///   - thrown: Where the uncaught exception that ended an earlier run was thrown. Once a card has taken it, its file is removed.
+    /// - Returns: Whether a card took `thrown`, so the next payload of the same delivery is not given it again.
+    @discardableResult
+    func recordDiagnosticJSON(_ data: Data, appBinaries: Set<String>, trail: MidgarTrailSnapshot?, thrown: MidgarThrowSnapshot? = nil) async -> Bool {
+        let cards = MidgarCrashCards.cards(fromDiagnosticJSON: data, appBinaries: appBinaries, trail: trail, thrown: thrown)
         guard !cards.isEmpty else {
-            return
+            return false
+        }
+        let tookThrow = thrown.map { thrown in cards.contains { $0.frames == MidgarCrashCards.kept(thrown.frames) } } ?? false
+        if tookThrow {
+            MidgarThrow.forget()
         }
         await resolveInstallSource()
         guard !isSuppressed else {
             diagnosticsStore.save(MidgarDiagnosticsState())
-            return
+            MidgarThrow.forget()
+            return tookThrow
         }
         var state = diagnosticsStore.load()
         let today = Self.dayKey(now())
@@ -77,6 +85,7 @@ extension MidgarSignals {
         }
         diagnosticsStore.save(state)
         await sendPendingCards()
+        return tookThrow
     }
 
     /// Sends the cards that wait on disk, five to a request, and forgets the ones the server took or refused for good. A request that could not be made leaves the rest for the next launch.
@@ -131,12 +140,17 @@ extension MidgarSignals {
         MidgarSignalCatalog.entry(named: name)?.isAllowed(for: appID) ?? true
     }
 
-    /// What an app's launch does for diagnostics: answers where the install came from, sends the cards an earlier run could not, and on the platforms that have MetricKit subscribes to it, so crashes, freezes and the day's launch and memory figures arrive without the app asking. It also stamps the crash trail with this run's start. Does nothing outside an app's own process.
+    /// What an app's launch does for diagnostics: answers where the install came from, sends the cards an earlier run could not, and on the platforms that have MetricKit subscribes to it, so crashes, freezes and the day's launch and memory figures arrive without the app asking. It also stamps the crash trail with this run's start and, while usage counts are on, keeps where an uncaught exception is thrown. Does nothing outside an app's own process.
     func startDiagnostics() async {
         guard MidgarSignalsPlatform.isApp(), hasAdopted else {
             return
         }
         MidgarTrail.beginRun()
+        if consent.isEnabled {
+            MidgarThrow.install(appBinaries: MidgarSignalsPlatform.bundleBinaries())
+        } else {
+            MidgarThrow.forget()
+        }
         await resolveInstallSource()
         await sendPendingCards()
         #if canImport(MetricKit) && (os(iOS) || os(macOS))

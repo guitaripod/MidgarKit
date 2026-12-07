@@ -78,12 +78,14 @@ enum MidgarCrashCards {
     ///   - data: The payload's JSON.
     ///   - appBinaries: The names of the binaries that ship inside the app (its executable, frameworks and extensions), which mark a frame as the app's own.
     ///   - trail: The screens of the run that ended before this launch, with when that run began and when its last screen came on. It is attached to a crash only when the crash can have happened in that run, so a trail is never put on a crash from another run.
+    ///   - thrown: Where the uncaught Objective-C exception that ended an earlier run was thrown. It takes the place of the frames of the first abort in the payload's window, whose stack the runtime has already unwound.
     ///   - timeZone: The zone MetricKit wrote the payload's times in when they carry none, which is the device's own.
-    static func cards(fromDiagnosticJSON data: Data, appBinaries: Set<String>, trail: MidgarTrailSnapshot?, timeZone: TimeZone = .current) -> [MidgarCrashCard] {
+    static func cards(fromDiagnosticJSON data: Data, appBinaries: Set<String>, trail: MidgarTrailSnapshot?, thrown: MidgarThrowSnapshot? = nil, timeZone: TimeZone = .current) -> [MidgarCrashCard] {
         guard let payload = try? JSONDecoder().decode(Payload.self, from: data) else {
             return []
         }
         let crashTrail = trailFor(payload, trail, timeZone: timeZone)
+        var throwLeft = thrownFor(payload, thrown, timeZone: timeZone)
         let groups: [(MidgarCrashCard.Kind, [Diagnostic]?, [String]?)] = [
             (.crash, payload.crashDiagnostics, crashTrail),
             (.launch, payload.appLaunchDiagnostics, nil),
@@ -92,8 +94,35 @@ enum MidgarCrashCards {
             (.disk, payload.diskWriteExceptionDiagnostics, nil)
         ]
         return groups.flatMap { kind, diagnostics, trail in
-            (diagnostics ?? []).compactMap { card(kind, $0, appBinaries: appBinaries, trail: trail) }
+            (diagnostics ?? []).compactMap { diagnostic -> MidgarCrashCard? in
+                guard var made = card(kind, diagnostic, appBinaries: appBinaries, trail: trail) else {
+                    return nil
+                }
+                if let throwSite = throwLeft, isUncaughtException(made) {
+                    made.frames = kept(throwSite.frames)
+                    made.objcName = made.objcName ?? throwSite.name
+                    throwLeft = nil
+                }
+                return made
+            }
         }
+    }
+
+    /// Whether a card is the abort an uncaught Objective-C exception ends in: a crash with `EXC_CRASH` and `SIGABRT`.
+    static func isUncaughtException(_ card: MidgarCrashCard) -> Bool {
+        card.kind == .crash && card.type == "EXC_CRASH" && card.signal == "SIGABRT"
+    }
+
+    /// The throw to put on this payload's abort: one thrown inside the payload's window, give or take an hour, since MetricKit cuts its times to the minute and an older system reports a whole day at once.
+    private static func thrownFor(_ payload: Payload, _ thrown: MidgarThrowSnapshot?, timeZone: TimeZone) -> MidgarThrowSnapshot? {
+        guard let thrown, !thrown.frames.isEmpty,
+              let begin = payload.timeStampBegin.flatMap({ date($0, timeZone: timeZone) }),
+              let end = payload.timeStampEnd.flatMap({ date($0, timeZone: timeZone) }),
+              thrown.at >= begin.addingTimeInterval(-trailSlack), thrown.at <= end.addingTimeInterval(trailSlack)
+        else {
+            return nil
+        }
+        return thrown
     }
 
     private static func card(_ kind: MidgarCrashCard.Kind, _ diagnostic: Diagnostic, appBinaries: Set<String>, trail: [String]?) -> MidgarCrashCard? {
@@ -160,7 +189,7 @@ enum MidgarCrashCards {
     }
 
     /// The sixteen frames nearest the fault, plus the app's own frames beyond them when the sixteen hold none.
-    private static func kept(_ frames: [MidgarCrashFrame]) -> [MidgarCrashFrame] {
+    static func kept(_ frames: [MidgarCrashFrame]) -> [MidgarCrashFrame] {
         let nearest = Array(frames.prefix(maximumFrames))
         guard !nearest.contains(where: \.inApp) else {
             return nearest
