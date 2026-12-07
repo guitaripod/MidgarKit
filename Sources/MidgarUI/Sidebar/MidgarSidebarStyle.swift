@@ -7,8 +7,6 @@ import UIKit
 @available(iOS 17.0, *)
 @MainActor
 enum MidgarSidebarStyle {
-    // MARK: - The panel over the window
-
     /// The gap between the panel and the edges of the screen it floats inside.
     static let gap: CGFloat = 8
     /// The panel's width on an upright phone, before whatever the screen's own edge takes from it on its side.
@@ -20,8 +18,6 @@ enum MidgarSidebarStyle {
     static let deepestShade: CGFloat = 0.42
     static let panelRadius: CGFloat = 30
     static let fallbackShadow = (opacity: Float(0.3), radius: CGFloat(24), offset: CGSize(width: 0, height: 8))
-
-    // MARK: - Motion
 
     static let openDuration: TimeInterval = 0.46
     static let openBounce: CGFloat = 0.2
@@ -40,8 +36,6 @@ enum MidgarSidebarStyle {
     static let peekBounce: CGFloat = 0.28
     static let peekStay: TimeInterval = 0.7
 
-    // MARK: - The list
-
     static let listTopInset: CGFloat = 4
     /// How far a row fades as it passes under the head or past the panel's foot, instead of being cut.
     static let edgeFade: CGFloat = 24
@@ -55,8 +49,6 @@ enum MidgarSidebarStyle {
     static let onAvatar = UIColor.white
     static let pressedAlpha: CGFloat = 0.55
     static let footerMarkSide: CGFloat = 22
-
-    // MARK: - Cards
 
     static let cardRadius: CGFloat = 18
     static let cardInset: CGFloat = 12
@@ -81,8 +73,6 @@ enum MidgarSidebarStyle {
     static let dotInset: CGFloat = 3
     static let capsulePadding = UIEdgeInsets(top: 6, left: 14, bottom: 6, right: 14)
 
-    // MARK: - Colours, from the app's theme
-
     static var theme: MidgarTheme { MidgarTheme.current }
     static var accent: UIColor { theme.uiAccent }
     static var label: UIColor { theme.uiLabel }
@@ -102,8 +92,6 @@ enum MidgarSidebarStyle {
     static var avatarGradient: [UIColor] {
         [theme.accent.shaded(0.45).uiColor, theme.accent.uiColor]
     }
-
-    // MARK: - Type, in the app's type design
 
     static var name: UIFont { font(.headline, 17, .semibold) }
     static var subtitle: UIFont { font(.footnote, 13, .regular) }

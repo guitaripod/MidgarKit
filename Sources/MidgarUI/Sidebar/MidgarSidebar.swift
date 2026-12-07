@@ -164,8 +164,6 @@ public final class MidgarSidebar: NSObject {
         pace.keep(isDragging || animator != nil, on: host?.view.window?.windowScene?.screen)
     }
 
-    // MARK: - Where it can open
-
     /// The screen in front, when the sidebar may open over it.
     var front: UIViewController? {
         guard let front = delegate?.sidebarFront(self), front.transitionCoordinator == nil,
@@ -177,8 +175,6 @@ public final class MidgarSidebar: NSObject {
     var canOpen: Bool {
         isAvailable && host?.presentedViewController == nil && front != nil
     }
-
-    // MARK: - Following the finger
 
     var motion: MidgarDrawerMotion {
         MidgarDrawerMotion(travel: Double(overlay?.travel ?? 1))
@@ -316,8 +312,6 @@ public final class MidgarSidebar: NSObject {
         if wasShown { delegate?.sidebarDidClose(self) }
     }
 
-    // MARK: - The panel
-
     /// The overlay, in front of everything in the host. What it lists was read when it last came to rest, so nothing is
     /// read or laid out as a swipe begins; it is read again once the panel lands.
     func bringUp() -> MidgarSidebarOverlayView {
@@ -370,8 +364,6 @@ public final class MidgarSidebar: NSObject {
             tell(delegate, self)
         }
     }
-
-    // MARK: - The bar button
 
     /// A new button that opens and shuts the sidebar, for one screen's bar, since a bar item sits in one bar only.
     public func barButtonItem(identifier: String = MidgarSidebar.buttonIdentifier) -> UIBarButtonItem {
