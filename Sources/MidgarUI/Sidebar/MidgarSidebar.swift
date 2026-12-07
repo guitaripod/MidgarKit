@@ -369,7 +369,8 @@ public final class MidgarSidebar: NSObject {
         }
     }
 
-    /// A new button that opens and shuts the sidebar, for one screen's bar, since a bar item sits in one bar only.
+    /// A new button that opens and shuts the sidebar, for one screen's bar, since a bar item sits in one bar only. On
+    /// Liquid Glass it keeps a glass circle of its own beside the screen's leading items rather than sharing theirs.
     public func barButtonItem(identifier: String = MidgarSidebar.buttonIdentifier) -> UIBarButtonItem {
         let item = UIBarButtonItem(image: UIImage(systemName: "sidebar.leading"), primaryAction: UIAction { [weak self] _ in
             MidgarHaptics.shared.selection()
@@ -378,6 +379,9 @@ public final class MidgarSidebar: NSObject {
         item.title = MidgarUIStrings.sidebar
         item.accessibilityLabel = MidgarUIStrings.sidebar
         item.accessibilityIdentifier = identifier
+        if #available(iOS 26.0, *) {
+            item.sharesBackground = false
+        }
         buttons.add(item)
         return item
     }
