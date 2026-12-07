@@ -2,7 +2,7 @@
 
 The iPad's sidebar on an iPhone, one engine for every app (iOS 17 and later): a panel of glass that a swipe to the right pulls over the first screen of the app's stack, from the left edge or from anywhere there that has nothing of its own to scroll that way, and that a bar button opens too. A screen further in keeps the swipe for going back. Ported from Crucible's home sidebar, which it replaces (P6.82, brief `roadmap/proposals/midgar-sidebar-2026-12-07.md`).
 
-Each app decides what its sidebar lists, because the point is that app's iPad sidebar on its iPhone: where the iPad has a sidebar, the iPhone lists at least its places, from one outline both read, with a test that the two id lists match. How the sidebar looks is decided here once, in `MidgarSidebarStyle`, from the app's `MidgarTheme.current`: a change there reaches every app.
+Each app decides what its sidebar lists, because the point is that app's iPad sidebar on its iPhone: where the iPad has a sidebar, the iPhone lists at least its places, from one outline both read, with a test that the two id lists match. How the sidebar looks is decided here once, in `MidgarSidebarStyle`, from the app's `MidgarTheme.current`: a change there reaches every app. An app's only say is its theme: it calls `MidgarTheme.install(MidgarTheme(accent: MidgarColor(tint)))` where it sets up its own look (`MidgarColor(_:)` takes a dynamic `UIColor`'s light and dark values), and `MidgarTheme.didChange`, posted only when the theme really changes, makes a built panel draw itself again in the new accent.
 
 ## What it lists
 

@@ -65,10 +65,10 @@ import UIKit
 
     private func snapshot(_ name: String, size: CGSize, folded: Set<String>, atEnd: Bool, dark: Bool) async throws -> Data {
         let previousTheme = MidgarTheme.current
-        MidgarTheme.current = RenderFixtures.theme
+        MidgarTheme.install(RenderFixtures.theme, center: NotificationCenter())
         MidgarSidebarPanel.prefersGlass = false
         defer {
-            MidgarTheme.current = previousTheme
+            MidgarTheme.install(previousTheme, center: NotificationCenter())
             MidgarSidebarPanel.prefersGlass = true
         }
         let suite = "midgar.sidebar.render.\(UUID().uuidString)"

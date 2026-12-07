@@ -1,6 +1,14 @@
 import SwiftUI
 import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
 @testable import MidgarUI
+
+/// Counts announcements; only ever touched on the posting thread.
+private final class Heard: @unchecked Sendable {
+    var count = 0
+}
 
 @Suite struct ThemeTests {
     @Test func moduleName() {
@@ -61,11 +69,33 @@ import Testing
 
     @Test @MainActor func installedThemeIsCurrent() {
         let previous = MidgarTheme.current
-        defer { MidgarTheme.install(previous) }
+        defer { MidgarTheme.install(previous, center: NotificationCenter()) }
         let theme = MidgarTheme(accent: MidgarColor(hex: 0x123456))
-        MidgarTheme.install(theme)
+        MidgarTheme.install(theme, center: NotificationCenter())
         #expect(MidgarTheme.current == theme)
     }
+
+    @Test @MainActor func installingAnotherThemeAnnouncesItAndTheSameOneDoesNot() {
+        let center = NotificationCenter()
+        let previous = MidgarTheme.current
+        defer { MidgarTheme.install(previous, center: center) }
+        let heard = Heard()
+        let observer = center.addObserver(forName: MidgarTheme.didChange, object: nil, queue: nil) { _ in heard.count += 1 }
+        defer { center.removeObserver(observer) }
+        let theme = MidgarTheme(accent: MidgarColor(hex: 0x654321))
+        MidgarTheme.install(theme, center: center)
+        MidgarTheme.install(theme, center: center)
+        #expect(heard.count == 1)
+    }
+
+    #if canImport(UIKit)
+    @Test func aDynamicColourBecomesItsLightAndDarkValues() {
+        let dynamic = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0, green: 0, blue: 1, alpha: 1) : UIColor(red: 1, green: 0, blue: 0, alpha: 1) }
+        let color = MidgarColor(dynamic)
+        #expect(color.light == MidgarColor.RGBA(red: 1, green: 0, blue: 0))
+        #expect(color.dark == MidgarColor.RGBA(red: 0, green: 0, blue: 1))
+    }
+    #endif
 
     @Test @MainActor func platformFontsExistForEveryStyle() {
         let theme = MidgarTheme(fontDesign: .rounded)

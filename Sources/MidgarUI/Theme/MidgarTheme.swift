@@ -89,11 +89,17 @@ public struct MidgarTheme: Sendable, Hashable {
 }
 
 extension MidgarTheme {
-    /// The theme UIKit components use. Set it once at launch; SwiftUI components read the environment instead.
-    @MainActor public static var current = MidgarTheme.standard
+    /// The theme UIKit components use. Set it at launch and again whenever the app's look changes; SwiftUI components
+    /// read the environment instead.
+    @MainActor public static private(set) var current = MidgarTheme.standard
 
-    @MainActor public static func install(_ theme: MidgarTheme) {
+    /// Posted on the main thread after `install(_:)` changed `current`, for components that drew with the old theme.
+    public static let didChange = Notification.Name("MidgarThemeDidChange")
+
+    @MainActor public static func install(_ theme: MidgarTheme, center: NotificationCenter = .default) {
+        guard theme != current else { return }
         current = theme
+        center.post(name: didChange, object: nil)
     }
 }
 

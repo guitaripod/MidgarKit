@@ -61,6 +61,16 @@ public final class MidgarSidebar: NSObject {
         self.configuration = configuration
         memory = MidgarSidebarMemory(configuration: configuration)
         super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(themeDidChange), name: MidgarTheme.didChange, object: nil)
+    }
+
+    /// The panel was drawn ahead in the old theme's colours: it is drawn again, shut, in the new one.
+    @objc private func themeDidChange() {
+        guard let old = overlay else { return }
+        if isShown { shutNow() }
+        old.removeFromSuperview()
+        overlay = nil
+        _ = makeOverlay()
     }
 
     /// Starts listening for the swipe that opens the sidebar.

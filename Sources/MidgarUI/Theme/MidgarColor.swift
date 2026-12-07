@@ -74,6 +74,19 @@ public struct MidgarColor: Sendable, Hashable {
 
 #if canImport(UIKit)
 extension MidgarColor {
+    /// `color` as it resolves in light and in dark appearance, so an app's own dynamic tint can be its theme's accent.
+    public init(_ color: UIColor) {
+        func rgba(_ style: UIUserInterfaceStyle) -> RGBA {
+            var red: CGFloat = 0
+            var green: CGFloat = 0
+            var blue: CGFloat = 0
+            var alpha: CGFloat = 0
+            color.resolvedColor(with: UITraitCollection(userInterfaceStyle: style)).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            return RGBA(red: Double(red), green: Double(green), blue: Double(blue), alpha: Double(alpha))
+        }
+        self.init(light: rgba(.light), dark: rgba(.dark))
+    }
+
     /// A dynamic `UIColor` that follows the interface style of the trait collection it is drawn in.
     public var uiColor: UIColor {
         let light = light
