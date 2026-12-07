@@ -1,25 +1,32 @@
 #if canImport(UIKit) && os(iOS)
 import UIKit
 
-/// The head of the sidebar: an avatar and a name over a subtitle, and a chevron. It opens the account or Settings.
+/// The head of the sidebar: an avatar and a name over a subtitle, and a chevron. It opens the account or Settings. Its
+/// type and avatar grow with Dynamic Type all the way; at the accessibility sizes it stacks the avatar above the text,
+/// which then wraps at the head's full width, and the panel lets it scroll away with the list.
 @available(iOS 17.0, *)
 @MainActor
 final class MidgarSidebarHeaderButton: UIControl {
     private let avatar = MidgarSidebarAvatar()
     private let nameLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.name, MidgarSidebarStyle.label, lines: 2)
     private let subtitleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.subtitle, MidgarSidebarStyle.secondaryLabel, lines: 2)
+    private let text = UIStackView()
+    private let chevron = MidgarSidebarCardCell.chevron()
+    private let row = UIStackView()
+    private lazy var widening = text.widthAnchor.constraint(equalTo: row.widthAnchor)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         clipsToBounds = true
         avatar.isUserInteractionEnabled = false
-        let text = UIStackView(arrangedSubviews: [nameLabel, subtitleLabel])
+        text.addArrangedSubview(nameLabel)
+        text.addArrangedSubview(subtitleLabel)
         text.axis = .vertical
         text.spacing = MidgarSidebarStyle.cardLineSpacing
-        let row = UIStackView(arrangedSubviews: [avatar, text, MidgarSidebarCardCell.chevron()])
-        row.axis = .horizontal
+        for view in [avatar, text, chevron] {
+            row.addArrangedSubview(view)
+        }
         row.spacing = MidgarSidebarStyle.headerSpacing
-        row.alignment = .center
         row.isUserInteractionEnabled = false
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
@@ -35,10 +42,29 @@ final class MidgarSidebarHeaderButton: UIControl {
         isAccessibilityElement = true
         accessibilityTraits = .button
         accessibilityIdentifier = "sidebar.profile"
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (head: MidgarSidebarHeaderButton, _: UITraitCollection) in
+            head.fitTextSize()
+        }
+        fitTextSize()
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    /// Whether the avatar stands above the text, as it does at the accessibility text sizes.
+    var isStacked: Bool { row.axis == .vertical }
+
+    /// Sets the avatar, the text and the chevron side by side and centred, or, at the accessibility text sizes, the
+    /// avatar above text as wide as the head, in as many lines as it needs, and no chevron.
+    private func fitTextSize() {
+        let stacked = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        row.axis = stacked ? .vertical : .horizontal
+        row.alignment = stacked ? .leading : .center
+        chevron.isHidden = stacked
+        widening.isActive = stacked
+        nameLabel.numberOfLines = stacked ? 0 : 2
+        subtitleLabel.numberOfLines = stacked ? 0 : 2
+    }
 
     override var isHighlighted: Bool {
         didSet { alpha = isHighlighted ? MidgarSidebarStyle.pressedAlpha : 1 }
@@ -51,6 +77,7 @@ final class MidgarSidebarHeaderButton: UIControl {
         subtitleLabel.isHidden = header.subtitle.isEmpty
         accessibilityLabel = header.spokenLabel
         accessibilityValue = Self.spokenValue(of: header)
+        accessibilityUserInputLabels = [header.spokenLabel, header.name].filter { !$0.isEmpty }
     }
 
     /// What VoiceOver reads after the label: the name and the line under it, leaving out the name when the label
@@ -71,6 +98,7 @@ final class MidgarSidebarAvatar: UIView {
     private let picture = UIImageView()
     private var art: MidgarSidebarArt?
     private var loading: Task<Void, Never>?
+    private var sides: [NSLayoutConstraint] = []
 
     init() {
         super.init(frame: .zero)
@@ -88,9 +116,8 @@ final class MidgarSidebarAvatar: UIView {
             addSubview(view)
         }
         let side = MidgarSidebarStyle.avatarDiameter
-        NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: side),
-            heightAnchor.constraint(equalToConstant: side),
+        sides = [widthAnchor.constraint(equalToConstant: side), heightAnchor.constraint(equalToConstant: side)]
+        NSLayoutConstraint.activate(sides + [
             initials.centerXAnchor.constraint(equalTo: centerXAnchor),
             initials.centerYAnchor.constraint(equalTo: centerYAnchor),
             picture.topAnchor.constraint(equalTo: topAnchor),
@@ -99,7 +126,15 @@ final class MidgarSidebarAvatar: UIView {
             picture.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: MidgarSidebarAvatar, _: UITraitCollection) in view.paint() }
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: MidgarSidebarAvatar, _: UITraitCollection) in view.fitTextSize() }
         paint()
+        fitTextSize()
+    }
+
+    /// Grows the circle as the initials in it grow with Dynamic Type, so they always fit it as they do at the default size.
+    private func fitTextSize() {
+        let side = UIFontMetrics(forTextStyle: .headline).scaledValue(for: MidgarSidebarStyle.avatarDiameter, compatibleWith: traitCollection)
+        sides.forEach { $0.constant = side }
     }
 
     @available(*, unavailable)

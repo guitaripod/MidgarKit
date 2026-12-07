@@ -59,6 +59,9 @@ enum MidgarSidebarStyle {
     static let cardGap: CGFloat = 3
     static let cardFill: CGFloat = 0.07
     static let cardFillPressed: CGFloat = 0.14
+    /// The card's fill with Increase Contrast on, so its well still shows against glass.
+    static let cardFillContrasted: CGFloat = 0.14
+    static let cardFillContrastedPressed: CGFloat = 0.24
     static let cardSpacing: CGFloat = 12
     static let cardLineSpacing: CGFloat = 2
     static let cardColumnSpacing: CGFloat = 8
@@ -73,7 +76,12 @@ enum MidgarSidebarStyle {
     static let tileSymbol = UIImage.SymbolConfiguration(pointSize: 19, weight: .semibold)
     static let ringSide: CGFloat = 16
     static let dotSide: CGFloat = 10
+    /// The health dot and its ring when the dot carries a glyph, for people who do not tell its colours apart.
+    static let markedRingSide: CGFloat = 20
+    static let markedDotSide: CGFloat = 15
     static let dotInset: CGFloat = 3
+    /// Room kept between a locked card's text and the lock at its corner.
+    static let lockGap: CGFloat = 6
     static let capsulePadding = UIEdgeInsets(top: 6, left: 14, bottom: 6, right: 14)
 
     static var theme: MidgarTheme { MidgarTheme.current }
@@ -87,8 +95,19 @@ enum MidgarSidebarStyle {
     static var tileBackground: UIColor { theme.accent.opacity(tileFill).uiColor }
     static var onAccent: UIColor { readable(on: theme.accent).uiColor }
 
+    /// The card's well: a wash of the label colour, deeper while pressed and with Increase Contrast on.
     static func cardBackground(pressed: Bool) -> UIColor {
-        label.withAlphaComponent(pressed ? cardFillPressed : cardFill)
+        let label = label
+        return UIColor { traits in
+            let contrasted = traits.accessibilityContrast == .high
+            let fill = switch (pressed, contrasted) {
+            case (false, false): cardFill
+            case (true, false): cardFillPressed
+            case (false, true): cardFillContrasted
+            case (true, true): cardFillContrastedPressed
+            }
+            return label.resolvedColor(with: traits).withAlphaComponent(fill)
+        }
     }
 
     /// The initials' gradient on the avatar: the accent, from a deep shade of it at the top to itself.
@@ -98,7 +117,7 @@ enum MidgarSidebarStyle {
 
     static var name: UIFont { font(.headline, 17, .semibold) }
     static var subtitle: UIFont { font(.footnote, 13, .regular) }
-    static var initials: UIFont { font(.headline, 17, .bold, maximum: 22) }
+    static var initials: UIFont { font(.headline, 17, .bold) }
     static var leadAction: UIFont { font(.caption1, 12, .semibold) }
     static var leadActionMark: UIFont { font(.caption2, 11, .bold) }
     static var cardTitle: UIFont { font(.subheadline, 15, .semibold) }
@@ -107,16 +126,13 @@ enum MidgarSidebarStyle {
     static var footer: UIFont { font(.footnote, 13, .regular) }
     static var chevron: UIFont { font(.footnote, 13, .semibold) }
     static var lock: UIFont { font(.caption1, 12, .semibold) }
+    static var healthMark: UIImage.SymbolConfiguration { UIImage.SymbolConfiguration(pointSize: 8, weight: .heavy) }
 
-    /// A font of `size` points at the default text size that follows Dynamic Type as `style` does, in the theme's design,
-    /// grown no further than `maximum` when one is given.
-    static func font(_ style: UIFont.TextStyle, _ size: CGFloat, _ weight: UIFont.Weight, maximum: CGFloat? = nil) -> UIFont {
+    /// A font of `size` points at the default text size that follows Dynamic Type as `style` does, in the theme's design.
+    static func font(_ style: UIFont.TextStyle, _ size: CGFloat, _ weight: UIFont.Weight) -> UIFont {
         let base = UIFont.systemFont(ofSize: size, weight: weight)
         let descriptor = base.fontDescriptor.withDesign(theme.fontDesign.descriptorDesign) ?? base.fontDescriptor
-        let designed = UIFont(descriptor: descriptor, size: size)
-        let metrics = UIFontMetrics(forTextStyle: style)
-        guard let maximum else { return metrics.scaledFont(for: designed) }
-        return metrics.scaledFont(for: designed, maximumPointSize: maximum)
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(descriptor: descriptor, size: size))
     }
 
     /// Black or white, whichever reads better on `color` in each appearance.

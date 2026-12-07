@@ -3,10 +3,20 @@ import UIKit
 
 /// An item of the sidebar drawn as a card: a filled, rounded well where the system's sidebar draws a row's highlight,
 /// so it lines up with the rows around it, darker while pressed, with a lock at its corner when it needs a purchase.
+/// At the accessibility text sizes it stacks its parts instead of setting them side by side, as the system's lists do.
 @available(iOS 17.0, *)
 @MainActor
 class MidgarSidebarCardCell: UICollectionViewListCell {
     private let lockMark = MidgarSidebarLockMark()
+    private var widening: NSLayoutConstraint?
+
+    /// The stack holding the card's first line of text, kept clear of the lock while the card is locked.
+    var clearsLock: UIStackView? {
+        didSet {
+            clearsLock?.isLayoutMarginsRelativeArrangement = true
+            keepClearOfLock()
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -19,6 +29,43 @@ class MidgarSidebarCardCell: UICollectionViewListCell {
             lockMark.topAnchor.constraint(equalTo: contentView.topAnchor, constant: MidgarSidebarStyle.cardGap + MidgarSidebarStyle.cardInset),
             lockMark.trailingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.trailingAnchor),
         ])
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (cell: MidgarSidebarCardCell, _: UITraitCollection) in
+            cell.fitTextSize()
+            cell.keepClearOfLock()
+        }
+    }
+
+    /// Whether text is at one of the accessibility sizes, where the card stacks its parts.
+    var hasLargeText: Bool {
+        traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+    }
+
+    /// Whether the card's parts are stacked, one above the next.
+    var isStacked: Bool { false }
+
+    /// Lays the card out for the text size now set: each kind stacks its parts at the accessibility sizes.
+    func fitTextSize() {}
+
+    /// Sets `row`'s parts side by side and centred, or, at the accessibility text sizes, one above the next from the
+    /// leading edge with `text` as wide as `across`, so it wraps at the card's width rather than at a letter's.
+    func arrange(_ row: UIStackView, text: UIView, across: NSLayoutDimension) {
+        let stacked = hasLargeText
+        row.axis = stacked ? .vertical : .horizontal
+        row.alignment = stacked ? .leading : .center
+        if stacked, widening == nil {
+            widening = text.widthAnchor.constraint(equalTo: across)
+        }
+        widening?.isActive = stacked
+    }
+
+    /// Gives `label` its usual `lines`, or as many as it needs at the accessibility text sizes.
+    func fit(_ label: UILabel, lines: Int) {
+        label.numberOfLines = hasLargeText ? 0 : lines
+    }
+
+    private func keepClearOfLock() {
+        let room = lockMark.isHidden ? 0 : lockMark.intrinsicContentSize.width + MidgarSidebarStyle.lockGap
+        clearsLock?.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 0, bottom: 0, trailing: room)
     }
 
     @available(*, unavailable)
@@ -51,10 +98,14 @@ class MidgarSidebarCardCell: UICollectionViewListCell {
         ])
     }
 
-    /// Shows the lock and gives VoiceOver `lockedLabel` for a card that needs a purchase; `spokenLabel` otherwise.
-    func speak(_ spokenLabel: String, lockedLabel: String?) {
+    /// Shows the lock and gives VoiceOver `lockedLabel` for a card that needs a purchase, `spokenLabel` otherwise, then
+    /// `value`; `names` are what Voice Control answers to, the card's title first.
+    func speak(_ spokenLabel: String, value: String? = nil, lockedLabel: String?, names: [String]) {
         lockMark.isHidden = lockedLabel == nil
         accessibilityLabel = lockedLabel ?? spokenLabel
+        accessibilityValue = value
+        accessibilityUserInputLabels = names.filter { !$0.isEmpty }
+        keepClearOfLock()
     }
 
     static func label(_ font: UIFont, _ color: UIColor, lines: Int) -> UILabel {
@@ -69,6 +120,7 @@ class MidgarSidebarCardCell: UICollectionViewListCell {
     static func chevron() -> UIImageView {
         let chevron = UIImageView(image: UIImage(systemName: "chevron.forward", withConfiguration: UIImage.SymbolConfiguration(font: MidgarSidebarStyle.chevron)))
         chevron.tintColor = MidgarSidebarStyle.tertiaryLabel
+        chevron.adjustsImageSizeForAccessibilityContentSizeCategory = true
         chevron.setContentHuggingPriority(.required, for: .horizontal)
         chevron.setContentCompressionResistancePriority(.required, for: .horizontal)
         return chevron
@@ -85,6 +137,7 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
     private let actionLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.leadAction, MidgarSidebarStyle.accent, lines: 1)
     private let titleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardTitle, MidgarSidebarStyle.label, lines: 2)
     private let detailLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.secondaryLabel, lines: 2)
+    private let row = UIStackView()
     private var fillWidth: NSLayoutConstraint?
     private var stillWidth: NSLayoutConstraint?
     private var art: MidgarSidebarArt?
@@ -110,10 +163,10 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
         text.axis = .vertical
         text.spacing = MidgarSidebarStyle.cardLineSpacing
         text.setCustomSpacing(MidgarSidebarStyle.cardLineSpacing + 1, after: actionLabel)
-        let row = UIStackView(arrangedSubviews: [still, text])
-        row.axis = .horizontal
+        clearsLock = text
+        row.addArrangedSubview(still)
+        row.addArrangedSubview(text)
         row.spacing = MidgarSidebarStyle.cardSpacing
-        row.alignment = .center
         hold(row)
         let size = MidgarSidebarStyle.stillSize
         let stillHeight = still.heightAnchor.constraint(equalToConstant: size.height)
@@ -133,6 +186,17 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
             fill.topAnchor.constraint(equalTo: track.topAnchor),
             fill.bottomAnchor.constraint(equalTo: track.bottomAnchor),
         ])
+        fitTextSize()
+    }
+
+    override var isStacked: Bool { row.axis == .vertical }
+
+    /// The still above the text at the accessibility sizes, beside it otherwise.
+    override func fitTextSize() {
+        if let text = clearsLock { arrange(row, text: text, across: row.widthAnchor) }
+        fit(actionLabel, lines: 1)
+        fit(titleLabel, lines: 2)
+        fit(detailLabel, lines: 2)
     }
 
     func show(_ lead: MidgarSidebarLead, lockedLabel: String?, images: ((MidgarSidebarArt) async -> UIImage?)?) {
@@ -145,7 +209,7 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
         fillWidth?.isActive = false
         fillWidth = fill.widthAnchor.constraint(equalTo: track.widthAnchor, multiplier: min(max(lead.progress ?? 0, 0), 1))
         fillWidth?.isActive = true
-        speak(lead.spokenLabel, lockedLabel: lockedLabel)
+        speak(lead.spokenLabel, value: lead.spokenValue, lockedLabel: lockedLabel, names: [lead.title, lead.action])
         let size = MidgarSidebarStyle.stillSize
         stillWidth?.constant = lead.shape == .square ? size.height : size.width
         placeholder.image = lead.placeholderSymbol.flatMap { UIImage(systemName: $0) }
@@ -177,12 +241,19 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
     }
 }
 
-/// A rounded tile with a symbol, the mark of a status or an offer, with a dot at its corner that says how it is.
+/// A rounded tile with a symbol, the mark of a status or an offer, with a dot at its corner that says how it is. With
+/// Differentiate Without Colour on, the dot carries a glyph too: a tick, an exclamation mark or an ellipsis.
 @available(iOS 17.0, *)
 final class MidgarSidebarTile: UIView {
+    /// Whether the dot carries a glyph whatever the setting says, for render tests; nil follows the setting.
+    static var marksHealthOverride: Bool?
+
     private let symbol = UIImageView()
     private let dot = UIView()
     private let ring = UIView()
+    private let mark = UIImageView()
+    private var health: MidgarSidebarStatus.Health?
+    private var sides: [(constraint: NSLayoutConstraint, ring: Bool)] = []
 
     init() {
         super.init(frame: .zero)
@@ -193,43 +264,81 @@ final class MidgarSidebarTile: UIView {
         symbol.tintColor = MidgarSidebarStyle.accent
         symbol.contentMode = .center
         ring.backgroundColor = MidgarSidebarStyle.surface
-        ring.layer.cornerRadius = MidgarSidebarStyle.ringSide / 2
-        dot.layer.cornerRadius = MidgarSidebarStyle.dotSide / 2
-        for view in [symbol, ring, dot] {
+        mark.preferredSymbolConfiguration = MidgarSidebarStyle.healthMark
+        mark.tintColor = MidgarSidebarStyle.onAvatar
+        mark.contentMode = .center
+        for view in [symbol, ring, dot, mark] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
         let side = MidgarSidebarStyle.tileSide
         let inset = MidgarSidebarStyle.dotInset
-        NSLayoutConstraint.activate([
+        sides = [
+            (ring.widthAnchor.constraint(equalToConstant: MidgarSidebarStyle.ringSide), true),
+            (ring.heightAnchor.constraint(equalToConstant: MidgarSidebarStyle.ringSide), true),
+            (dot.widthAnchor.constraint(equalToConstant: MidgarSidebarStyle.dotSide), false),
+            (dot.heightAnchor.constraint(equalToConstant: MidgarSidebarStyle.dotSide), false),
+        ]
+        NSLayoutConstraint.activate(sides.map(\.constraint) + [
             widthAnchor.constraint(equalToConstant: side),
             heightAnchor.constraint(equalToConstant: side),
             symbol.centerXAnchor.constraint(equalTo: centerXAnchor),
             symbol.centerYAnchor.constraint(equalTo: centerYAnchor),
-            ring.widthAnchor.constraint(equalToConstant: MidgarSidebarStyle.ringSide),
-            ring.heightAnchor.constraint(equalToConstant: MidgarSidebarStyle.ringSide),
             ring.centerXAnchor.constraint(equalTo: trailingAnchor, constant: -inset),
             ring.centerYAnchor.constraint(equalTo: bottomAnchor, constant: -inset),
-            dot.widthAnchor.constraint(equalToConstant: MidgarSidebarStyle.dotSide),
-            dot.heightAnchor.constraint(equalToConstant: MidgarSidebarStyle.dotSide),
             dot.centerXAnchor.constraint(equalTo: ring.centerXAnchor),
             dot.centerYAnchor.constraint(equalTo: ring.centerYAnchor),
+            mark.centerXAnchor.constraint(equalTo: dot.centerXAnchor),
+            mark.centerYAnchor.constraint(equalTo: dot.centerYAnchor),
         ])
+        NotificationCenter.default.addObserver(self, selector: #selector(colourSettingChanged), name: UIAccessibility.differentiateWithoutColorDidChangeNotification, object: nil)
         show(symbol: "circle", health: nil)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Whether the dot carries a glyph as well as its colour.
+    var marksHealth: Bool {
+        Self.marksHealthOverride ?? UIAccessibility.shouldDifferentiateWithoutColor
+    }
+
     /// Green while it is well, red when it is not, grey while it is being asked; no dot at all without a health.
     func show(symbol name: String, health: MidgarSidebarStatus.Health?) {
         symbol.image = UIImage(systemName: name)
+        self.health = health
+        paintHealth()
+    }
+
+    @objc private func colourSettingChanged() {
+        paintHealth()
+    }
+
+    private func paintHealth() {
+        let marked = marksHealth && health != nil
+        for side in sides {
+            side.constraint.constant = switch (side.ring, marked) {
+            case (true, false): MidgarSidebarStyle.ringSide
+            case (true, true): MidgarSidebarStyle.markedRingSide
+            case (false, false): MidgarSidebarStyle.dotSide
+            case (false, true): MidgarSidebarStyle.markedDotSide
+            }
+        }
+        ring.layer.cornerRadius = (marked ? MidgarSidebarStyle.markedRingSide : MidgarSidebarStyle.ringSide) / 2
+        dot.layer.cornerRadius = (marked ? MidgarSidebarStyle.markedDotSide : MidgarSidebarStyle.dotSide) / 2
         dot.isHidden = health == nil
         ring.isHidden = health == nil
+        mark.isHidden = !marked
         switch health {
-        case .good: dot.backgroundColor = MidgarSidebarStyle.good
-        case .trouble: dot.backgroundColor = MidgarSidebarStyle.destructive
-        case .asking, nil: dot.backgroundColor = MidgarSidebarStyle.tertiaryLabel
+        case .good:
+            dot.backgroundColor = MidgarSidebarStyle.good
+            mark.image = UIImage(systemName: "checkmark")
+        case .trouble:
+            dot.backgroundColor = MidgarSidebarStyle.destructive
+            mark.image = UIImage(systemName: "exclamationmark")
+        case .asking, nil:
+            dot.backgroundColor = MidgarSidebarStyle.tertiaryLabel
+            mark.image = UIImage(systemName: "ellipsis")
         }
     }
 }
@@ -250,17 +359,32 @@ final class MidgarSidebarStatusCell: MidgarSidebarCardCell {
     private let titleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardTitle, MidgarSidebarStyle.label, lines: 1)
     private let statusLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.secondaryLabel, lines: 2)
     private let talliesLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.tertiaryLabel, lines: 2)
+    private let chevron = MidgarSidebarCardCell.chevron()
+    private let row = UIStackView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         let text = UIStackView(arrangedSubviews: [titleLabel, statusLabel, talliesLabel])
         text.axis = .vertical
         text.spacing = MidgarSidebarStyle.cardLineSpacing
-        let row = UIStackView(arrangedSubviews: [tile, text, MidgarSidebarCardCell.chevron()])
-        row.axis = .horizontal
+        clearsLock = text
+        for view in [tile, text, chevron] {
+            row.addArrangedSubview(view)
+        }
         row.spacing = MidgarSidebarStyle.cardSpacing
-        row.alignment = .center
         hold(row)
+        fitTextSize()
+    }
+
+    override var isStacked: Bool { row.axis == .vertical }
+
+    /// The tile above the text at the accessibility sizes, with no chevron, since the whole card is the button.
+    override func fitTextSize() {
+        if let text = clearsLock { arrange(row, text: text, across: row.widthAnchor) }
+        chevron.isHidden = hasLargeText
+        fit(titleLabel, lines: 1)
+        fit(statusLabel, lines: 2)
+        fit(talliesLabel, lines: 2)
     }
 
     func show(_ status: MidgarSidebarStatus, lockedLabel: String?) {
@@ -270,7 +394,7 @@ final class MidgarSidebarStatusCell: MidgarSidebarCardCell {
         statusLabel.textColor = status.isAlarming ? MidgarSidebarStyle.destructive : MidgarSidebarStyle.secondaryLabel
         talliesLabel.text = Self.line(of: status.tallies)
         talliesLabel.isHidden = status.tallies.isEmpty
-        speak(status.spokenLabel, lockedLabel: lockedLabel)
+        speak(status.spokenLabel, lockedLabel: lockedLabel, names: [status.title])
     }
 
     /// The tallies on one line that wraps only between them, never inside one: "1,284 episodes matched ·" over
@@ -288,6 +412,7 @@ final class MidgarSidebarOfferCell: MidgarSidebarCardCell {
     private let bodyLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.secondaryLabel, lines: 0)
     private let action = UILabel()
     private let pill = MidgarSidebarCapsule()
+    private let head = UIStackView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -305,16 +430,26 @@ final class MidgarSidebarOfferCell: MidgarSidebarCardCell {
             action.leadingAnchor.constraint(equalTo: pill.leadingAnchor, constant: padding.left),
             action.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -padding.right),
         ])
-        let head = UIStackView(arrangedSubviews: [tile, titleLabel])
-        head.axis = .horizontal
+        head.addArrangedSubview(tile)
+        head.addArrangedSubview(titleLabel)
         head.spacing = MidgarSidebarStyle.cardSpacing
-        head.alignment = .center
+        clearsLock = head
         let pillRow = UIStackView(arrangedSubviews: [pill, UIView()])
         let column = UIStackView(arrangedSubviews: [head, bodyLabel, pillRow])
         column.axis = .vertical
         column.spacing = MidgarSidebarStyle.cardColumnSpacing
         column.setCustomSpacing(MidgarSidebarStyle.cardSpacing, after: bodyLabel)
         hold(column)
+        fitTextSize()
+    }
+
+    override var isStacked: Bool { head.axis == .vertical }
+
+    /// The tile above the headline at the accessibility sizes, beside it otherwise.
+    override func fitTextSize() {
+        arrange(head, text: titleLabel, across: head.layoutMarginsGuide.widthAnchor)
+        fit(titleLabel, lines: 2)
+        action.numberOfLines = hasLargeText ? 0 : 1
     }
 
     func show(_ offer: MidgarSidebarOffer, lockedLabel: String?) {
@@ -322,8 +457,7 @@ final class MidgarSidebarOfferCell: MidgarSidebarCardCell {
         titleLabel.text = offer.title
         bodyLabel.text = offer.body
         action.text = offer.action
-        speak(offer.spokenLabel, lockedLabel: lockedLabel)
-        accessibilityValue = offer.spokenValue
+        speak(offer.spokenLabel, value: offer.spokenValue, lockedLabel: lockedLabel, names: [offer.title, offer.action])
     }
 }
 
@@ -333,6 +467,7 @@ final class MidgarSidebarLockMark: UIImageView {
     init() {
         super.init(image: UIImage(systemName: "lock.fill", withConfiguration: UIImage.SymbolConfiguration(font: MidgarSidebarStyle.lock)))
         tintColor = MidgarSidebarStyle.tertiaryLabel
+        adjustsImageSizeForAccessibilityContentSizeCategory = true
         isAccessibilityElement = false
         setContentHuggingPriority(.required, for: .horizontal)
     }

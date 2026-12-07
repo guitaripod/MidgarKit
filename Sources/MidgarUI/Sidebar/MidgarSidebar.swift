@@ -292,7 +292,8 @@ public final class MidgarSidebar: NSObject {
         }
     }
 
-    /// A panel on its way out lets touches through at once and gives VoiceOver the screen back.
+    /// A panel on its way out lets touches through at once and gives VoiceOver and the keyboard the screen back; one
+    /// on its way in takes the keyboard, so Escape shuts it.
     private func setHeading(_ open: Bool) {
         guard let overlay else { return }
         let changed = headsOpen != open
@@ -301,6 +302,11 @@ public final class MidgarSidebar: NSObject {
         overlay.takesTapsBeside = open
         overlay.accessibilityViewIsModal = open
         overlay.accessibilityElementsHidden = !open
+        if open {
+            overlay.becomeFirstResponder()
+        } else if overlay.isFirstResponder {
+            overlay.resignFirstResponder()
+        }
         guard changed, !open else { return }
         let screen = delegate?.sidebarFront(self)
         UIAccessibility.post(notification: .screenChanged, argument: screen?.navigationController?.navigationBar ?? screen?.view)

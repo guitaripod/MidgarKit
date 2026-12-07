@@ -48,6 +48,7 @@ final class MidgarSidebarOverlayView: UIView {
         panel.accessibilityContainerType = .semanticGroup
         panel.accessibilityLabel = MidgarUIStrings.sidebar
         addSubview(panel)
+        accessibilityElements = [panel, shade]
         touchWatch.cancelsTouchesInView = false
         touchWatch.delaysTouchesEnded = false
         addGestureRecognizer(touchWatch)
@@ -92,6 +93,21 @@ final class MidgarSidebarOverlayView: UIView {
     override func accessibilityPerformEscape() -> Bool {
         onDismiss?()
         return true
+    }
+
+    /// The open panel holds the keyboard, so a hardware keyboard's Escape shuts it as VoiceOver's escape does.
+    override var canBecomeFirstResponder: Bool {
+        true
+    }
+
+    override var keyCommands: [UIKeyCommand]? {
+        let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escapePressed))
+        escape.wantsPriorityOverSystemBehavior = true
+        return [escape]
+    }
+
+    @objc private func escapePressed() {
+        onDismiss?()
     }
 }
 

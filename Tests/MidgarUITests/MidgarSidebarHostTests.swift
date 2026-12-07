@@ -49,6 +49,28 @@ import UIKit
         #expect(shell.isOpen == false)
     }
 
+    /// The open panel takes the keyboard, and Escape's command, found from there up the responder chain as a key press
+    /// finds it, shuts the panel and lets the keyboard go back.
+    @Test func escapeOnAKeyboardShutsTheOpenPanel() async throws {
+        let shell = Shell()
+        let (window, overlays) = try await show(Screen(shell: shell))
+        defer { window.isHidden = true }
+        let overlay = try #require(overlays().first)
+        shell.isOpen = true
+        try await settle()
+        #expect(overlay.isFirstResponder)
+        let escape = try #require(overlay.keyCommands?.first { $0.input == UIKeyCommand.inputEscape })
+        #expect(escape.wantsPriorityOverSystemBehavior)
+        let action = try #require(escape.action)
+        let target = try #require(overlay.target(forAction: action, withSender: escape) as? UIResponder)
+        #expect(target === overlay)
+        _ = target.perform(action, with: escape)
+        try await settle()
+        #expect(overlay.place == 0)
+        #expect(shell.isOpen == false)
+        #expect(!overlay.isFirstResponder)
+    }
+
     @Test func nothingOpensAwayFromTheRootAndIsOpenSaysSo() async throws {
         let shell = Shell()
         let (window, overlays) = try await show(Screen(shell: shell))
@@ -71,7 +93,7 @@ import UIKit
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
         let root = UIHostingController(rootView: screen)
         window.rootViewController = root
-        window.isHidden = false
+        window.makeKeyAndVisible()
         try await settle()
         return (window, { root.view.subviews.compactMap { $0 as? MidgarSidebarOverlayView } })
     }

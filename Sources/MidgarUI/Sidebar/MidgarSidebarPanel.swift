@@ -3,7 +3,8 @@ import MidgarCore
 import UIKit
 
 /// The panel of the sidebar: its head, then the content as a list of the system's sidebar kind on the panel's own
-/// glass. A section with a title folds under it, and which are folded is kept across launches; a lead, a status or an
+/// glass. The head stands still above the list, and at the accessibility text sizes rides at the list's top instead,
+/// scrolling away with it, so a head grown with the text never keeps most of the panel from the list. A section with a title folds under it, and which are folded is kept across launches; a lead, a status or an
 /// offer is a card; an item that needs a purchase shows a lock; the foot is the app's mark and version.
 @available(iOS 17.0, *)
 @MainActor
@@ -33,13 +34,15 @@ final class MidgarSidebarPanel: UIView {
     private let purchaseName: String?
     private let glass: UIVisualEffectView
     private let header = MidgarSidebarHeaderButton()
+    private let headArea = UIView()
+    private lazy var headless = headArea.heightAnchor.constraint(equalToConstant: 0)
+    private var hasHead = false
     private lazy var list = MidgarSidebarList(frame: .zero, collectionViewLayout: makeLayout())
     private let well = UIView()
     private let fade = CAGradientLayer()
     private var dataSource: UICollectionViewDiffableDataSource<Part, Entry>!
     private var pictures: [MidgarSidebarArt: UIImage] = [:]
     private var asked: Set<MidgarSidebarArt> = []
-    private var headerHeight: NSLayoutConstraint?
     private(set) var content = MidgarSidebarContent()
     private var items: [String: MidgarSidebarItem] = [:]
 
@@ -62,6 +65,11 @@ final class MidgarSidebarPanel: UIView {
 
     /// The element VoiceOver lands on when the sidebar opens.
     var firstElement: UIView { header.isHidden ? list : header }
+
+    /// Whether the head rides at the top of the list rather than standing still above it.
+    private(set) var headRides = false
+
+    private static let headKind = "MidgarSidebarHead"
 
     /// A row's highlight as the system's sidebar draws it, kept off the panel's trailing edge.
     static func rowBackground() -> UIBackgroundConfiguration {
@@ -101,7 +109,7 @@ final class MidgarSidebarPanel: UIView {
         }, for: .primaryActionTriggered)
 
         let content = glass.contentView
-        for view in [header, well] {
+        for view in [headArea, well] {
             view.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(view)
         }
@@ -109,19 +117,17 @@ final class MidgarSidebarPanel: UIView {
         well.addSubview(list)
         well.layer.mask = fade
         let safe = content.safeAreaLayoutGuide
-        let collapsed = header.heightAnchor.constraint(equalToConstant: 0)
-        headerHeight = collapsed
         NSLayoutConstraint.activate([
             glass.topAnchor.constraint(equalTo: topAnchor),
             glass.bottomAnchor.constraint(equalTo: bottomAnchor),
             glass.leadingAnchor.constraint(equalTo: leadingAnchor),
             glass.trailingAnchor.constraint(equalTo: trailingAnchor),
 
-            header.topAnchor.constraint(equalTo: safe.topAnchor, constant: MidgarSidebarStyle.headerTop),
-            header.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
-            header.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
+            headArea.topAnchor.constraint(equalTo: safe.topAnchor, constant: MidgarSidebarStyle.headerTop),
+            headArea.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
+            headArea.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
 
-            well.topAnchor.constraint(equalTo: header.bottomAnchor),
+            well.topAnchor.constraint(equalTo: headArea.bottomAnchor),
             well.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             well.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             well.bottomAnchor.constraint(equalTo: content.bottomAnchor),
@@ -129,6 +135,49 @@ final class MidgarSidebarPanel: UIView {
             list.leadingAnchor.constraint(equalTo: well.leadingAnchor),
             list.trailingAnchor.constraint(equalTo: well.trailingAnchor),
             list.bottomAnchor.constraint(equalTo: well.bottomAnchor),
+        ])
+        hold(header, in: headArea)
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (panel: MidgarSidebarPanel, _: UITraitCollection) in
+            panel.placeHead()
+        }
+    }
+
+    /// Stands the head still above the list, or, at the accessibility text sizes, lets it ride at the list's top.
+    private func placeHead() {
+        let rides = hasHead && traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        header.isHidden = !hasHead
+        headless.isActive = !hasHead || rides
+        guard rides != headRides else { return }
+        headRides = rides
+        if rides {
+            header.removeFromSuperview()
+        } else {
+            hold(header, in: headArea)
+        }
+        guard let layout = list.collectionViewLayout as? UICollectionViewCompositionalLayout else { return }
+        let configuration = UICollectionViewCompositionalLayoutConfiguration()
+        configuration.boundarySupplementaryItems = rides ? [Self.headSlot()] : []
+        layout.configuration = configuration
+    }
+
+    /// The slot at the top of the list the head rides in, as tall as the head needs.
+    private static func headSlot() -> NSCollectionLayoutBoundarySupplementaryItem {
+        let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(MidgarSidebarStyle.avatarDiameter * 4))
+        return NSCollectionLayoutBoundarySupplementaryItem(layoutSize: size, elementKind: headKind, alignment: .top)
+    }
+
+    /// Puts `head` in `place`, the glass's head area or the list's head slot, edge to edge.
+    private func hold(_ head: UIView, in place: UIView) {
+        guard head.superview !== place else { return }
+        head.translatesAutoresizingMaskIntoConstraints = false
+        place.addSubview(head)
+        let bottom = head.bottomAnchor.constraint(equalTo: place.bottomAnchor)
+        bottom.priority = .init(999)
+        NSLayoutConstraint.activate([
+            head.topAnchor.constraint(equalTo: place.topAnchor),
+            bottom,
+            head.leadingAnchor.constraint(equalTo: place.leadingAnchor),
+            head.trailingAnchor.constraint(equalTo: place.trailingAnchor),
         ])
     }
 
@@ -182,6 +231,12 @@ final class MidgarSidebarPanel: UIView {
             cell.contentConfiguration = content
             cell.accessories = [.outlineDisclosure(options: UICellAccessory.OutlineDisclosureOptions(style: .header))]
             cell.accessibilityIdentifier = "sidebar.section.\(id)"
+            cell.accessibilityTraits = [.header, .button]
+            if #available(iOS 18.0, *) {
+                cell.accessibilityExpandedStatusBlock = { [weak self] in
+                    self?.isFolded(id) == true ? .collapsed : .expanded
+                }
+            }
         }
         let row = UICollectionView.CellRegistration<UICollectionViewListCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
         let lead = UICollectionView.CellRegistration<MidgarSidebarLeadCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
@@ -190,6 +245,10 @@ final class MidgarSidebarPanel: UIView {
         let footer = UICollectionView.CellRegistration<MidgarSidebarFooterCell, Entry> { [weak self] cell, _, _ in
             guard let self, let footer = content.footer else { return }
             cell.show(footer, images: images)
+        }
+        let headSlot = UICollectionView.SupplementaryRegistration<UICollectionReusableView>(elementKind: Self.headKind) { [weak self] slot, _, _ in
+            guard let self, headRides else { return }
+            hold(header, in: slot)
         }
         dataSource = UICollectionViewDiffableDataSource(collectionView: list) { [weak self] collectionView, indexPath, entry in
             switch entry {
@@ -205,6 +264,9 @@ final class MidgarSidebarPanel: UIView {
             case .footer:
                 return collectionView.dequeueConfiguredReusableCell(using: footer, for: indexPath, item: entry)
             }
+        }
+        dataSource.supplementaryViewProvider = { collectionView, _, indexPath in
+            collectionView.dequeueConfiguredReusableSupplementary(using: headSlot, for: indexPath)
         }
         dataSource.sectionSnapshotHandlers.willCollapseItem = { [weak self] entry in self?.keep(entry, folded: true) }
         dataSource.sectionSnapshotHandlers.willExpandItem = { [weak self] entry in self?.keep(entry, folded: false) }
@@ -236,7 +298,9 @@ final class MidgarSidebarPanel: UIView {
             cell.contentConfiguration = content
             cell.backgroundConfiguration = Self.rowBackground()
             cell.accessories = (row.badge.map { [.label(text: $0)] } ?? []) + (locked == nil ? [] : [Self.lock()])
-            cell.accessibilityLabel = locked ?? row.spokenLabel
+            cell.accessibilityLabel = locked ?? row.spokenLabel ?? row.title
+            cell.accessibilityValue = row.badge
+            cell.accessibilityUserInputLabels = [row.title]
         default:
             break
         }
@@ -278,8 +342,8 @@ final class MidgarSidebarPanel: UIView {
     /// Shows `content` under its head, with the item `standing` marked as where the person is. Content already showing
     /// is left as it is, folds and scroll position with it; an item that stays but shows something else is drawn again.
     func show(_ content: MidgarSidebarContent, standingOn standing: String?) {
-        header.isHidden = content.header == nil
-        headerHeight?.isActive = content.header == nil
+        hasHead = content.header != nil
+        placeHead()
         content.header.map { header.show($0, images: images) }
         defer { stand(on: standing) }
         guard content != self.content else { return }
@@ -345,6 +409,13 @@ final class MidgarSidebarPanel: UIView {
             guard let indexPath = dataSource.indexPath(for: .item(id)), let cell = list.cellForItem(at: indexPath) else { continue }
             draw(cell, id)
         }
+    }
+
+    /// Whether the section `id` shows only its heading.
+    func isFolded(_ id: String) -> Bool {
+        let heading = Entry.heading(id)
+        let snapshot = dataSource.snapshot(for: .section(id))
+        return snapshot.contains(heading) && !snapshot.isExpanded(heading)
     }
 
     private func keep(_ entry: Entry, folded: Bool) {

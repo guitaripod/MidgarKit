@@ -148,10 +148,13 @@ public struct MidgarSidebarLead: Hashable, Sendable {
     /// The SF Symbol the still shows while it has no picture, such as a note for a song without a cover.
     public var placeholderSymbol: String?
     public var spokenLabel: String
+    /// What VoiceOver reads after the label: the detail, or how far in when there is none ("42%").
+    public var spokenValue: String?
 
     public init(
         action: String, actionSymbol: String = "play.fill", title: String, detail: String? = nil, progress: Double? = nil,
-        art: MidgarSidebarArt? = nil, shape: Shape = .wide, placeholderSymbol: String? = nil, spokenLabel: String? = nil
+        art: MidgarSidebarArt? = nil, shape: Shape = .wide, placeholderSymbol: String? = nil, spokenLabel: String? = nil,
+        spokenValue: String? = nil
     ) {
         self.action = action
         self.actionSymbol = actionSymbol
@@ -162,6 +165,7 @@ public struct MidgarSidebarLead: Hashable, Sendable {
         self.shape = shape
         self.placeholderSymbol = placeholderSymbol
         self.spokenLabel = spokenLabel ?? "\(action) \(title)"
+        self.spokenValue = spokenValue ?? detail ?? progress.map { min(max($0, 0), 1).formatted(.percent.precision(.fractionLength(0))) }
     }
 }
 

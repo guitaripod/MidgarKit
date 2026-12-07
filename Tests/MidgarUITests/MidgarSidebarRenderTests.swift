@@ -1,43 +1,18 @@
-#if os(iOS)
+#if os(iOS) && DEBUG
 import Testing
 import UIKit
 @testable import MidgarUI
 
-/// The sidebar open over a screen, with an item of every kind, a locked row and a locked card, and a folded section,
-/// upright and on its side, light and dark. The waits sleep rather than spin the run loop, so the stills the cells
-/// fetch on the main actor land before the picture is taken. Look at the PNGs `MIDGAR_SNAPSHOT_DIR` collects: "not blank" is not a pass.
+/// The sidebar's gallery screen (`MidgarSidebarGalleryScreen`, what Xcode's previews show) drawn in a window: an item
+/// of every kind, a locked row and a locked card, folded sections, upright and on its side, light and dark, at the
+/// largest text size, right to left, with Increase Contrast and with Differentiate Without Colour. The waits sleep
+/// rather than spin the run loop, so the stills the cells fetch on the main actor land before the picture is taken.
+/// Look at the PNGs `MIDGAR_SNAPSHOT_DIR` collects: "not blank" is not a pass.
 @Suite(.serialized) @MainActor struct MidgarSidebarRenderTests {
-    static let content = MidgarSidebarContent(
-        header: MidgarSidebarHeader(name: "Marcus Ahlberg", subtitle: "arch · Home network", spokenLabel: "Profile & Settings"),
-        sections: [
-            MidgarSidebarSection(id: "places", items: [
-                MidgarSidebarItem(id: "resume", kind: .lead(MidgarSidebarLead(action: "Resume", title: "Severance", detail: "S2 · E4 · 33 min left", progress: 0.42, art: MidgarSidebarArt("still")))),
-                .row("home", title: "Home", symbol: "house"),
-                .row("search", title: "Search", symbol: "magnifyingglass"),
-                .row("downloads", title: "Downloads", symbol: "arrow.down.circle", badge: "2"),
-                .row("live", title: "Live TV", symbol: "antenna.radiowaves.left.and.right", badge: "Beta"),
-            ]),
-            MidgarSidebarSection(id: "library", title: "Library", items: [
-                .row("library.1", title: "Films", symbol: "film", access: .locked(feature: "shortcuts")),
-                .row("library.2", title: "Series", symbol: "tv", access: .locked(feature: "shortcuts")),
-            ]),
-            MidgarSidebarSection(id: "you", title: "You", items: [
-                .row("you.watchlist", title: "Watchlist", symbol: "bookmark"),
-                .row("you.app", title: "Libra", symbol: "app", badge: "€412", art: MidgarSidebarArt("icon")),
-                .row("you.settings", title: "Settings", symbol: "gearshape"),
-            ]),
-            MidgarSidebarSection(id: "server", title: "Crucible Server", items: [
-                MidgarSidebarItem(id: "server", kind: .status(MidgarSidebarStatus(symbol: "server.rack", health: .good, title: "arch", status: "Ready · Pennyroyal", tallies: ["1,284 episodes matched", "37 recaps written"]))),
-                MidgarSidebarItem(id: "trouble", kind: .status(MidgarSidebarStatus(symbol: "creditcard", health: .trouble, title: "Credits", status: "None left", isAlarming: true))),
-                MidgarSidebarItem(id: "offer", kind: .offer(MidgarSidebarOffer(symbol: "sparkles", title: "Skips that land exactly", body: "And a Previously On before you press play. Free, in about two minutes.", action: "Set Up"))),
-                MidgarSidebarItem(id: "locked.offer", kind: .offer(MidgarSidebarOffer(symbol: "wand.and.stars", title: "What to Watch", body: "Picks from your own library.", action: "Try Pro")), access: .locked(feature: "whatToWatch")),
-            ]),
-        ],
-        footer: MidgarSidebarFooter(text: "Crucible 2.18.0 (412)", symbol: "flame")
-    )
+    static let upright = CGSize(width: 393, height: 852)
 
     @Test func rendersEveryKindUpright() async throws {
-        try await check("sidebar-upright", size: CGSize(width: 393, height: 852))
+        try await check("sidebar-upright", size: Self.upright)
     }
 
     @Test func rendersEveryKindOnItsSide() async throws {
@@ -45,39 +20,183 @@ import UIKit
     }
 
     @Test func rendersAFoldedSectionFolded() async throws {
-        try await check("sidebar-folded", size: CGSize(width: 393, height: 852), folded: ["library", "you"])
+        try await check("sidebar-folded", look: MidgarSidebarLook(folded: ["library", "you"]))
     }
 
     @Test func rendersTheEndOfTheList() async throws {
-        try await check("sidebar-end", size: CGSize(width: 393, height: 852), atEnd: true)
+        try await check("sidebar-end", atEnd: true)
     }
 
     /// A song's lead: a square cover, here one without a picture, which shows the note instead.
     @Test func rendersASquareLeadWithoutAPictureWithItsMark() async throws {
-        var content = Self.content
+        var content = MidgarSidebarGallery.content
         let song = MidgarSidebarLead(
             action: "Resume", title: "Idioteque", detail: "Radiohead", progress: 0.3, art: MidgarSidebarArt("missing"),
             shape: .square, placeholderSymbol: "music.note"
         )
         content.sections[0].items[0] = MidgarSidebarItem(id: "resume", kind: .lead(song))
-        try await check("sidebar-square-lead", size: CGSize(width: 393, height: 852), content: content)
+        try await check("sidebar-square-lead", content: content)
     }
 
-    #if DEBUG
-    /// What VoiceOver reads down the open panel: the header's label and then its name and line, each row by its title,
-    /// the one standing for where the person is as selected, a locked row with what unlocks it, a section by its name.
+    /// At the largest accessibility size every card and the head stack their parts, so no line is cut short beside a
+    /// tile, and the head, grown with the text, rides at the top of the list and scrolls away with it. The largest
+    /// standard size keeps everything side by side and the head standing still.
+    @Test func stacksEveryCardAndTheHeadAtTheLargestTextSize() async throws {
+        let look = MidgarSidebarLook(textSize: .accessibilityExtraExtraExtraLarge)
+        try await check("sidebar-largest-text", look: look)
+        try await check("sidebar-largest-text-end", look: look, atEnd: true)
+        let (top, end, head, rides) = try await withOpenPanel(look: look) { _, overlay in
+            let top = Self.views(MidgarSidebarCardCell.self, in: overlay).map(\.isStacked)
+            let head = try #require(Self.views(MidgarSidebarHeaderButton.self, in: overlay).first)
+            let type = Self.views(UILabel.self, in: head).map(\.font.pointSize).sorted()
+            let avatar = Self.views(MidgarSidebarAvatar.self, in: head).first?.bounds.width
+            overlay.panel.debugScrollToEnd(animated: false)
+            return (top, Self.views(MidgarSidebarCardCell.self, in: overlay).map(\.isStacked), (head.isStacked, type, avatar), overlay.panel.headRides)
+        }
+        #expect(!top.isEmpty && top.allSatisfy { $0 }, "\(top)")
+        #expect(end.count >= 2 && end.allSatisfy { $0 }, "\(end)")
+        #expect(head.0)
+        #expect(rides)
+        let largest = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
+        func grown(_ style: UIFont.TextStyle, _ size: CGFloat) -> CGFloat {
+            UIFontMetrics(forTextStyle: style).scaledValue(for: size, compatibleWith: largest)
+        }
+        let expected = [grown(.footnote, 13), grown(.headline, 17), grown(.headline, 17)]
+        #expect(head.1.count == 3 && zip(head.1, expected).allSatisfy { abs($0 - $1) < 0.5 }, "the head's type is \(head.1), not \(expected)")
+        #expect(abs((head.2 ?? 0) - grown(.headline, MidgarSidebarStyle.avatarDiameter)) < 0.5, "the avatar is \(head.2 ?? 0) wide")
+        let (sideBySide, standardHead, standardRides) = try await withOpenPanel(look: MidgarSidebarLook(textSize: .extraExtraExtraLarge)) { _, overlay in
+            (
+                Self.views(MidgarSidebarCardCell.self, in: overlay).map(\.isStacked),
+                Self.views(MidgarSidebarHeaderButton.self, in: overlay).first?.isStacked,
+                overlay.panel.headRides
+            )
+        }
+        #expect(!sideBySide.isEmpty && sideBySide.allSatisfy { !$0 }, "\(sideBySide)")
+        #expect(standardHead == false)
+        #expect(!standardRides)
+    }
+
+
+    /// In a right-to-left language the panel floats inside the right edge and hides past it.
+    @Test func comesInFromTheRightInARightToLeftLanguage() async throws {
+        let look = MidgarSidebarLook(direction: .rightToLeft)
+        try await check("sidebar-right-to-left", look: look)
+        let (open, shut) = try await withOpenPanel(look: look) { window, overlay in
+            let open = overlay.panel.convert(overlay.panel.bounds, to: window)
+            overlay.place = 0
+            return (open, overlay.panel.convert(overlay.panel.bounds, to: window))
+        }
+        #expect(abs(open.maxX - (Self.upright.width - MidgarSidebarStyle.gap)) < 0.5, "\(open)")
+        #expect(shut.minX >= Self.upright.width, "\(shut)")
+        let (leftOpen, leftShut) = try await withOpenPanel { window, overlay in
+            let open = overlay.panel.convert(overlay.panel.bounds, to: window)
+            overlay.place = 0
+            return (open, overlay.panel.convert(overlay.panel.bounds, to: window))
+        }
+        #expect(abs(leftOpen.minX - MidgarSidebarStyle.gap) < 0.5, "\(leftOpen)")
+        #expect(leftShut.maxX <= 0, "\(leftShut)")
+    }
+
+    @Test func deepensTheCardsWithIncreasedContrast() async throws {
+        try await check("sidebar-contrast", look: MidgarSidebarLook(contrast: .high))
+        let plain = MidgarSidebarStyle.cardBackground(pressed: false).resolvedColor(with: UITraitCollection(accessibilityContrast: .normal))
+        let contrasted = MidgarSidebarStyle.cardBackground(pressed: false).resolvedColor(with: UITraitCollection(accessibilityContrast: .high))
+        #expect(contrasted.cgColor.alpha > plain.cgColor.alpha)
+    }
+
+    /// With Differentiate Without Colour on, a status's dot carries a tick or an exclamation mark.
+    @Test func marksHealthWithAGlyphWhenColourIsNotEnough() async throws {
+        MidgarSidebarTile.marksHealthOverride = true
+        defer { MidgarSidebarTile.marksHealthOverride = nil }
+        try await check("sidebar-health-marked", atEnd: true)
+    }
+
+    /// What VoiceOver reads down the open panel: the header's label and then its name and line, each row by its title
+    /// and badge, the one standing for where the person is as selected, a locked row with what unlocks it, a lead with
+    /// its detail, a section by its name as a heading that says whether it is folded, and the shade to close it last.
     @Test func readsTheOpenPanelAsVoiceOverWould() async throws {
-        let spoken = try await withOpenPanel(size: CGSize(width: 393, height: 852), content: Self.content) { _, overlay in
-            MidgarSidebar.spokenElements(in: overlay)
+        let (spoken, last, heading) = try await withOpenPanel { _, overlay in
+            (
+                MidgarSidebar.spokenElements(in: overlay),
+                (overlay.accessibilityElements?.last as? UIView)?.accessibilityIdentifier,
+                Self.views(UICollectionViewListCell.self, in: overlay).first { $0.accessibilityIdentifier == "sidebar.section.library" }
+            )
         }
         #expect(spoken.contains("Profile & Settings, Marcus Ahlberg, arch · Home network"), "\(spoken)")
+        #expect(spoken.contains("Resume Severance, S2 · E4 · 33 min left"), "\(spoken)")
         #expect(spoken.contains("Home, selected"), "\(spoken)")
         #expect(spoken.contains("Search"), "\(spoken)")
+        #expect(spoken.contains("Downloads, 2"), "\(spoken)")
         #expect(spoken.contains("Films, with Crucible Pro"), "\(spoken)")
         #expect(spoken.contains("Library"), "\(spoken)")
         #expect(spoken.firstIndex(of: "Home, selected") ?? .max < spoken.firstIndex(of: "Search") ?? 0, "\(spoken)")
+        #expect(last == "sidebar.close")
+        let cell = try #require(heading)
+        #expect(cell.accessibilityTraits.contains(.header))
+        if #available(iOS 18.0, *) {
+            #expect(cell.accessibilityExpandedStatusBlock?() == .expanded)
+        }
     }
-    #endif
+
+    @Test func aFoldedSectionSaysItIsCollapsed() async throws {
+        guard #available(iOS 18.0, *) else { return }
+        let status = try await withOpenPanel(look: MidgarSidebarLook(folded: ["library"])) { _, overlay in
+            Self.views(UICollectionViewListCell.self, in: overlay).first { $0.accessibilityIdentifier == "sidebar.section.library" }?.accessibilityExpandedStatusBlock?()
+        }
+        #expect(status == .collapsed)
+    }
+
+    /// Voice Control answers to each item's title, a lead's and an offer's action too.
+    @Test func voiceControlAnswersToTitles() async throws {
+        let names = try await withOpenPanel { _, overlay in
+            var names: [String: [String]] = [:]
+            for scrolled in [false, true] {
+                if scrolled { overlay.panel.debugScrollToEnd(animated: false) }
+                for cell in Self.views(UICollectionViewCell.self, in: overlay) {
+                    guard let id = cell.accessibilityIdentifier, names[id] == nil else { continue }
+                    names[id] = cell.accessibilityUserInputLabels ?? []
+                }
+            }
+            return names
+        }
+        #expect(names["sidebar.library.1"] == ["Films"])
+        #expect(names["sidebar.resume"] == ["Severance", "Resume"])
+        #expect(names["sidebar.offer"] == ["Skips that land exactly", "Set Up"])
+    }
+
+    /// VoiceOver's escape shuts the open panel, which also answers Escape on a keyboard (`MidgarSidebarHostTests`).
+    @Test func escapeShutsThePanel() async throws {
+        let dismissed = try await withOpenPanel { _, overlay in
+            var count = 0
+            overlay.onDismiss = { count += 1 }
+            let escapes = overlay.keyCommands?.filter { $0.input == UIKeyCommand.inputEscape }.count
+            _ = overlay.accessibilityPerformEscape()
+            return (count, escapes, overlay.canBecomeFirstResponder)
+        }
+        #expect(dismissed.0 == 1)
+        #expect(dismissed.1 == 1)
+        #expect(dismissed.2)
+    }
+
+    /// A rail keeps a swipe toward open while it can still scroll back toward its start, and lets it go at its start:
+    /// the left end for a swipe to the right, the right end for one to the left, where a right-to-left rail starts.
+    @Test func aRailYieldsTheSwipeOnlyAtItsStart() {
+        let rail = UIScrollView(frame: CGRect(x: 0, y: 0, width: 300, height: 80))
+        rail.contentSize = CGSize(width: 1000, height: 80)
+        #expect(rail.scrollsSideways)
+        rail.contentOffset = .zero
+        #expect(rail.isAtEnd(facing: 1))
+        #expect(!rail.isAtEnd(facing: -1))
+        rail.contentOffset = CGPoint(x: 700, y: 0)
+        #expect(!rail.isAtEnd(facing: 1))
+        #expect(rail.isAtEnd(facing: -1))
+    }
+
+    @Test func aLeadReadsItsDetailOrHowFarIn() {
+        #expect(MidgarSidebarLead(action: "Resume", title: "Severance", detail: "33 min left", progress: 0.4).spokenValue == "33 min left")
+        #expect(MidgarSidebarLead(action: "Resume", title: "Severance", progress: 0.42).spokenValue == 0.42.formatted(.percent.precision(.fractionLength(0))))
+        #expect(MidgarSidebarLead(action: "Play", title: "Severance").spokenValue == nil)
+    }
 
     /// A header whose label is its name says the name once.
     @Test func aHeaderNamedByItsLabelSaysTheNameOnce() {
@@ -94,14 +213,21 @@ import UIKit
         #expect(line.filter { $0 == " " }.count == 1)
     }
 
-    private func check(_ name: String, size: CGSize, content: MidgarSidebarContent = Self.content, folded: Set<String> = [], atEnd: Bool = false) async throws {
-        let light = try await snapshot(name, size: size, content: content, folded: folded, atEnd: atEnd, dark: false)
-        let dark = try await snapshot(name, size: size, content: content, folded: folded, atEnd: atEnd, dark: true)
-        #expect(light != dark, "\(name) looks the same in light and dark")
+    private func check(
+        _ name: String, size: CGSize = Self.upright, look: MidgarSidebarLook = MidgarSidebarLook(),
+        content: MidgarSidebarContent = MidgarSidebarGallery.content, atEnd: Bool = false
+    ) async throws {
+        var light = look
+        light.style = .light
+        var dark = look
+        dark.style = .dark
+        let lightPicture = try await snapshot("\(name)-light", size: size, look: light, content: content, atEnd: atEnd)
+        let darkPicture = try await snapshot("\(name)-dark", size: size, look: dark, content: content, atEnd: atEnd)
+        #expect(lightPicture != darkPicture, "\(name) looks the same in light and dark")
     }
 
-    private func snapshot(_ name: String, size: CGSize, content: MidgarSidebarContent, folded: Set<String>, atEnd: Bool, dark: Bool) async throws -> Data {
-        try await withOpenPanel(size: size, content: content, folded: folded, atEnd: atEnd, dark: dark) { window, _ in
+    private func snapshot(_ name: String, size: CGSize, look: MidgarSidebarLook, content: MidgarSidebarContent, atEnd: Bool) async throws -> Data {
+        try await withOpenPanel(size: size, look: look, content: content, atEnd: atEnd) { window, _ in
             let image = UIGraphicsImageRenderer(size: size).image { context in
                 window.layer.render(in: context.cgContext)
             }
@@ -109,17 +235,17 @@ import UIKit
             if let path = ProcessInfo.processInfo.environment["MIDGAR_SNAPSHOT_DIR"], !path.isEmpty {
                 let directory = URL(fileURLWithPath: path, isDirectory: true)
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                try data.write(to: directory.appendingPathComponent("ios-\(name)-\(dark ? "dark" : "light").png"))
+                try data.write(to: directory.appendingPathComponent("ios-\(name).png"))
             }
             return data
         }
     }
 
-    /// The panel open over a striped screen in a window of `size`, standing on Home, handed to `body` once its stills
-    /// have landed.
+    /// The gallery screen in a window of `size` in the fixtures' theme, without glass (a layer render draws nothing once
+    /// glass is in the tree), handed to `body` once its stills have landed.
     private func withOpenPanel<T>(
-        size: CGSize, content: MidgarSidebarContent, folded: Set<String> = [], atEnd: Bool = false, dark: Bool = false,
-        _ body: (UIWindow, MidgarSidebarOverlayView) throws -> T
+        size: CGSize = Self.upright, look: MidgarSidebarLook = MidgarSidebarLook(), content: MidgarSidebarContent = MidgarSidebarGallery.content,
+        atEnd: Bool = false, _ body: (UIWindow, MidgarSidebarOverlayView) throws -> T
     ) async throws -> T {
         let previousTheme = MidgarTheme.current
         MidgarTheme.install(RenderFixtures.theme, center: NotificationCenter())
@@ -128,67 +254,33 @@ import UIKit
             MidgarTheme.install(previousTheme, center: NotificationCenter())
             MidgarSidebarPanel.prefersGlass = true
         }
-        let suite = "midgar.sidebar.render.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defer { defaults.removePersistentDomain(forName: suite) }
-        defaults.set(folded.sorted(), forKey: "folds")
-        let memory = MidgarSidebarMemory(configuration: MidgarSidebarConfiguration(foldsKey: "folds", purchaseName: "Crucible Pro"), defaults: defaults)
-
         let window = UIWindow(frame: CGRect(origin: .zero, size: size))
-        let style: UIUserInterfaceStyle = dark ? .dark : .light
-        window.overrideUserInterfaceStyle = style
-        let screen = UIViewController()
-        screen.view.backgroundColor = .systemBackground
-        let stripes = UIStackView(arrangedSubviews: (0..<8).map { index in
-            let stripe = UIView()
-            stripe.backgroundColor = UIColor(hue: CGFloat(index) / 8, saturation: 0.5, brightness: 0.8, alpha: 1)
-            return stripe
-        })
-        stripes.axis = .vertical
-        stripes.distribution = .fillEqually
-        stripes.frame = screen.view.bounds
-        stripes.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        screen.view.addSubview(stripes)
+        let screen = MidgarSidebarGalleryScreen(look, content: content)
         window.rootViewController = screen
         window.isHidden = false
         defer { window.isHidden = true }
         screen.view.frame = window.bounds
-
-        let overlay = MidgarSidebarOverlayView(frame: screen.view.bounds, memory: memory, purchaseName: "Crucible Pro")
-        overlay.panel.images = { art in art.key == "still" ? Self.still() : art.key == "icon" ? Self.icon() : nil }
-        screen.view.addSubview(overlay)
-        overlay.panel.show(content, standingOn: "home")
-        overlay.place = 1
         try await Task.sleep(for: .milliseconds(600))
         screen.view.setNeedsLayout()
         screen.view.layoutIfNeeded()
         if atEnd {
-            overlay.panel.debugScrollToEnd(animated: false)
+            screen.overlay.panel.debugScrollToEnd(animated: false)
             try await Task.sleep(for: .milliseconds(600))
         }
         try await Task.sleep(for: .milliseconds(300))
-        return try body(window, overlay)
+        return try body(window, screen.overlay)
     }
 
-    /// A stand-in app icon, square and unrounded, so the picture shows the row giving it an icon's corners.
-    private static func icon() -> UIImage {
-        UIGraphicsImageRenderer(size: CGSize(width: 120, height: 120)).image { context in
-            UIColor(red: 0.04, green: 0.48, blue: 0.26, alpha: 1).setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 120, height: 120))
-            UIColor.white.setFill()
-            context.fill(CGRect(x: 30, y: 52, width: 60, height: 16))
+    /// Every view of `type` under `root` that is on screen.
+    private static func views<V: UIView>(_ type: V.Type, in root: UIView) -> [V] {
+        var found: [V] = []
+        func walk(_ view: UIView) {
+            guard !view.isHidden else { return }
+            if let match = view as? V, view.convert(view.bounds, to: root).intersects(root.bounds) { found.append(match) }
+            view.subviews.forEach(walk)
         }
-    }
-
-    /// A stand-in still: a dusk gradient with a horizon.
-    private static func still() -> UIImage {
-        UIGraphicsImageRenderer(size: CGSize(width: 320, height: 180)).image { context in
-            let colors = [UIColor(red: 0.16, green: 0.14, blue: 0.33, alpha: 1).cgColor, UIColor(red: 0.95, green: 0.63, blue: 0.34, alpha: 1).cgColor]
-            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1]) else { return }
-            context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 180), options: [])
-            UIColor.black.withAlphaComponent(0.6).setFill()
-            context.fill(CGRect(x: 0, y: 120, width: 320, height: 60))
-        }
+        walk(root)
+        return found
     }
 }
 #endif
