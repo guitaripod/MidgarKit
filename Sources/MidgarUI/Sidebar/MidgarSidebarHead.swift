@@ -50,7 +50,15 @@ final class MidgarSidebarHeaderButton: UIControl {
         subtitleLabel.text = header.subtitle
         subtitleLabel.isHidden = header.subtitle.isEmpty
         accessibilityLabel = header.spokenLabel
-        accessibilityValue = header.subtitle.isEmpty ? header.name : "\(header.name), \(header.subtitle)"
+        accessibilityValue = Self.spokenValue(of: header)
+    }
+
+    /// What VoiceOver reads after the label: the name and the line under it, leaving out the name when the label
+    /// already is the name, so "Flaccy" is not read twice.
+    static func spokenValue(of header: MidgarSidebarHeader) -> String? {
+        let parts = (header.spokenLabel == header.name ? [] : [header.name]) + [header.subtitle]
+        let value = parts.filter { !$0.isEmpty }.joined(separator: ", ")
+        return value.isEmpty ? nil : value
     }
 }
 

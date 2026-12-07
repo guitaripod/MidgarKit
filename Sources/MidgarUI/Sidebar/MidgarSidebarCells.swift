@@ -79,12 +79,14 @@ class MidgarSidebarCardCell: UICollectionViewListCell {
 @available(iOS 17.0, *)
 final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
     private let still = UIImageView()
+    private let placeholder = UIImageView()
     private let track = UIView()
     private let fill = UIView()
     private let actionLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.leadAction, MidgarSidebarStyle.accent, lines: 1)
     private let titleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardTitle, MidgarSidebarStyle.label, lines: 2)
     private let detailLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.secondaryLabel, lines: 2)
     private var fillWidth: NSLayoutConstraint?
+    private var stillWidth: NSLayoutConstraint?
     private var art: MidgarSidebarArt?
     private var loading: Task<Void, Never>?
 
@@ -95,9 +97,12 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
         still.backgroundColor = MidgarSidebarStyle.label.withAlphaComponent(MidgarSidebarStyle.stillPlaceholder)
         still.layer.cornerRadius = MidgarSidebarStyle.stillRadius
         still.layer.cornerCurve = .continuous
+        placeholder.preferredSymbolConfiguration = MidgarSidebarStyle.tileSymbol
+        placeholder.tintColor = MidgarSidebarStyle.secondaryLabel
+        placeholder.contentMode = .center
         track.backgroundColor = MidgarSidebarStyle.progressTrack
         fill.backgroundColor = MidgarSidebarStyle.accent
-        for view in [track, fill] {
+        for view in [placeholder, track, fill] {
             view.translatesAutoresizingMaskIntoConstraints = false
             still.addSubview(view)
         }
@@ -113,9 +118,13 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
         let size = MidgarSidebarStyle.stillSize
         let stillHeight = still.heightAnchor.constraint(equalToConstant: size.height)
         stillHeight.priority = .init(999)
+        let stillWidth = still.widthAnchor.constraint(equalToConstant: size.width)
+        self.stillWidth = stillWidth
         NSLayoutConstraint.activate([
-            still.widthAnchor.constraint(equalToConstant: size.width),
+            stillWidth,
             stillHeight,
+            placeholder.centerXAnchor.constraint(equalTo: still.centerXAnchor),
+            placeholder.centerYAnchor.constraint(equalTo: still.centerYAnchor),
             track.leadingAnchor.constraint(equalTo: still.leadingAnchor),
             track.trailingAnchor.constraint(equalTo: still.trailingAnchor),
             track.bottomAnchor.constraint(equalTo: still.bottomAnchor),
@@ -137,6 +146,9 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
         fillWidth = fill.widthAnchor.constraint(equalTo: track.widthAnchor, multiplier: min(max(lead.progress ?? 0, 0), 1))
         fillWidth?.isActive = true
         speak(lead.spokenLabel, lockedLabel: lockedLabel)
+        let size = MidgarSidebarStyle.stillSize
+        stillWidth?.constant = lead.shape == .square ? size.height : size.width
+        placeholder.image = lead.placeholderSymbol.flatMap { UIImage(systemName: $0) }
         load(lead.art, images: images)
     }
 
@@ -154,11 +166,13 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
         self.art = art
         loading?.cancel()
         still.image = nil
+        placeholder.isHidden = false
         guard let art, let images else { return }
         loading = Task { [weak self] in
             let image = await images(art)
             guard !Task.isCancelled, let self, self.art == art else { return }
             still.image = image
+            placeholder.isHidden = image != nil
         }
     }
 }

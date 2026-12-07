@@ -7,7 +7,8 @@ extension MidgarSidebar {
     /// Does what `MIDGAR_SIDEBAR` asks of a debug launch, two seconds after the panel is first built, so the sidebar can
     /// be seen and timed on a real device with no hand on it: `open`, `peek` (the first look, without using it up), `end`
     /// (open and scrolled to its end), `drag` (pulled open and pushed shut the way a finger would, with the frames of
-    /// each logged as `Sidebar drag:`), or an item's id (opened, then that item followed as a tap would).
+    /// each logged as `Sidebar drag:`), or an item's id (opened, then that item followed as a tap would). `open` and
+    /// `end` also log what VoiceOver reads in the panel then on screen, as `Sidebar reads:`.
     func runDebugRequest() {
         guard let request = MidgarSidebarConfiguration.debugRequest, !debugRequestRan else { return }
         debugRequestRan = true
@@ -18,12 +19,16 @@ extension MidgarSidebar {
             switch request {
             case "open":
                 open()
+                try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(1)))
+                MidgarLog.notice("Sidebar reads: \(debugSpokenLabels().joined(separator: " | "))", category: .ui)
             case "peek":
                 _ = debugPeek()
             case "end":
                 open()
                 try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(1)))
                 _ = debugScrollToEnd()
+                try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(1)))
+                MidgarLog.notice("Sidebar reads: \(debugSpokenLabels().joined(separator: " | "))", category: .ui)
             case "drag":
                 await debugDragBothWays()
             default:
@@ -89,6 +94,47 @@ extension MidgarSidebar {
         guard headsOpen, let panel = overlay?.panel else { return false }
         panel.debugScrollToEnd()
         return true
+    }
+
+    /// What VoiceOver reads in the panel on screen, element by element from the top: each label, its value, and
+    /// whether it is the selected one.
+    public func debugSpokenLabels() -> [String] {
+        overlay.map(Self.spokenElements(in:)) ?? []
+    }
+
+    /// The elements VoiceOver reads inside `root`, on screen, from the top.
+    static func spokenElements(in root: UIView) -> [String] {
+        var spoken: [(y: CGFloat, x: CGFloat, text: String)] = []
+        func walk(_ view: UIView) {
+            guard !view.isHidden, view.alpha > 0, !view.accessibilityElementsHidden else { return }
+            guard let text = spokenText(of: view) else {
+                view.subviews.forEach(walk)
+                return
+            }
+            let frame = view.convert(view.bounds, to: root)
+            guard frame.intersects(root.bounds) else { return }
+            spoken.append((frame.minY, frame.minX, text))
+        }
+        walk(root)
+        return spoken.sorted { ($0.y, $0.x) < ($1.y, $1.x) }.map(\.text)
+    }
+
+    /// One element's words: a view that says it is an element, or a list cell, which the system reads as one from its
+    /// own label or else its content's text, a rule that is only loaded while an assistive technology runs.
+    private static func spokenText(of view: UIView) -> String? {
+        let cell = view as? UICollectionViewListCell
+        let label: String?
+        if view.isAccessibilityElement {
+            label = view.accessibilityLabel
+        } else if let cell {
+            label = cell.accessibilityLabel ?? (cell.contentConfiguration as? UIListContentConfiguration)?.text
+        } else {
+            return nil
+        }
+        var words = [label, view.accessibilityValue].compactMap { $0 }.filter { !$0.isEmpty }
+        guard !words.isEmpty else { return nil }
+        if view.accessibilityTraits.contains(.selected) || cell?.isSelected == true { words.append("selected") }
+        return words.joined(separator: ", ")
     }
 
     /// Shows the first look now, whether or not it is still owed, and leaves what is owed as it was.

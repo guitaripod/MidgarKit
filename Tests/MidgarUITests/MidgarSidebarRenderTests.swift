@@ -51,19 +51,75 @@ import UIKit
         try await check("sidebar-end", size: CGSize(width: 393, height: 852), atEnd: true)
     }
 
+    /// A song's lead: a square cover, here one without a picture, which shows the note instead.
+    @Test func rendersASquareLeadWithoutAPictureWithItsMark() async throws {
+        var content = Self.content
+        let song = MidgarSidebarLead(
+            action: "Resume", title: "Idioteque", detail: "Radiohead", progress: 0.3, art: MidgarSidebarArt("missing"),
+            shape: .square, placeholderSymbol: "music.note"
+        )
+        content.sections[0].items[0] = MidgarSidebarItem(id: "resume", kind: .lead(song))
+        try await check("sidebar-square-lead", size: CGSize(width: 393, height: 852), content: content)
+    }
+
+    #if DEBUG
+    /// What VoiceOver reads down the open panel: the header's label and then its name and line, each row by its title,
+    /// the one standing for where the person is as selected, a locked row with what unlocks it, a section by its name.
+    @Test func readsTheOpenPanelAsVoiceOverWould() async throws {
+        let spoken = try await withOpenPanel(size: CGSize(width: 393, height: 852), content: Self.content) { _, overlay in
+            MidgarSidebar.spokenElements(in: overlay)
+        }
+        #expect(spoken.contains("Profile & Settings, Marcus Ahlberg, arch · Home network"), "\(spoken)")
+        #expect(spoken.contains("Home, selected"), "\(spoken)")
+        #expect(spoken.contains("Search"), "\(spoken)")
+        #expect(spoken.contains("Films, with Crucible Pro"), "\(spoken)")
+        #expect(spoken.contains("Library"), "\(spoken)")
+        #expect(spoken.firstIndex(of: "Home, selected") ?? .max < spoken.firstIndex(of: "Search") ?? 0, "\(spoken)")
+    }
+    #endif
+
+    /// A header whose label is its name says the name once.
+    @Test func aHeaderNamedByItsLabelSaysTheNameOnce() {
+        let named = MidgarSidebarHeader(name: "Flaccy", subtitle: "Trial · 5 days left")
+        #expect(MidgarSidebarHeaderButton.spokenValue(of: named) == "Trial · 5 days left")
+        let labelled = MidgarSidebarHeader(name: "Marcus", subtitle: "arch", spokenLabel: "Profile & Settings")
+        #expect(MidgarSidebarHeaderButton.spokenValue(of: labelled) == "Marcus, arch")
+        #expect(MidgarSidebarHeaderButton.spokenValue(of: MidgarSidebarHeader(name: "Flaccy", subtitle: "")) == nil)
+    }
+
     @Test func talliesWrapOnlyBetweenEachOther() {
         let line = MidgarSidebarStatusCell.line(of: ["1,284 episodes matched", "37 recaps written"])
         #expect(line == "1,284\u{00A0}episodes\u{00A0}matched\u{00A0}· 37\u{00A0}recaps\u{00A0}written")
         #expect(line.filter { $0 == " " }.count == 1)
     }
 
-    private func check(_ name: String, size: CGSize, folded: Set<String> = [], atEnd: Bool = false) async throws {
-        let light = try await snapshot(name, size: size, folded: folded, atEnd: atEnd, dark: false)
-        let dark = try await snapshot(name, size: size, folded: folded, atEnd: atEnd, dark: true)
+    private func check(_ name: String, size: CGSize, content: MidgarSidebarContent = Self.content, folded: Set<String> = [], atEnd: Bool = false) async throws {
+        let light = try await snapshot(name, size: size, content: content, folded: folded, atEnd: atEnd, dark: false)
+        let dark = try await snapshot(name, size: size, content: content, folded: folded, atEnd: atEnd, dark: true)
         #expect(light != dark, "\(name) looks the same in light and dark")
     }
 
-    private func snapshot(_ name: String, size: CGSize, folded: Set<String>, atEnd: Bool, dark: Bool) async throws -> Data {
+    private func snapshot(_ name: String, size: CGSize, content: MidgarSidebarContent, folded: Set<String>, atEnd: Bool, dark: Bool) async throws -> Data {
+        try await withOpenPanel(size: size, content: content, folded: folded, atEnd: atEnd, dark: dark) { window, _ in
+            let image = UIGraphicsImageRenderer(size: size).image { context in
+                window.layer.render(in: context.cgContext)
+            }
+            let data = try #require(image.pngData())
+            if let path = ProcessInfo.processInfo.environment["MIDGAR_SNAPSHOT_DIR"], !path.isEmpty {
+                let directory = URL(fileURLWithPath: path, isDirectory: true)
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try data.write(to: directory.appendingPathComponent("ios-\(name)-\(dark ? "dark" : "light").png"))
+            }
+            return data
+        }
+    }
+
+    /// The panel open over a striped screen in a window of `size`, standing on Home, handed to `body` once its stills
+    /// have landed.
+    private func withOpenPanel<T>(
+        size: CGSize, content: MidgarSidebarContent, folded: Set<String> = [], atEnd: Bool = false, dark: Bool = false,
+        _ body: (UIWindow, MidgarSidebarOverlayView) throws -> T
+    ) async throws -> T {
         let previousTheme = MidgarTheme.current
         MidgarTheme.install(RenderFixtures.theme, center: NotificationCenter())
         MidgarSidebarPanel.prefersGlass = false
@@ -98,9 +154,9 @@ import UIKit
         screen.view.frame = window.bounds
 
         let overlay = MidgarSidebarOverlayView(frame: screen.view.bounds, memory: memory, purchaseName: "Crucible Pro")
-        overlay.panel.images = { _ in Self.still() }
+        overlay.panel.images = { art in art.key == "still" ? Self.still() : nil }
         screen.view.addSubview(overlay)
-        overlay.panel.show(Self.content, standingOn: "home")
+        overlay.panel.show(content, standingOn: "home")
         overlay.place = 1
         try await Task.sleep(for: .milliseconds(600))
         screen.view.setNeedsLayout()
@@ -110,17 +166,7 @@ import UIKit
             try await Task.sleep(for: .milliseconds(600))
         }
         try await Task.sleep(for: .milliseconds(300))
-
-        let image = UIGraphicsImageRenderer(size: size).image { context in
-            window.layer.render(in: context.cgContext)
-        }
-        let data = try #require(image.pngData())
-        if let path = ProcessInfo.processInfo.environment["MIDGAR_SNAPSHOT_DIR"], !path.isEmpty {
-            let directory = URL(fileURLWithPath: path, isDirectory: true)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try data.write(to: directory.appendingPathComponent("ios-\(name)-\(dark ? "dark" : "light").png"))
-        }
-        return data
+        return try body(window, overlay)
     }
 
     /// A stand-in still: a dusk gradient with a horizon.

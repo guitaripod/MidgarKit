@@ -125,6 +125,12 @@ public struct MidgarSidebarRow: Hashable, Sendable {
 
 /// A card with a still, what a tap does, a title and a detail: "▶ Resume", "Severance", "S2 · E4 · 33 min left".
 public struct MidgarSidebarLead: Hashable, Sendable {
+    /// The still's shape, as the picture has it: a frame of a film, or a cover.
+    public enum Shape: String, Hashable, Sendable {
+        case wide
+        case square
+    }
+
     /// What a tap does: "Resume", "Play", "Continue".
     public var action: String
     /// The SF Symbol before the action, `play.fill` unless the action is something else.
@@ -134,15 +140,23 @@ public struct MidgarSidebarLead: Hashable, Sendable {
     /// How far in, from 0 to 1, drawn along the still's foot; nil for something not started.
     public var progress: Double?
     public var art: MidgarSidebarArt?
+    public var shape: Shape
+    /// The SF Symbol the still shows while it has no picture, such as a note for a song without a cover.
+    public var placeholderSymbol: String?
     public var spokenLabel: String
 
-    public init(action: String, actionSymbol: String = "play.fill", title: String, detail: String? = nil, progress: Double? = nil, art: MidgarSidebarArt? = nil, spokenLabel: String? = nil) {
+    public init(
+        action: String, actionSymbol: String = "play.fill", title: String, detail: String? = nil, progress: Double? = nil,
+        art: MidgarSidebarArt? = nil, shape: Shape = .wide, placeholderSymbol: String? = nil, spokenLabel: String? = nil
+    ) {
         self.action = action
         self.actionSymbol = actionSymbol
         self.title = title
         self.detail = detail
         self.progress = progress
         self.art = art
+        self.shape = shape
+        self.placeholderSymbol = placeholderSymbol
         self.spokenLabel = spokenLabel ?? "\(action) \(title)"
     }
 }
