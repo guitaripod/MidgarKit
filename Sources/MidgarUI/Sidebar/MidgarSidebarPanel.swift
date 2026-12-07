@@ -37,6 +37,8 @@ final class MidgarSidebarPanel: UIView {
     private let well = UIView()
     private let fade = CAGradientLayer()
     private var dataSource: UICollectionViewDiffableDataSource<Part, Entry>!
+    private var pictures: [MidgarSidebarArt: UIImage] = [:]
+    private var asked: Set<MidgarSidebarArt> = []
     private var headerHeight: NSLayoutConstraint?
     private(set) var content = MidgarSidebarContent()
     private var items: [String: MidgarSidebarItem] = [:]
@@ -224,7 +226,13 @@ final class MidgarSidebarPanel: UIView {
         case (let cell as UICollectionViewListCell, .row(let row)):
             var content = UIListContentConfiguration.sidebarCell()
             content.text = row.title
-            content.image = UIImage(systemName: row.symbol)
+            content.image = image(of: row)
+            if row.art != nil {
+                let standard = UIListContentConfiguration.ImageProperties.standardDimension
+                content.imageProperties.maximumSize = CGSize(width: MidgarSidebarStyle.rowArtSide, height: MidgarSidebarStyle.rowArtSide)
+                content.imageProperties.reservedLayoutSize = CGSize(width: standard, height: standard)
+                content.imageProperties.cornerRadius = MidgarSidebarStyle.rowArtRadius
+            }
             cell.contentConfiguration = content
             cell.backgroundConfiguration = Self.rowBackground()
             cell.accessories = (row.badge.map { [.label(text: $0)] } ?? []) + (locked == nil ? [] : [Self.lock()])
@@ -232,6 +240,30 @@ final class MidgarSidebarPanel: UIView {
         default:
             break
         }
+    }
+
+    /// The row's picture once it has arrived, or its symbol: the first draw of a row with art asks for the picture,
+    /// once, and the rows wearing it are drawn again when it comes.
+    private func image(of row: MidgarSidebarRow) -> UIImage? {
+        guard let art = row.art else { return UIImage(systemName: row.symbol) }
+        if let picture = pictures[art] { return picture }
+        if let images, asked.insert(art).inserted {
+            Task { [weak self] in
+                guard let picture = await images(art), let self, asked.contains(art) else { return }
+                pictures[art] = picture
+                redraw(items.values.filter { if case .row(let row) = $0.kind { row.art == art } else { false } }.map(\.id))
+            }
+        }
+        return UIImage(systemName: row.symbol)
+    }
+
+    /// Forgets the pictures of rows no longer listed, so a picture that changed under its key is asked for again.
+    private func keepPictures(of content: MidgarSidebarContent) {
+        let listed = Set(content.sections.flatMap(\.items).compactMap { item -> MidgarSidebarArt? in
+            if case .row(let row) = item.kind { row.art } else { nil }
+        })
+        pictures = pictures.filter { listed.contains($0.key) }
+        asked.formIntersection(listed)
     }
 
     private func lockedLabel(_ title: String) -> String {
@@ -256,6 +288,7 @@ final class MidgarSidebarPanel: UIView {
         let footerChanged = content.footer != self.content.footer
         self.content = content
         items = content.itemsByID
+        keepPictures(of: content)
         if !sameStructure { applySnapshots() }
         redraw(redrawn)
         if footerChanged, sameStructure, let indexPath = dataSource.indexPath(for: .footer), let cell = list.cellForItem(at: indexPath) as? MidgarSidebarFooterCell,

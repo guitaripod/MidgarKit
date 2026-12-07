@@ -90,8 +90,8 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         self.access = access
     }
 
-    public static func row(_ id: String, title: String, symbol: String, badge: String? = nil, spokenLabel: String? = nil, access: Access = .open) -> MidgarSidebarItem {
-        MidgarSidebarItem(id: id, kind: .row(MidgarSidebarRow(title: title, symbol: symbol, badge: badge, spokenLabel: spokenLabel)), access: access)
+    public static func row(_ id: String, title: String, symbol: String, badge: String? = nil, art: MidgarSidebarArt? = nil, spokenLabel: String? = nil, access: Access = .open) -> MidgarSidebarItem {
+        MidgarSidebarItem(id: id, kind: .row(MidgarSidebarRow(title: title, symbol: symbol, badge: badge, art: art, spokenLabel: spokenLabel)), access: access)
     }
 
     /// The name VoiceOver and the lock use for the item.
@@ -112,13 +112,17 @@ public struct MidgarSidebarRow: Hashable, Sendable {
     public var symbol: String
     /// A count or a word at the row's end: "3", "Beta".
     public var badge: String?
+    /// A picture drawn in place of the symbol in an app icon's shape, as the iPad's sidebar draws an app's own icon;
+    /// the symbol stands in until it arrives.
+    public var art: MidgarSidebarArt?
     /// What VoiceOver reads instead of the title, when the title alone says too little.
     public var spokenLabel: String?
 
-    public init(title: String, symbol: String, badge: String? = nil, spokenLabel: String? = nil) {
+    public init(title: String, symbol: String, badge: String? = nil, art: MidgarSidebarArt? = nil, spokenLabel: String? = nil) {
         self.title = title
         self.symbol = symbol
         self.badge = badge
+        self.art = art
         self.spokenLabel = spokenLabel
     }
 }

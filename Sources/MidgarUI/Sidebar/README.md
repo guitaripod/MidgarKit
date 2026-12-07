@@ -8,7 +8,7 @@ Each app decides what its sidebar lists, because the point is that app's iPad si
 
 `MidgarSidebarContent` is plain values: a header (`MidgarSidebarHeader`: a name, a line under it, an avatar of initials in the accent's gradient or the app's own picture), sections (`MidgarSidebarSection`, the first usually untitled; titled ones fold, and the folds are remembered), and a footer (`MidgarSidebarFooter`, such as the version). Every item (`MidgarSidebarItem`) has an id that is unique in the whole sidebar, a kind and an access:
 
-- `.row`: a symbol, a title and an optional badge (a count or a word), as the iPad's sidebar rows are. `MidgarSidebarItem.row("home", title:symbol:badge:)` makes one.
+- `.row`: a symbol, a title and an optional badge (a count or a word), as the iPad's sidebar rows are. `MidgarSidebarItem.row("home", title:symbol:badge:)` makes one. `art:` draws a picture in place of the symbol, in an app icon's shape, as the iPad's sidebar draws an app's own icon; the symbol stands in until the picture arrives.
 - `.lead`: the one thing to do next, as a card at the top: a still with a progress track, an action ("▶ Resume"), a title and a detail. The still is wide (`shape: .wide`, a film's frame) or `.square` (a song's cover), and `placeholderSymbol` shows a mark on it until a picture arrives, or for good when there is none.
 - `.status`: something that runs on its own, at a glance: a tile with a health dot (`asking`, `good`, `trouble`), a title, a status that can turn red (`isAlarming`) and tallies that wrap only between each other.
 - `.offer`: what a purchase or a setup brings: a tile, a title, a line and an action in the accent.

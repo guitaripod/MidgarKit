@@ -45,6 +45,9 @@ enum MidgarSidebarStyle {
     /// From iOS 26 the system runs a sidebar row's highlight to the list's own trailing edge, counting on a margin
     /// outside the list that this panel does not have.
     static let rowHighlightTrailingInset: CGFloat = 12
+    /// A row's picture, an app's icon at the size the system's sidebar draws a row's symbol, rounded as one.
+    static let rowArtSide: CGFloat = 24
+    static let rowArtRadius: CGFloat = rowArtSide * 0.225
     static let headerTop: CGFloat = 8
     static let headerPadding = UIEdgeInsets(top: 12, left: 20, bottom: 12, right: 20)
     static let headerSpacing: CGFloat = 12

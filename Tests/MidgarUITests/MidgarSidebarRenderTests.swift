@@ -23,6 +23,7 @@ import UIKit
             ]),
             MidgarSidebarSection(id: "you", title: "You", items: [
                 .row("you.watchlist", title: "Watchlist", symbol: "bookmark"),
+                .row("you.app", title: "Libra", symbol: "app", badge: "€412", art: MidgarSidebarArt("icon")),
                 .row("you.settings", title: "Settings", symbol: "gearshape"),
             ]),
             MidgarSidebarSection(id: "server", title: "Crucible Server", items: [
@@ -154,7 +155,7 @@ import UIKit
         screen.view.frame = window.bounds
 
         let overlay = MidgarSidebarOverlayView(frame: screen.view.bounds, memory: memory, purchaseName: "Crucible Pro")
-        overlay.panel.images = { art in art.key == "still" ? Self.still() : nil }
+        overlay.panel.images = { art in art.key == "still" ? Self.still() : art.key == "icon" ? Self.icon() : nil }
         screen.view.addSubview(overlay)
         overlay.panel.show(content, standingOn: "home")
         overlay.place = 1
@@ -167,6 +168,16 @@ import UIKit
         }
         try await Task.sleep(for: .milliseconds(300))
         return try body(window, overlay)
+    }
+
+    /// A stand-in app icon, square and unrounded, so the picture shows the row giving it an icon's corners.
+    private static func icon() -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 120, height: 120)).image { context in
+            UIColor(red: 0.04, green: 0.48, blue: 0.26, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 120, height: 120))
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 30, y: 52, width: 60, height: 16))
+        }
     }
 
     /// A stand-in still: a dusk gradient with a horizon.
