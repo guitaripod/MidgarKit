@@ -176,9 +176,15 @@ final class MidgarSidebarDragProbe: NSObject {
     }
 
     func finish() {
-        let line = "Sidebar drag: \(name), \(drag.frames) frames, \(drag.late) late, spring \(spring.frames) frames, \(spring.late) late"
+        let line = "Sidebar drag: \(name), \(Self.stretch(drag)), spring \(Self.stretch(spring))"
         MidgarLog.notice(line, category: .ui)
         stop()
+    }
+
+    /// One stretch as the line reads it, "21 frames, 0 late, worst 17 ms": the worst wait says how late, a whole frame
+    /// dropped or a slip of one refresh where an app held to 60 Hz meets a ProMotion screen's own pace.
+    private static func stretch(_ tally: MidgarFrameTally) -> String {
+        "\(tally.frames) frames, \(tally.late) late, worst \(MidgarFrameTally.milliseconds(tally.worstWait)) ms"
     }
 
     func stop() {
