@@ -131,11 +131,12 @@ extension MidgarSignals {
         MidgarSignalCatalog.entry(named: name)?.isAllowed(for: appID) ?? true
     }
 
-    /// What an app's launch does for diagnostics: answers where the install came from, sends the cards an earlier run could not, and on the platforms that have MetricKit subscribes to it, so crashes, freezes and the day's launch and memory figures arrive without the app asking. Does nothing outside an app's own process.
+    /// What an app's launch does for diagnostics: answers where the install came from, sends the cards an earlier run could not, and on the platforms that have MetricKit subscribes to it, so crashes, freezes and the day's launch and memory figures arrive without the app asking. It also stamps the crash trail with this run's start. Does nothing outside an app's own process.
     func startDiagnostics() async {
         guard MidgarSignalsPlatform.isApp(), hasAdopted else {
             return
         }
+        MidgarTrail.beginRun()
         await resolveInstallSource()
         await sendPendingCards()
         #if canImport(MetricKit) && (os(iOS) || os(macOS))

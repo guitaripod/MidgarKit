@@ -70,18 +70,20 @@ enum MidgarCrashCards {
     static let maximumTrail = 20
     static let keyFrames = 5
     static let trailSlack: TimeInterval = 3_600
+    static let windowRounding: TimeInterval = 60
 
     /// The cards of one payload, in the order crashes, launches, hangs, processor and disk faults. A diagnostic with no usable frame gives no card.
     ///
     /// - Parameters:
     ///   - data: The payload's JSON.
     ///   - appBinaries: The names of the binaries that ship inside the app (its executable, frameworks and extensions), which mark a frame as the app's own.
-    ///   - trail: The screens of the run that ended before this launch, with the time of the last one. It is attached to a crash only when that time falls inside the payload's window, give or take an hour, so a trail is never put on a crash from another run.
-    static func cards(fromDiagnosticJSON data: Data, appBinaries: Set<String>, trail: MidgarTrailSnapshot?) -> [MidgarCrashCard] {
+    ///   - trail: The screens of the run that ended before this launch, with when that run began and when its last screen came on. It is attached to a crash only when the crash can have happened in that run, so a trail is never put on a crash from another run.
+    ///   - timeZone: The zone MetricKit wrote the payload's times in when they carry none, which is the device's own.
+    static func cards(fromDiagnosticJSON data: Data, appBinaries: Set<String>, trail: MidgarTrailSnapshot?, timeZone: TimeZone = .current) -> [MidgarCrashCard] {
         guard let payload = try? JSONDecoder().decode(Payload.self, from: data) else {
             return []
         }
-        let crashTrail = trailFor(payload, trail)
+        let crashTrail = trailFor(payload, trail, timeZone: timeZone)
         let groups: [(MidgarCrashCard.Kind, [Diagnostic]?, [String]?)] = [
             (.crash, payload.crashDiagnostics, crashTrail),
             (.launch, payload.appLaunchDiagnostics, nil),
@@ -116,13 +118,23 @@ enum MidgarCrashCards {
         )
     }
 
-    /// The trail to put on this payload's crashes: the last twenty screens of the run before this launch, when its last mark falls inside the payload's window.
-    private static func trailFor(_ payload: Payload, _ trail: MidgarTrailSnapshot?) -> [String]? {
-        guard let trail, !trail.screens.isEmpty, let begin = payload.timeStampBegin.flatMap(date), let end = payload.timeStampEnd.flatMap(date) else {
+    /// The trail to put on this payload's crashes: the last twenty screens of the run before this launch, when the crash can have happened in that run. A stamped run qualifies when it began and marked its last screen before the payload's window ended; the window's times are cut to the minute, so a minute is allowed. An unstamped trail from an older MidgarKit qualifies when its last mark falls inside the window, give or take an hour.
+    private static func trailFor(_ payload: Payload, _ trail: MidgarTrailSnapshot?, timeZone: TimeZone) -> [String]? {
+        guard let trail, !trail.screens.isEmpty,
+              let begin = payload.timeStampBegin.flatMap({ date($0, timeZone: timeZone) }),
+              let end = payload.timeStampEnd.flatMap({ date($0, timeZone: timeZone) })
+        else {
             return nil
         }
-        guard trail.at >= begin.addingTimeInterval(-trailSlack), trail.at <= end.addingTimeInterval(trailSlack) else {
-            return nil
+        let latest = end.addingTimeInterval(windowRounding)
+        if let started = trail.started {
+            guard started <= latest, trail.at <= latest else {
+                return nil
+            }
+        } else {
+            guard trail.at >= begin.addingTimeInterval(-trailSlack), trail.at <= end.addingTimeInterval(trailSlack) else {
+                return nil
+            }
         }
         return Array(trail.screens.filter(MidgarTrail.isScreenID).suffix(maximumTrail))
     }
@@ -213,11 +225,18 @@ enum MidgarCrashCards {
         text.range(of: pattern, options: .regularExpression).map { String(text[$0]) }
     }
 
-    private static func date(_ text: String) -> Date? {
+    /// A payload time. MetricKit writes `2026-11-24 20:33:00` in the device's zone with no offset (read from real iOS 18 payloads); an offset, when one is written, wins.
+    private static func date(_ text: String, timeZone: TimeZone) -> Date? {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
-        return formatter.date(from: text)
+        formatter.timeZone = timeZone
+        for format in ["yyyy-MM-dd HH:mm:ss Z", "yyyy-MM-dd HH:mm:ss"] {
+            formatter.dateFormat = format
+            if let moment = formatter.date(from: text) {
+                return moment
+            }
+        }
+        return nil
     }
 
     private struct Payload: Decodable {

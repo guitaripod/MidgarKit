@@ -18,8 +18,8 @@ private func crash(
     return #"{"callStackTree":{"callStackPerThread":true,"callStacks":[{"threadAttributed":false,"callStackRootFrames":[\#(frame("libsystem_kernel.dylib", systemUUID, 1))]},{"threadAttributed":true,"callStackRootFrames":[\#(chain)]}]},"diagnosticMetaData":{\#(meta)}}"#
 }
 
-private func payload(crashes: [String] = [], hangs: [String] = [], extra: String = "") -> Data {
-    Data(#"{"timeStampBegin":"2026-11-20 00:00:00 +0000","timeStampEnd":"2026-11-21 00:00:00 +0000","crashDiagnostics":[\#(crashes.joined(separator: ","))],"hangDiagnostics":[\#(hangs.joined(separator: ","))]\#(extra)}"#.utf8)
+private func payload(crashes: [String] = [], hangs: [String] = [], extra: String = "", window: String? = nil) -> Data {
+    Data(#"{"timeStampBegin":"\#(window ?? "2026-11-20 00:00:00 +0000")","timeStampEnd":"\#(window ?? "2026-11-21 00:00:00 +0000")","crashDiagnostics":[\#(crashes.joined(separator: ","))],"hangDiagnostics":[\#(hangs.joined(separator: ","))]\#(extra)}"#.utf8)
 }
 
 private func cards(_ data: Data, trail: MidgarTrailSnapshot? = nil) -> [MidgarCrashCard] {
@@ -202,7 +202,7 @@ private func day(_ text: String) -> Date {
     @Test func theStoreKeepsTheLastTwentyAndLeavesThemForTheNextRun() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("trail-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: file) }
-        let first = MidgarTrailStore(fileURL: file)
+        let first = MidgarTrailStore(fileURL: file, started: day("2026-11-20T18:00:00Z"))
         #expect(first.previous == nil)
         for index in 0..<25 {
             first.mark("screen_\(index)", at: day("2026-11-20T18:30:00Z"))
@@ -211,11 +211,47 @@ private func day(_ text: String) -> Date {
         #expect(first.current == (5..<25).map { "screen_\($0)" })
 
         let next = MidgarTrailStore(fileURL: file)
-        #expect(next.previous == MidgarTrailSnapshot(screens: (5..<25).map { "screen_\($0)" }, at: day("2026-11-20T18:30:00Z")))
+        #expect(next.previous == MidgarTrailSnapshot(screens: (5..<25).map { "screen_\($0)" }, at: day("2026-11-20T18:30:00Z"), started: day("2026-11-20T18:00:00Z")))
         #expect(next.current.isEmpty)
         next.clear()
         next.waitForWrites()
         #expect(MidgarTrailStore(fileURL: file).previous == nil)
+    }
+
+    @Test func aRealPayloadsZonelessLocalTimesFindTheTrail() throws {
+        let helsinki = try #require(TimeZone(identifier: "Europe/Helsinki"))
+        let real = Data(#"{"timeStampBegin":"2026-11-24 20:33:00","timeStampEnd":"2026-11-24 20:33:00","crashDiagnostics":[\#(crash())]}"#.utf8)
+        let run = MidgarTrailSnapshot(screens: ["library", "player"], at: day("2026-11-24T18:32:40Z"), started: day("2026-11-24T18:20:00Z"))
+        let card = try #require(MidgarCrashCards.cards(fromDiagnosticJSON: real, appBinaries: binaries, trail: run, timeZone: helsinki).first)
+        #expect(card.trail == ["library", "player"])
+    }
+
+    @Test func aStampedRunCarriesItsTrailHoweverLongItsLastScreenStayedOn() throws {
+        let crashed = payload(crashes: [crash()], window: "2026-11-24 23:00:00 +0000")
+        let listening = MidgarTrailSnapshot(screens: ["player"], at: day("2026-11-24T18:00:00Z"), started: day("2026-11-24T17:55:00Z"))
+        #expect(try #require(cards(crashed, trail: listening).first).trail == ["player"])
+    }
+
+    @Test func aRunThatBeganAfterTheCrashLendsItNoTrail() throws {
+        let crashed = payload(crashes: [crash()], window: "2026-11-24 18:00:00 +0000")
+        let later = MidgarTrailSnapshot(screens: ["player"], at: day("2026-11-24T18:10:00Z"), started: day("2026-11-24T18:05:00Z"))
+        #expect(try #require(cards(crashed, trail: later).first).trail == nil)
+        let markedAfter = MidgarTrailSnapshot(screens: ["player"], at: day("2026-11-24T18:03:00Z"), started: day("2026-11-24T17:00:00Z"))
+        #expect(try #require(cards(crashed, trail: markedAfter).first).trail == nil)
+        let sameMinute = MidgarTrailSnapshot(screens: ["player"], at: day("2026-11-24T18:00:40Z"), started: day("2026-11-24T17:00:00Z"))
+        #expect(try #require(cards(crashed, trail: sameMinute).first).trail == ["player"])
+    }
+
+    @Test func beginningARunStampsTheFileSoAnOlderRunsScreensAreGone() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("trail-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data(#"{"screens":["album"],"at":785000000}"#.utf8).write(to: file)
+        let old = MidgarTrailStore(fileURL: file, started: day("2026-11-24T18:00:00Z"))
+        #expect(old.previous == MidgarTrailSnapshot(screens: ["album"], at: Date(timeIntervalSinceReferenceDate: 785_000_000), started: nil))
+        old.begin()
+        old.waitForWrites()
+        let next = MidgarTrailStore(fileURL: file)
+        #expect(next.previous == MidgarTrailSnapshot(screens: [], at: day("2026-11-24T18:00:00Z"), started: day("2026-11-24T18:00:00Z")))
     }
 
     @Test func aScreenIsAShortLowercaseId() {

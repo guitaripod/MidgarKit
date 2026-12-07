@@ -1,9 +1,10 @@
 import Foundation
 
-/// The screens of one run, oldest first, and when the last was marked.
+/// The screens of one run, oldest first, when the last was marked, and when the run began. A file from before runs were stamped has no `started`.
 struct MidgarTrailSnapshot: Sendable, Equatable, Codable {
     var screens: [String]
     var at: Date
+    var started: Date?
 }
 
 /// The last twenty screens a person passed through, kept so a crash report can say where it happened.
@@ -29,6 +30,15 @@ public enum MidgarTrail {
         MidgarTrailStore.shared.previous
     }
 
+    /// Stamps the file with this run's start, so a crash report read in a later launch can tell this run's trail from an older one even when this run marks nothing. Signals call it at every app launch; nothing is written while usage counts are off.
+    static func beginRun() {
+        guard MidgarSignals.isEnabled else {
+            MidgarTrailStore.shared.clear()
+            return
+        }
+        MidgarTrailStore.shared.begin()
+    }
+
     /// Whether the text is a screen id: a lowercase letter, then lowercase letters, digits and underscores, at most 40 bytes in all. Checked byte by byte, because a mark runs on the main thread each time a screen comes on and a regular expression would be compiled every time.
     static func isScreenID(_ text: String) -> Bool {
         let bytes = text.utf8
@@ -51,11 +61,14 @@ final class MidgarTrailStore: @unchecked Sendable {
     private let lock = NSLock()
     private let writer = DispatchQueue(label: "cc.midgarcorp.trail", qos: .utility)
     private var ring: [String] = []
+    private var lastMark: Date?
     private let loaded: MidgarTrailSnapshot?
+    private let started: Date
 
     /// Reads what the last run left in the file before this run writes to it.
-    init(fileURL: URL) {
+    init(fileURL: URL, started: Date = Date()) {
         self.fileURL = fileURL
+        self.started = started
         loaded = (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode(MidgarTrailSnapshot.self, from: $0) }
     }
 
@@ -73,8 +86,21 @@ final class MidgarTrailStore: @unchecked Sendable {
             if ring.count > MidgarTrail.capacity {
                 ring.removeFirst(ring.count - MidgarTrail.capacity)
             }
-            return MidgarTrailSnapshot(screens: ring, at: moment)
+            lastMark = moment
+            return MidgarTrailSnapshot(screens: ring, at: moment, started: started)
         }
+        write(snapshot)
+    }
+
+    /// Writes this run's trail as it stands, stamped with the run's start, so the file no longer holds an older run's screens.
+    func begin() {
+        let snapshot = lock.withLock {
+            MidgarTrailSnapshot(screens: ring, at: lastMark ?? started, started: started)
+        }
+        write(snapshot)
+    }
+
+    private func write(_ snapshot: MidgarTrailSnapshot) {
         let url = fileURL
         writer.async {
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
