@@ -33,6 +33,18 @@ sidebar.reload()                  // what it lists changed
 
 The delegate (`MidgarSidebarDelegate`) gives the content, the id standing for where the person is, and the screen in front while the sidebar may open over it (nil anywhere else), and hears selections once the panel is already on its way out. `sidebarYieldsToSystem` returns `MidgarSidebar.systemSidebarRule(traits)` for an app whose wide windows have a sidebar of the system's own (an iPad, and from iOS 27 a wide iPhone window), or `padRule` for one whose iPad keeps its own layout. `MidgarSidebarSwipe` picks the swipe: `edgeAndContent` (the default), `edgeOnly` for screens full of things that drag, or `none` for the button alone.
 
+## Wiring it in SwiftUI
+
+Apply `midgarSidebar` once, at the app's root view; it installs one sidebar on the window's root view controller (a second application logs an error and adds nothing) and does nothing on an iPad or off iOS:
+
+```swift
+NavigationStack(path: $path) { Home().toolbar { ToolbarItem(placement: .topBarLeading) { MidgarSidebarButton(isOpen: $isOpen) } } }
+    .midgarSidebar(content: { outline.content(model) }, standing: place, isAtRoot: path.isEmpty, isOpen: $isOpen,
+                   onSelect: go, onLocked: { paywall = .init(leading: $0) }, art: { await stills.cgImage($0) })
+```
+
+`content` is read whenever the panel rests and whenever the view updates, `isAtRoot: false` puts an open panel away at once and refuses to open it, and `isOpen` follows the panel both ways. The swipe defaults to the left edge only. `MidgarSidebarHostTests` cover the binding, the root rule and a second application; `Examples/MidgarDemo` runs this shell with `MIDGAR_DEMO_SHELL=swiftui` (`MIDGAR_DEMO_DEPTH=1` starts one screen in).
+
 ## What it does by itself
 
 - The panel follows the finger point for point, gives way with growing resistance past open, and leaves the finger at the finger's own speed on a spring (`MidgarDrawerMotion`), so a flick throws it and a slow drag sets it down; a touch catches it in flight. It lands with a thud as hard as it was thrown (`MidgarHaptics.thud(strength:)`).

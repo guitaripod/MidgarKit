@@ -65,7 +65,7 @@ public final class MidgarSidebar: NSObject {
 
     /// Starts listening for the swipe that opens the sidebar.
     public func install() {
-        guard let view = host?.view else { return }
+        guard let view = host?.view, edgePan.view == nil else { return }
         edgePan.edges = .left
         for recognizer in [edgePan, pan] {
             recognizer.addTarget(self, action: #selector(dragged(_:)))
@@ -73,6 +73,26 @@ public final class MidgarSidebar: NSObject {
             recognizer.maximumNumberOfTouches = 1
             view.addGestureRecognizer(recognizer)
         }
+    }
+
+    /// Takes the sidebar out of its host at once: the swipe stops listening and the panel is gone.
+    public func uninstall() {
+        halt()
+        peekWait?.cancel()
+        peekWait = nil
+        isDragging = false
+        for recognizer in [edgePan, pan] {
+            recognizer.view?.removeGestureRecognizer(recognizer)
+            recognizer.removeTarget(self, action: nil)
+        }
+        #if DEBUG
+        probe?.stop()
+        probe = nil
+        #endif
+        overlay?.removeFromSuperview()
+        overlay = nil
+        isShown = false
+        headsOpen = false
     }
 
     /// Whether this window has the sidebar at all: one with a sidebar of the system's own has that instead.
@@ -270,17 +290,20 @@ public final class MidgarSidebar: NSObject {
         } else {
             isShown = false
             overlay.isUserInteractionEnabled = false
+            delegate?.sidebarDidClose(self)
         }
         refresh(overlay.panel)
     }
 
     func shutNow() {
+        let wasShown = isShown
         halt()
         isDragging = false
         put(0)
         setHeading(false)
         isShown = false
         overlay.map { refresh($0.panel) }
+        if wasShown { delegate?.sidebarDidClose(self) }
     }
 
     // MARK: - The panel

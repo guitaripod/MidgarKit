@@ -62,49 +62,11 @@ final class SidebarDemoHost: UIViewController {
         sheet.addAction(UIAlertAction(title: "Not Now", style: .cancel))
         stack.present(sheet, animated: true)
     }
-
-    /// The demo's stand-in still: a dusk gradient with a horizon.
-    private static func still() -> UIImage {
-        UIGraphicsImageRenderer(size: CGSize(width: 320, height: 180)).image { context in
-            let colors = [UIColor(red: 0.16, green: 0.14, blue: 0.33, alpha: 1).cgColor, UIColor(red: 0.95, green: 0.63, blue: 0.34, alpha: 1).cgColor]
-            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1]) else { return }
-            context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 180), options: [])
-            UIColor.black.withAlphaComponent(0.6).setFill()
-            context.fill(CGRect(x: 0, y: 120, width: 320, height: 60))
-        }
-    }
 }
 
 extension SidebarDemoHost: MidgarSidebarDelegate {
     func sidebarContent(_ sidebar: MidgarSidebar) -> MidgarSidebarContent {
-        let access: MidgarSidebarItem.Access = isUnlocked ? .open : .locked(feature: "Collections")
-        return MidgarSidebarContent(
-            header: MidgarSidebarHeader(name: "Midgar Demo", subtitle: "Every kind of item"),
-            sections: [
-                MidgarSidebarSection(id: "places", items: [
-                    MidgarSidebarItem(id: "resume", kind: .lead(MidgarSidebarLead(action: "Resume", title: "The Long Dusk", detail: "Chapter 3 · 12 min left", progress: 0.42, art: MidgarSidebarArt("dusk")))),
-                    .row("home", title: "Home", symbol: "house"),
-                    .row("portal", title: "Portal", symbol: "square.grid.2x2"),
-                    .row("downloads", title: "Downloads", symbol: "arrow.down.circle", badge: downloads > 0 ? "\(downloads)" : nil),
-                    .row("live", title: "Live", symbol: "antenna.radiowaves.left.and.right", badge: "Beta"),
-                ]),
-                MidgarSidebarSection(id: "collections", title: "Collections", items: [
-                    .row("favourites", title: "Favourites", symbol: "star", access: access),
-                    .row("archive", title: "Archive", symbol: "archivebox", access: access),
-                ]),
-                MidgarSidebarSection(id: "you", title: "You", items: [
-                    .row("watchlist", title: "Watchlist", symbol: "bookmark"),
-                    .row("settings", title: "Settings", symbol: "gearshape"),
-                ]),
-                MidgarSidebarSection(id: "service", title: "Service", items: [
-                    MidgarSidebarItem(id: "server", kind: .status(MidgarSidebarStatus(symbol: "server.rack", health: .good, title: "arch", status: "Ready", tallies: ["1,284 matched", "37 written"]))),
-                    MidgarSidebarItem(id: "credits", kind: .status(MidgarSidebarStatus(symbol: "creditcard", health: .trouble, title: "Credits", status: "None left", isAlarming: true))),
-                    MidgarSidebarItem(id: "setup", kind: .offer(MidgarSidebarOffer(symbol: "sparkles", title: "Set up the server", body: "Free, in about two minutes.", action: "Set Up"))),
-                    MidgarSidebarItem(id: "picks", kind: .offer(MidgarSidebarOffer(symbol: "wand.and.stars", title: "What to Watch", body: "Picks from your own library.", action: "Try Pro")), access: isUnlocked ? .open : .locked(feature: "What to Watch")),
-                ]),
-            ],
-            footer: MidgarSidebarFooter(text: "Midgar Demo 1.0", symbol: "sparkles")
-        )
+        SidebarDemoOutline.content(isUnlocked: isUnlocked, downloads: downloads)
     }
 
     func sidebarStandingItem(_ sidebar: MidgarSidebar) -> String? {
@@ -143,7 +105,7 @@ extension SidebarDemoHost: MidgarSidebarDelegate {
     }
 
     func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage? {
-        Self.still()
+        UIImage(cgImage: SidebarDemoOutline.still())
     }
 }
 

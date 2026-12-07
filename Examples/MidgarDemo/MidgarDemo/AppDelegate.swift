@@ -1,4 +1,5 @@
 import MidgarKit
+import SwiftUI
 import UIKit
 
 @main
@@ -26,11 +27,17 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = SidebarDemoHost()
+        window.rootViewController = Self.root()
         window.makeKeyAndVisible()
         self.window = window
         #if DEBUG
         MidgarSelfTest.autorun()
         #endif
+    }
+
+    /// The UIKit shell, or the SwiftUI one when `MIDGAR_DEMO_SHELL=swiftui`.
+    private static func root() -> UIViewController {
+        guard ProcessInfo.processInfo.environment["MIDGAR_DEMO_SHELL"] == "swiftui" else { return SidebarDemoHost() }
+        return UIHostingController(rootView: SidebarSwiftUIDemo())
     }
 }

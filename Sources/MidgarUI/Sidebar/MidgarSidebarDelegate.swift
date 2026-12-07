@@ -30,6 +30,8 @@ public protocol MidgarSidebarDelegate: AnyObject {
     func sidebarCanPeek(_ sidebar: MidgarSidebar) -> Bool
     /// The panel came to rest open.
     func sidebarDidOpen(_ sidebar: MidgarSidebar)
+    /// The panel is shut again, landed or put away at once.
+    func sidebarDidClose(_ sidebar: MidgarSidebar)
     /// The picture for `art`, when the sidebar shows something that has one.
     func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage?
 }
@@ -41,6 +43,7 @@ extension MidgarSidebarDelegate {
     public func sidebar(_ sidebar: MidgarSidebar, keepsSwipeAt view: UIView) -> Bool { false }
     public func sidebarCanPeek(_ sidebar: MidgarSidebar) -> Bool { true }
     public func sidebarDidOpen(_ sidebar: MidgarSidebar) {}
+    public func sidebarDidClose(_ sidebar: MidgarSidebar) {}
     public func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage? { nil }
 }
 
