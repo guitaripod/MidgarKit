@@ -122,6 +122,7 @@ struct MidgarPlanPaywallContent: View {
             await rehearseTour()
             #endif
         }
+        .onChange(of: model.selectedID) { _, _ in focusSelectedPlan() }
     }
 
     #if DEBUG
@@ -448,8 +449,13 @@ struct MidgarPlanPaywallContent: View {
 
     private func focusSelectedPlan() {
         #if os(tvOS)
+        guard focus == nil || focus == .dismiss || focus == .restore else { return }
         if let id = model.selectedID {
             focus = .plan(id)
+        } else if dismiss != nil {
+            focus = .dismiss
+        } else {
+            focus = .restore
         }
         #endif
     }

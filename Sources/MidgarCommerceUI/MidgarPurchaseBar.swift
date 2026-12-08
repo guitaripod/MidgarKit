@@ -88,7 +88,10 @@ struct MidgarPurchaseBar: View {
     }
 
     private var purchaseButton: some View {
-        Button(action: purchase) {
+        Button {
+            guard !isPurchasing, !isRestoring else { return }
+            purchase()
+        } label: {
             ZStack {
                 Text(verbatim: buttonTitle)
                     .midgarFont(.headline)
@@ -106,7 +109,8 @@ struct MidgarPurchaseBar: View {
         }
         .midgarPurchaseButtonStyle()
         .tint(theme.accent.color)
-        .disabled(plan == nil || isPurchasing || isRestoring)
+        .disabled(plan == nil)
+        .opacity(isPurchasing || isRestoring ? 0.7 : 1)
         .focused(focus, equals: .purchase)
         .modifier(MidgarDefaultAction())
     }

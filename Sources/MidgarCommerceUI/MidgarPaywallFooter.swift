@@ -83,9 +83,12 @@ struct MidgarPaywallFooter: View {
     private var accountActions: some View {
         if let redeem {
             Button(MidgarCommerceUIStrings.redeemCode, action: redeem)
-                .buttonStyle(.plain)
+                .midgarFooterLinkStyle()
         }
-        Button(action: restore) {
+        Button {
+            guard !isRestoring else { return }
+            restore()
+        } label: {
             if isRestoring {
                 ProgressView()
                     .controlSize(.small)
@@ -94,12 +97,11 @@ struct MidgarPaywallFooter: View {
                 Text(MidgarCommerceUIStrings.restorePurchases)
             }
         }
-        .buttonStyle(.plain)
-        .disabled(isRestoring)
+        .midgarFooterLinkStyle()
         .modifier(MidgarRestoreFocus(focus: focus))
         if let dismiss {
             Button(dismiss.title, action: dismiss.action)
-                .buttonStyle(.plain)
+                .midgarFooterLinkStyle()
                 .foregroundStyle(theme.secondaryLabel.color)
                 .modifier(MidgarDismissFocus(focus: focus))
         }
@@ -121,6 +123,33 @@ struct MidgarPaywallFooter: View {
         Link(MidgarCommerceUIStrings.termsOfUse, destination: links.termsOfUse)
         Link(MidgarCommerceUIStrings.privacyPolicy, destination: links.privacyPolicy)
         #endif
+    }
+}
+
+/// The paywall's footer links as buttons: plain text elsewhere, and on the television a platter the remote can see.
+private extension View {
+    @ViewBuilder
+    func midgarFooterLinkStyle() -> some View {
+        #if os(tvOS)
+        buttonStyle(MidgarFooterLinkStyle())
+        #else
+        buttonStyle(.plain)
+        #endif
+    }
+}
+
+/// A footer link under the remote's focus: a soft platter and the slightest lift, so Restore Purchases and Not now
+/// answer the focus engine the way every other control on the television does.
+private struct MidgarFooterLinkStyle: ButtonStyle {
+    @Environment(\.isFocused) private var isFocused
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(.white.opacity(isFocused ? 0.22 : 0)))
+            .scaleEffect(configuration.isPressed ? 0.98 : (isFocused ? 1.04 : 1))
+            .animation(.easeOut(duration: 0.15), value: isFocused)
     }
 }
 
