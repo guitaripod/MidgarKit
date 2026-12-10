@@ -52,7 +52,7 @@ public struct MidgarIntelligence: MidgarLanguageModel {
     }
 
     public func respond(to prompt: MidgarPrompt) async throws -> MidgarCompletion {
-        let plan = try plan(for: prompt)
+        let plan = try planned(for: prompt)
         switch plan {
         case .cloud:
             return try await cloud.respond(to: prompt)
@@ -86,6 +86,16 @@ public struct MidgarIntelligence: MidgarLanguageModel {
     enum Plan {
         case cloud
         case onDevice(cloudFallback: Bool)
+    }
+
+    /// ``plan(for:)`` for a caller that is about to answer, reporting a route that was refused or cannot serve before any model is asked.
+    func planned(for prompt: MidgarPrompt) throws -> Plan {
+        do {
+            return try plan(for: prompt)
+        } catch {
+            MidgarIntelligenceFault.report(error, operation: "no route")
+            throw error
+        }
     }
 
     func plan(for prompt: MidgarPrompt) throws -> Plan {
@@ -125,10 +135,17 @@ public struct MidgarIntelligence: MidgarLanguageModel {
         let errorType = String(describing: type(of: error))
         guard fallback, isInfrastructureFailure(error) else {
             logger("intelligence route=none reason=onDeviceFailed error=\(errorType) fallback=\(fallback ? "refused" : "killed")")
-            throw (error as? MidgarIntelligenceError) ?? MidgarIntelligenceError.onDeviceFailed(errorType: errorType)
+            let failure = onDeviceFailure(error)
+            MidgarIntelligenceFault.report(failure, operation: "on-device call failed")
+            throw failure
         }
         logger("intelligence route=cloud reason=onDeviceFailed error=\(errorType)")
         return try await cloudAttempt()
+    }
+
+    /// The error an on-device failure surfaces as: a typed intelligence error as it is, any other failure as ``MidgarIntelligenceError/onDeviceFailed(errorType:)`` with only the type's name.
+    func onDeviceFailure(_ error: any Error) -> MidgarIntelligenceError {
+        (error as? MidgarIntelligenceError) ?? .onDeviceFailed(errorType: String(describing: type(of: error)))
     }
 
     /// True for failures where the cloud may stand in for the device: the model or its assets are unavailable, or the call timed out. A refusal, an empty or rewritten answer or any other failure says something about the prompt or the answer, not about the device.

@@ -236,8 +236,10 @@ public actor MidgarStore {
         do {
             outcome = try await storeKit.purchase(productID: productID, appAccountToken: token, confirmation: confirmation)
         } catch let error as MidgarStoreError {
+            MidgarStoreFault.report(error, domain: .purchase, operation: "purchase failed")
             throw error
         } catch {
+            MidgarStoreFault.report(error, domain: .purchase, operation: "purchase failed")
             throw MidgarStoreError.storeKit(String(describing: error))
         }
         switch outcome {
@@ -248,7 +250,12 @@ public actor MidgarStore {
         case .userCancelled:
             return .cancelled
         case .success(let verification):
-            try await handle(verification, origin: .purchase)
+            do {
+                try await handle(verification, origin: .purchase)
+            } catch {
+                MidgarStoreFault.report(error, domain: .purchase, operation: "purchase could not be verified")
+                throw error
+            }
             guard case .verified(let transaction) = verification else {
                 throw MidgarStoreError.unverifiedTransaction(productID: productID)
             }
@@ -262,6 +269,7 @@ public actor MidgarStore {
         do {
             try await storeKit.sync()
         } catch {
+            MidgarStoreFault.report(error, domain: .restore, operation: "restore failed")
             throw MidgarStoreError.storeKit(String(describing: error))
         }
         enqueueCurrentEntitlements(await storeKit.currentEntitlements(), context: "restore")

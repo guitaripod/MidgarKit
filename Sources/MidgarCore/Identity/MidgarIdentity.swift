@@ -105,10 +105,20 @@ public actor MidgarIdentity {
             if let cached {
                 return cached.midgarId
             }
-            if let stored = try await normalized({ try store.readSession() }) {
+            if let stored = try await storedSession() {
                 return stored.midgarId
             }
             return try await currentSession(allowMint: true).midgarId
+        }
+    }
+
+    /// The session stored for this app, reporting a keychain that cannot read it before the failure reaches the caller. The session flow reports its own failures once it runs.
+    private func storedSession() async throws -> StoredSession? {
+        do {
+            return try await normalized { try store.readSession() }
+        } catch {
+            reportFault(error)
+            throw error
         }
     }
 
@@ -167,6 +177,7 @@ public actor MidgarIdentity {
             result = .success(session)
         } catch {
             log.warning("identity: no session (\(Self.failureKind(error)))")
+            reportFault(error)
             result = .failure(error)
         }
         flight = nil

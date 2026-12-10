@@ -304,4 +304,76 @@ extension MidgarIdentity {
             neverRetries: neverRetries
         )
     }
+
+    /// The `error.hit` code for a failed session flow: the closed-set code that fits the thrown error, or nil when the caller cancelled or the flow only reported that the identity is gone.
+    static func faultCode(for error: any Error) -> MidgarSignal.FaultCode? {
+        if error is CancellationError || error is MidgarIdentityGone {
+            return nil
+        }
+        if let http = error as? MidgarHTTPError {
+            return faultCode(for: http)
+        }
+        if let urlError = error as? URLError {
+            return faultCode(for: urlError)
+        }
+        guard let failure = error as? MidgarIdentityError else {
+            return .unknown
+        }
+        switch failure {
+        case .http(let http):
+            return faultCode(for: http)
+        case .attestation(.unavailable):
+            return .offline
+        case .attestation(.unsupported):
+            return .unsupported
+        case .attestation(.invalidKey), .attestation(.failed):
+            return .unknown
+        case .corruptSharedItem:
+            return .corrupt
+        case .malformedResponse:
+            return .server
+        case .keychain, .credentialPendingSync, .credentialUnavailable:
+            return .unknown
+        }
+    }
+
+    /// The code for a failed identity request: no connection (offline), a timeout, a refused session (refused), or a server that could not answer.
+    private static func faultCode(for http: MidgarHTTPError) -> MidgarSignal.FaultCode? {
+        switch http {
+        case .offline:
+            return .offline
+        case .timeout:
+            return .timeout
+        case .unauthorized, .tokenUnavailable:
+            return .refused
+        case .paymentRequired:
+            return .denied
+        case .rateLimited, .notFound, .server, .decoding, .invalidRequest:
+            return .server
+        case .cancelled:
+            return nil
+        }
+    }
+
+    /// The code for a failed identity URL session call.
+    private static func faultCode(for error: URLError) -> MidgarSignal.FaultCode? {
+        switch error.code {
+        case .cancelled:
+            return nil
+        case .timedOut:
+            return .timeout
+        case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .dataNotAllowed:
+            return .offline
+        default:
+            return .unknown
+        }
+    }
+
+    /// Writes one failed session flow to the log and counts it once a day as `error.hit` under domain `network`. The message names the failure case, never a token, credential or Midgar ID.
+    func reportFault(_ error: any Error) {
+        guard let code = Self.faultCode(for: error) else {
+            return
+        }
+        MidgarLog.failure(.network, code, "identity: no session (\(Self.failureKind(error)))", category: .account)
+    }
 }

@@ -4,12 +4,17 @@ import MidgarCore
 extension MidgarStore {
     /// Brings everything up to date: StoreKit's current entitlements, the queued reports, the ledger's answer. Call it when the app comes to the foreground (the store also observes that itself) and whenever a screen needs fresh entitlements. Calls that overlap share one run, and a call that arrives mid-run makes it run once more so nothing it saw is stale.
     public func refresh() async {
+        await refresh(reportingLedgerFailure: true)
+    }
+
+    /// The one run the public refresh and the background retry share, so overlapping calls still do one pass. A refresh the app asked for reports a ledger it could not reach; the retry already knows the ledger is unavailable and must not report that same failure on every attempt.
+    private func refresh(reportingLedgerFailure: Bool) async {
         if let running = syncTask {
             rerunRequested = true
             await running.value
             return
         }
-        let task = Task { await self.performRefresh() }
+        let task = Task { await self.performRefresh(reportingLedgerFailure: reportingLedgerFailure) }
         syncTask = task
         await task.value
     }
@@ -20,12 +25,12 @@ extension MidgarStore {
         publishIfChanged()
     }
 
-    private func performRefresh() async {
+    private func performRefresh(reportingLedgerFailure: Bool) async {
         repeat {
             rerunRequested = false
             await refreshLocal()
             await flushReports()
-            await refreshLedger()
+            await refreshLedger(reportingFailure: reportingLedgerFailure)
             publishIfChanged()
             await noteContext()
         } while rerunRequested
@@ -99,8 +104,8 @@ extension MidgarStore {
         }
     }
 
-    /// Fetches the ledger's entitlements for this Midgar ID and keeps them with the time. When the ledger cannot answer the last snapshot stays. A snapshot for another Midgar ID or another environment is discarded first, so it can never grant anything.
-    func refreshLedger() async {
+    /// Fetches the ledger's entitlements for this Midgar ID and keeps them with the time. When the ledger cannot answer the last snapshot stays, and with `reportingFailure` the failure is counted as `error.hit`. A snapshot for another Midgar ID or another environment is discarded first, so it can never grant anything.
+    func refreshLedger(reportingFailure: Bool) async {
         let current: String
         do {
             current = try await identity.midgarId.lowercased()
@@ -126,6 +131,9 @@ extension MidgarStore {
             persist()
         } catch {
             log("commerce: the ledger entitlements are unavailable (\(Self.describe(error))), using the cache and StoreKit")
+            if reportingFailure {
+                MidgarStoreFault.report(error, domain: .restore, operation: "entitlement refresh failed")
+            }
         }
     }
 
@@ -166,7 +174,7 @@ extension MidgarStore {
 
     /// Runs a full refresh and reports whether reports are still waiting.
     private func retryOnce() async -> Bool {
-        await refresh()
+        await refresh(reportingLedgerFailure: false)
         return !state.pending.isEmpty
     }
 }

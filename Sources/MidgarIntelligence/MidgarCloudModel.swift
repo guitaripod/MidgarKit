@@ -61,10 +61,13 @@ public struct MidgarCloudModel: MidgarLanguageModel {
         do {
             reply = try await client.send(request)
         } catch {
-            throw mapped(error)
+            let failure = mapped(error)
+            MidgarIntelligenceFault.report(failure, operation: "cloud call failed")
+            throw failure
         }
         guard !reply.content.isEmpty else {
             logger("intelligence cloud outcome=empty")
+            MidgarIntelligenceFault.report(MidgarIntelligenceError.emptyResponse, operation: "cloud call returned no text")
             throw MidgarIntelligenceError.emptyResponse
         }
         logger("intelligence cloud outcome=ok model=\(reply.model) credits=\(reply.creditsCharged)")
