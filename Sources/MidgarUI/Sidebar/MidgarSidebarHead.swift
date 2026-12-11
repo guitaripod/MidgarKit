@@ -6,7 +6,7 @@ import UIKit
 /// which then wraps at the head's full width, and the panel lets it scroll away with the list.
 @available(iOS 17.0, *)
 @MainActor
-final class MidgarSidebarHeaderButton: UIControl {
+final class MidgarSidebarHeaderButton: MidgarTapControl {
     private let avatar = MidgarSidebarAvatar()
     private let nameLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.name, MidgarSidebarStyle.label, lines: 2)
     private let subtitleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.subtitle, MidgarSidebarStyle.secondaryLabel, lines: 2)

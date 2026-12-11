@@ -215,13 +215,15 @@ import UIKit
 
     /// A shelf is a line of buttons, one per item it has room for, each named for VoiceOver, its lock included; the
     /// shelf itself is never a button, and a tap on a picture goes where its item goes, a locked one to the purchase.
+    /// The tap is sent as UIKit sends a finger's, a touch lifting inside the picture: a plain control never sends its
+    /// primary action itself, which left every picture on Solar Beam 7.0's shelf doing nothing.
     @Test func aShelfIsALineOfButtons() async throws {
         let (tiles, picked, selectable) = try await withOpenPanel { _, overlay in
             var picked: [String] = []
             overlay.panel.onSelect = { picked.append("open " + $0.id) }
             overlay.panel.onLocked = { picked.append("locked " + $0.id) }
             let tiles = Self.views(MidgarSidebarShelfTile.self, in: overlay)
-            for tile in tiles { tile.sendActions(for: .primaryActionTriggered) }
+            for tile in tiles { tile.sendActions(for: .touchUpInside) }
             let shelf = try #require(Self.views(MidgarSidebarShelfCell.self, in: overlay).first)
             let list = try #require(Self.views(MidgarSidebarList.self, in: overlay).first)
             let path = try #require(list.indexPath(for: shelf))
@@ -236,6 +238,18 @@ import UIKit
         ])
         #expect(picked == ["open recent.1", "open recent.2", "locked recent.3", "open recent.4"])
         #expect(!selectable)
+    }
+
+    /// The head answers a tap, sent as a touch lifting inside it as UIKit sends a finger's, once, by opening the account.
+    @Test func theHeadAnswersATap() async throws {
+        let opened = try await withOpenPanel { _, overlay in
+            var opened = 0
+            overlay.panel.onHeader = { opened += 1 }
+            let head = try #require(Self.views(MidgarSidebarHeaderButton.self, in: overlay).first)
+            head.sendActions(for: .touchUpInside)
+            return opened
+        }
+        #expect(opened == 1)
     }
 
     /// A tinted row draws its symbol in its tint, a tiled row a picture of its tile, and a row's picture arrives made

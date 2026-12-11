@@ -95,7 +95,7 @@ final class MidgarSidebarShelfCell: UICollectionViewListCell {
 /// The picture is made at the place's own size once it is laid out.
 @available(iOS 17.0, *)
 @MainActor
-final class MidgarSidebarShelfTile: UIControl {
+final class MidgarSidebarShelfTile: MidgarTapControl {
     private(set) var item: MidgarSidebarItem?
 
     private let picture = UIImageView()
