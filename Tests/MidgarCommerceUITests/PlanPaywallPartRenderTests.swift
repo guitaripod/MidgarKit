@@ -150,9 +150,9 @@ import MidgarCommerce
     #if os(macOS)
     @Test func theComparisonLineWrapsOntoAsManyLinesAsTheColumnNeeds() {
         let text = "2 years of Annual costs $39.98. Lifetime is $39.99 and never renews."
-        let wide = NSHostingView(rootView: MidgarLifetimeAnchor(text: text).frame(width: 700))
-        let narrow = NSHostingView(rootView: MidgarLifetimeAnchor(text: text).frame(width: 200))
-        let veryNarrow = NSHostingView(rootView: MidgarLifetimeAnchor(text: text).frame(width: 110))
+        let wide = NSHostingView(rootView: MidgarPlanFootnote(text: text).frame(width: 700))
+        let narrow = NSHostingView(rootView: MidgarPlanFootnote(text: text).frame(width: 200))
+        let veryNarrow = NSHostingView(rootView: MidgarPlanFootnote(text: text).frame(width: 110))
 
         #expect(narrow.fittingSize.height > wide.fittingSize.height * 1.8)
         #expect(veryNarrow.fittingSize.height > narrow.fittingSize.height * 1.3)

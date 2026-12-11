@@ -338,8 +338,11 @@ struct MidgarPlanPaywallContent: View {
                     }
                 }
                 if let anchor = model.catalog.lifetimeAnchor {
-                    MidgarLifetimeAnchor(text: anchor)
+                    MidgarPlanFootnote(text: anchor)
                         .id(MidgarPaywallSpace.lifetimeAnchor)
+                }
+                if let note = model.configuration.hero.note {
+                    MidgarPlanFootnote(text: note)
                 }
                 if !Self.isTV {
                     timeline
@@ -484,9 +487,9 @@ struct MidgarPlanPaywallContent: View {
     }
 }
 
-/// The line that compares the one-time product with years of the yearly plan. It wraps onto as many lines as the column needs, and never truncates.
+/// A line in small type under the plans: the one that compares the one-time product with years of the yearly plan, and the hero's ``MidgarPaywallHero/note``. It wraps onto as many lines as the column needs, and never truncates.
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
-struct MidgarLifetimeAnchor: View {
+struct MidgarPlanFootnote: View {
     let text: String
 
     @Environment(\.midgarTheme) private var theme

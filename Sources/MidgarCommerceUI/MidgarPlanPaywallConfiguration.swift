@@ -55,18 +55,21 @@ public struct MidgarPaywallStage: Sendable {
     }
 }
 
-/// What the app says at the top of a plan paywall: the picture, the headline, the subtitle and the benefit rows.
+/// What the app says at the top of a plan paywall: the picture, the headline, the subtitle and the benefit rows, and a note the plans carry.
 public struct MidgarPaywallHero: Sendable {
     public let title: String
     public let subtitle: String?
     public let artwork: MidgarPaywallArtwork?
     public let features: [MidgarPaywallFeature]
+    /// A line in small type under the plans, beside the choice it speaks to, such as what the customer has already made of the app. It sits below the plans so a long one never pushes them out of the first screenful.
+    public let note: String?
 
-    public init(title: String, subtitle: String? = nil, artwork: MidgarPaywallArtwork? = nil, features: [MidgarPaywallFeature] = []) {
+    public init(title: String, subtitle: String? = nil, artwork: MidgarPaywallArtwork? = nil, features: [MidgarPaywallFeature] = [], note: String? = nil) {
         self.title = title
         self.subtitle = subtitle
         self.artwork = artwork
         self.features = features
+        self.note = note
     }
 
     /// Whether the paywall tours its benefits: a stage hero whose cards each show one, named by
