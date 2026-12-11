@@ -4,13 +4,14 @@
 # into .scratch/selftest. The phone has to be unlocked to launch. Needs xcodegen.
 #   scripts/install-demo.sh            build, install, launch, collect
 #   scripts/install-demo.sh --no-run   build and install only
+#   MIDGAR_DEMO_DEVICE=<udid>          another device, such as the iPhone XS for the oldest iPhone
 # A locked phone is retried every 20 seconds for up to 30 minutes.
 # The development identity lives in a temporary keychain that is put first in the search list and
 # removed afterwards, because the login keychain is locked in an agent shell.
 
 set -u
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:$HOME/.local/bin:$PATH
-DEVICE=00008150-00096C392208401C
+DEVICE=${MIDGAR_DEMO_DEVICE:-00008150-00096C392208401C}
 BUNDLE=com.marcusziade.MidgarDemo
 SIGN=$HOME/.config/midgar/signing
 cd "$(dirname "$0")/.." || exit 1

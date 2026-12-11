@@ -193,16 +193,17 @@ final class MidgarSidebarDragProbe: NSObject {
         tick = nil
     }
 
+    /// Counts the frame that just went by, unless the spring has landed: the wait before the first tick after landing
+    /// holds the panel's work at rest, such as taking the keyboard, which shows on no frame of the motion.
     @objc private func fire(_ link: CADisplayLink) {
         defer { last = link.timestamp }
-        if last > 0 {
-            let frame = max(link.targetTimestamp - link.timestamp, 1.0 / 120)
-            switch phase {
-            case .drag: drag.note(wait: link.timestamp - last, frame: frame)
-            case .spring: spring.note(wait: link.timestamp - last, frame: frame)
-            }
-        }
         tick?(self)
+        guard last > 0, self.link != nil else { return }
+        let frame = max(link.targetTimestamp - link.timestamp, 1.0 / 120)
+        switch phase {
+        case .drag: drag.note(wait: link.timestamp - last, frame: frame)
+        case .spring: spring.note(wait: link.timestamp - last, frame: frame)
+        }
     }
 }
 #endif

@@ -292,8 +292,8 @@ public final class MidgarSidebar: NSObject {
         }
     }
 
-    /// A panel on its way out lets touches through at once and gives VoiceOver and the keyboard the screen back; one
-    /// on its way in takes the keyboard, so Escape shuts it.
+    /// A panel on its way out lets touches through at once and gives VoiceOver and the keyboard the screen back; one on
+    /// its way in takes touches and VoiceOver, and the keyboard once it rests.
     private func setHeading(_ open: Bool) {
         guard let overlay else { return }
         let changed = headsOpen != open
@@ -302,9 +302,7 @@ public final class MidgarSidebar: NSObject {
         overlay.takesTapsBeside = open
         overlay.accessibilityViewIsModal = open
         overlay.accessibilityElementsHidden = !open
-        if open {
-            overlay.becomeFirstResponder()
-        } else if overlay.isFirstResponder {
+        if !open, overlay.isFirstResponder {
             overlay.resignFirstResponder()
         }
         guard changed, !open else { return }
@@ -316,6 +314,7 @@ public final class MidgarSidebar: NSObject {
         animator = nil
         guard let overlay else { return }
         if open {
+            takeKeyboard(overlay)
             UIAccessibility.post(notification: .screenChanged, argument: overlay.panel.firstElement)
             delegate?.sidebarDidOpen(self)
         } else {
@@ -324,6 +323,14 @@ public final class MidgarSidebar: NSObject {
             delegate?.sidebarDidClose(self)
         }
         refresh(overlay.panel)
+    }
+
+    /// The open panel holds the keyboard, so Escape shuts it. It takes it once it rests rather than as it sets off: the
+    /// first time an app makes a view first responder costs a frame and more on an older phone (24 ms on an iPhone XS),
+    /// which on a still panel nobody sees.
+    private func takeKeyboard(_ overlay: MidgarSidebarOverlayView) {
+        guard headsOpen, !overlay.isFirstResponder else { return }
+        overlay.becomeFirstResponder()
     }
 
     func shutNow() {
