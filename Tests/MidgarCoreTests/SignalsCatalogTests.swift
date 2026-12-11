@@ -135,7 +135,7 @@ import Testing
         .metricsDaily(coldLaunchMs: 1, hangSecondsPerHour: 1, foregroundSeconds: 1, peakMemoryMB: 1),
         .metricsDiagnostics(crashes: 1, hangs: 1, diskWrites: 1, cpuExceptions: 1),
         .metricsExits(foregroundMemory: 1, foregroundWatchdog: 1, foregroundAbnormal: 1, backgroundMemory: 1),
-        .healthCrashed(kind: .crash), .errorHit(domain: .purchase, code: .offline),
+        .healthCrashed(kind: .crash), .errorHit(domain: .purchase, code: .offline), .reviewAsk(moment: .awe, strength: .peak),
         .appTier, .featureUse(feature: "player"), .valueFirst(within: .firstSession),
         .purchaseStory(placement: .limit, viewsBefore: .one), .renewalOff(tenure: .firstMonth, activeDays: .none),
         .labExposed(experiment: "paywall-headline", variant: "control"), .labConverted(experiment: "paywall-headline", variant: "control"),
