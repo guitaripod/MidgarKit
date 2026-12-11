@@ -99,7 +99,7 @@ import MidgarCommerce
             size: CGSize(width: 320, height: 330),
             VStack(spacing: 0) {
                 BarHarness(plan: yearly, density: .links)
-                MidgarPaywallFooter(planLines: [], showsAutoRenew: true, showsActions: false, links: links, isRestoring: false, restore: {})
+                MidgarPaywallFooter(planLines: [], showsAutoRenew: true, showsActions: false, showsLinks: false, links: links, isRestoring: false, restore: {})
             }
         )
         try check(

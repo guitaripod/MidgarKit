@@ -6,7 +6,10 @@ import SwiftUI
 struct MidgarPaywallFooter: View {
     let planLines: [MidgarPlanLine]
     let showsAutoRenew: Bool
+    /// Restore Purchases, Redeem Code and the dismiss button.
     var showsActions = true
+    /// Terms of Use and Privacy Policy.
+    var showsLinks = true
     let links: MidgarPaywallLinks
     let isRestoring: Bool
     let restore: () -> Void
@@ -29,7 +32,7 @@ struct MidgarPaywallFooter: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if showsActions {
+            if showsActions || showsLinks {
                 actions
             }
         }
@@ -59,24 +62,38 @@ struct MidgarPaywallFooter: View {
     private var actions: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: theme.spacing.l) {
-                legalLinks
-                accountActions
+                shownLinks
+                shownAccountActions
             }
             VStack(spacing: theme.spacing.s) {
                 HStack(spacing: theme.spacing.l) {
-                    legalLinks
+                    shownLinks
                 }
                 HStack(spacing: theme.spacing.l) {
-                    accountActions
+                    shownAccountActions
                 }
             }
             VStack(spacing: theme.spacing.s) {
-                legalLinks
-                accountActions
+                shownLinks
+                shownAccountActions
             }
         }
         .midgarFont(.footnote)
         .foregroundStyle(theme.accent.color)
+    }
+
+    @ViewBuilder
+    private var shownLinks: some View {
+        if showsLinks {
+            legalLinks
+        }
+    }
+
+    @ViewBuilder
+    private var shownAccountActions: some View {
+        if showsActions {
+            accountActions
+        }
     }
 
     @ViewBuilder

@@ -351,6 +351,16 @@ import Testing
         #expect(MidgarPaywallBarDensity.density(forHeight: 852, isAccessibilitySize: true) == .minimal)
     }
 
+    @Test func aTelevisionPinsRestorePurchasesAndLeavesTheTermsAndLinksToThePitch() {
+        let tv = MidgarPaywallBarDensity.television
+        #expect(tv.pinsActions)
+        #expect(!tv.pinsLinks)
+        #expect(!tv.pinsTerms)
+        for density in [MidgarPaywallBarDensity.full, .links, .minimal, .television] {
+            #expect(!density.pinsTerms || density.pinsLinks, "\(density) pins the terms without the links beside them")
+        }
+    }
+
     @Test func theButtonLabelIsBlackOnALightAccentAndWhiteOnADarkOne() {
         #expect(MidgarOnAccentLabel.isLight(MidgarColor.RGBA(hex: 0xFFC740)))
         #expect(MidgarOnAccentLabel.isLight(MidgarColor.RGBA(hex: 0x2A9D8F)) == false)

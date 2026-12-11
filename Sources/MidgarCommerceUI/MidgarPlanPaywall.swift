@@ -102,7 +102,7 @@ struct MidgarPlanPaywallContent: View {
             layout(
                 MidgarPaywallArrangement.arrangement(forWidth: proxy.size.width, height: proxy.size.height, fold: fold, isAccessibilitySize: typeSize.isAccessibilitySize && !Self.isTV),
                 size: proxy.size,
-                density: Self.isTV ? .minimal : .density(forHeight: proxy.size.height, isAccessibilitySize: typeSize.isAccessibilitySize)
+                density: Self.isTV ? .television : .density(forHeight: proxy.size.height, isAccessibilitySize: typeSize.isAccessibilitySize)
             )
             .environment(\.midgarPaywallBackdrop, MidgarPaywallBackdrop(colors: model.configuration.backdrop, size: proxy.size, insets: proxy.safeAreaInsets))
         }
@@ -212,9 +212,6 @@ struct MidgarPlanPaywallContent: View {
                 if Self.isTV {
                     timeline
                 }
-                if Self.isTV {
-                    legalTail(.minimal)
-                }
             }
             .padding(.vertical, Self.isTV ? 0 : theme.spacing.xl)
             .padding(.horizontal, theme.spacing.l)
@@ -228,15 +225,23 @@ struct MidgarPlanPaywallContent: View {
     @ViewBuilder
     private func purchaseColumn(_ density: MidgarPaywallBarDensity, isFoldAligned: Bool) -> some View {
         let column = VStack(spacing: 0) {
-            ScrollView {
-                purchaseChoices(density)
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        purchaseChoices(density)
+                        Color.clear.frame(height: 1).id(MidgarPaywallSpace.choicesEnd)
+                    }
                     .padding(.horizontal, theme.spacing.l)
                     .padding(.vertical, theme.spacing.xl)
                     .frame(maxWidth: Self.purchaseColumnWidth)
                     .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .mask(MidgarScrollFade())
+                .onChange(of: focus) { _, focused in
+                    revealChoicesEnd(for: focused, in: reader)
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .mask(MidgarScrollFade())
             purchaseBar(density)
         }
         if isFoldAligned {
@@ -290,7 +295,7 @@ struct MidgarPlanPaywallContent: View {
         #endif
     }
 
-    /// On a TV the right column is for the plans and the button, and the timeline and the legal text sit in the pitch: the 10-foot screen has no room for them under the plans, and a compact hero keeps the pitch inside the screen.
+    /// On a TV the right column is for the plans, the button and the legal text, and the timeline sits in the pitch: a compact hero keeps the pitch inside the screen. The legal text follows the plans rather than the pitch because the remote scrolls only the plans; a pitch over the code that buys on an iPhone has no room left for it and nothing focusable to scroll it.
     private static var isTV: Bool {
         #if os(tvOS)
         true
@@ -334,6 +339,7 @@ struct MidgarPlanPaywallContent: View {
                 }
                 if let anchor = model.catalog.lifetimeAnchor {
                     MidgarLifetimeAnchor(text: anchor)
+                        .id(MidgarPaywallSpace.lifetimeAnchor)
                 }
                 if !Self.isTV {
                     timeline
@@ -342,9 +348,7 @@ struct MidgarPlanPaywallContent: View {
                     MidgarPaywallFeatureRows(features: model.configuration.hero.features, isCompact: true, front: front, pick: tour)
                         .padding(.top, theme.spacing.s)
                 }
-                if !Self.isTV {
-                    legalTail(density)
-                }
+                legalTail(density)
             }
         }
     }
@@ -353,11 +357,12 @@ struct MidgarPlanPaywallContent: View {
     @ViewBuilder
     private func legalTail(_ density: MidgarPaywallBarDensity) -> some View {
         let terms = !density.pinsTerms && (model.selectedPlan?.isSubscription ?? false)
-        if terms || !density.pinsActions {
+        if terms || !density.pinsLinks || !density.pinsActions {
             MidgarPaywallFooter(
                 planLines: [],
                 showsAutoRenew: terms,
                 showsActions: !density.pinsActions,
+                showsLinks: !density.pinsLinks,
                 links: model.configuration.links,
                 isRestoring: model.isRestoring,
                 restore: { Task { await model.restore() } },
@@ -438,7 +443,25 @@ struct MidgarPlanPaywallContent: View {
         #endif
     }
 
+    /// On a television the remote scrolls the plans only as far as the plan it is on, which leaves what follows the
+    /// last plan behind the button: the line that weighs lifetime against years of a subscription, then the terms and
+    /// the links. The last plan brings its lifetime line into view, and the button or anything under it brings the
+    /// rest, so all of it is read before the purchase.
+    private func revealChoicesEnd(for focused: MidgarPaywallFocus?, in reader: ScrollViewProxy) {
+        #if os(tvOS)
+        let target: String?
+        switch focused {
+        case .plan(let id): target = id == model.catalog.plans.last?.id && model.catalog.lifetimeAnchor != nil ? MidgarPaywallSpace.lifetimeAnchor : nil
+        case .purchase, .restore, .dismiss: target = MidgarPaywallSpace.choicesEnd
+        case nil: target = nil
+        }
+        guard let target else { return }
+        withAnimation(.easeInOut(duration: 0.3)) { reader.scrollTo(target, anchor: .bottom) }
+        #endif
+    }
+
     /// On tvOS the plan under the remote's focus is the selected one.
+
     private func followFocus(_ focused: MidgarPaywallFocus?) {
         #if os(tvOS)
         if case .plan(let id) = focused {

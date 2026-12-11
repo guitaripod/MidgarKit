@@ -9,6 +9,9 @@ enum MidgarPaywallBarDensity: Equatable {
     case links
     /// Only the offer and the button stay pinned. The terms and the links follow the plans.
     case minimal
+    /// The offer, the button and Restore Purchases stay pinned; the terms and the links follow the plans. The remote
+    /// cannot reach a button scrolled out of sight, so the actions stay where the remote already is.
+    case television
 
     static let shortWindowHeight: CGFloat = 800
 
@@ -20,6 +23,7 @@ enum MidgarPaywallBarDensity: Equatable {
     }
 
     var pinsTerms: Bool { self == .full }
+    var pinsLinks: Bool { self == .full || self == .links }
     var pinsActions: Bool { self != .minimal }
 }
 
@@ -68,6 +72,7 @@ struct MidgarPurchaseBar: View {
                 planLines: [],
                 showsAutoRenew: density.pinsTerms && (plan?.isSubscription ?? false),
                 showsActions: density.pinsActions || plan == nil,
+                showsLinks: density.pinsLinks || plan == nil,
                 links: links,
                 isRestoring: isRestoring,
                 restore: restore,

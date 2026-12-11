@@ -6,6 +6,8 @@ import SwiftUI
 enum MidgarPaywallSpace {
     static let name = "midgar.paywall"
     static let top = "midgar.paywall.top"
+    static let lifetimeAnchor = "midgar.paywall.lifetime.anchor"
+    static let choicesEnd = "midgar.paywall.choices.end"
 }
 
 /// A backdrop gradient and the size of the paywall it is drawn across.
