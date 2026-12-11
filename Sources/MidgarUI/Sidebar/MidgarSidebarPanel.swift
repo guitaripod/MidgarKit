@@ -393,12 +393,18 @@ final class MidgarSidebarPanel: UIView {
     }
 
     /// The picture for a row's `slot` once it is made: the first draw asks for it, once, and the rows wearing its art
-    /// are drawn again when it comes.
+    /// are drawn again when it comes. A nil answer lets the next draw of the row ask again.
     private func picture(for slot: MidgarSidebarPictures.Slot) -> UIImage? {
         if let ready = pictures.ready(slot) { return ready }
         guard images != nil, askedRows.insert(slot).inserted else { return nil }
         Task { [weak self] in
-            guard let self, await pictures.picture(slot) != nil, askedRows.contains(slot) else { return }
+            guard let self else { return }
+            let image = await pictures.picture(slot)
+            guard askedRows.contains(slot) else { return }
+            guard image != nil else {
+                askedRows.remove(slot)
+                return
+            }
             redraw(items.values.filter { if case .row(let row) = $0.kind { row.art == slot.art } else { false } }.map(\.id))
         }
         return nil

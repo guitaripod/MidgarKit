@@ -73,6 +73,23 @@ import UIKit
         #expect(source.asked.sorted() == ["gone", "gone", "kept"], "a picture let go is asked for again")
     }
 
+    /// A picture the app had not got yet is asked for again the next time, and once it comes it is kept.
+    @Test func aMissingPictureIsAskedForAgain() async {
+        let source = Source()
+        var answers = [false, true, true]
+        let pictures = MidgarSidebarPictures()
+        pictures.source = { art in
+            let image = await source.image(art)
+            return await MainActor.run { answers.removeFirst() } ? image : nil
+        }
+        let slot = Self.slot()
+        #expect(await pictures.picture(slot) == nil)
+        #expect(await pictures.picture(slot) != nil)
+        #expect(await pictures.picture(slot) != nil)
+        #expect(source.asked == ["poster", "poster"])
+        #expect(pictures.madeCount == 1)
+    }
+
     @Test func anAppWithoutPicturesGetsNone() async {
         let pictures = MidgarSidebarPictures()
         #expect(await pictures.picture(Self.slot()) == nil)

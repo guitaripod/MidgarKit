@@ -49,7 +49,8 @@ final class MidgarSidebarPictures: NSObject {
         made[slot]
     }
 
-    /// The picture for `slot`, made now if it is not yet; nil when the app has none.
+    /// The picture for `slot`, made now if it is not yet; nil when the app has none. The app is asked again the next
+    /// time after a nil answer, so a picture that fails to load once, or lands later under the same key, still shows.
     func picture(_ slot: Slot) async -> UIImage? {
         if let ready = made[slot] { return ready }
         if let waiting = making[slot] { return await waiting.value }
@@ -61,6 +62,9 @@ final class MidgarSidebarPictures: NSObject {
         making[slot] = task
         let image = await task.value
         making[slot] = nil
+        if image == nil, originals[slot.art] == original {
+            originals[slot.art] = nil
+        }
         if let image, originals[slot.art] != nil {
             made[slot] = image
             madeCount += 1
