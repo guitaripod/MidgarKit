@@ -70,8 +70,8 @@ final class MidgarSidebarHeaderButton: UIControl {
         didSet { alpha = isHighlighted ? MidgarSidebarStyle.pressedAlpha : 1 }
     }
 
-    func show(_ header: MidgarSidebarHeader, images: ((MidgarSidebarArt) async -> UIImage?)?) {
-        avatar.show(name: header.name, art: header.avatar, images: images)
+    func show(_ header: MidgarSidebarHeader, pictures: MidgarSidebarPictures?) {
+        avatar.show(name: header.name, art: header.avatar, pictures: pictures)
         nameLabel.text = header.name
         subtitleLabel.text = header.subtitle
         subtitleLabel.isHidden = header.subtitle.isEmpty
@@ -97,7 +97,8 @@ final class MidgarSidebarAvatar: UIView {
     private let initials = UILabel()
     private let picture = UIImageView()
     private var art: MidgarSidebarArt?
-    private var loading: Task<Void, Never>?
+    private weak var pictures: MidgarSidebarPictures?
+    private var load = MidgarSidebarPictureLoad()
     private var sides: [NSLayoutConstraint] = []
 
     init() {
@@ -133,8 +134,12 @@ final class MidgarSidebarAvatar: UIView {
 
     /// Grows the circle as the initials in it grow with Dynamic Type, so they always fit it as they do at the default size.
     private func fitTextSize() {
-        let side = UIFontMetrics(forTextStyle: .headline).scaledValue(for: MidgarSidebarStyle.avatarDiameter, compatibleWith: traitCollection)
         sides.forEach { $0.constant = side }
+        loadPicture()
+    }
+
+    private var side: CGFloat {
+        UIFontMetrics(forTextStyle: .headline).scaledValue(for: MidgarSidebarStyle.avatarDiameter, compatibleWith: traitCollection).rounded()
     }
 
     @available(*, unavailable)
@@ -146,20 +151,21 @@ final class MidgarSidebarAvatar: UIView {
         layer.cornerRadius = bounds.width / 2
     }
 
-    func show(name: String, art: MidgarSidebarArt?, images: ((MidgarSidebarArt) async -> UIImage?)?) {
+    func show(name: String, art: MidgarSidebarArt?, pictures: MidgarSidebarPictures?) {
         let letters = Self.initials(of: name)
         initials.text = letters.isEmpty ? "?" : letters
-        guard art != self.art else { return }
         self.art = art
-        loading?.cancel()
-        picture.image = nil
-        picture.isHidden = true
-        guard let art, let images else { return }
-        loading = Task { [weak self] in
-            let image = await images(art)
-            guard !Task.isCancelled, let self, self.art == art, let image else { return }
-            picture.image = image
-            picture.isHidden = false
+        self.pictures = pictures
+        loadPicture()
+    }
+
+    /// Shows the avatar's picture, made round at the circle's size, over the initials once it has come.
+    private func loadPicture() {
+        let side = side
+        let slot = art.map { MidgarSidebarPictures.Slot(art: $0, size: CGSize(width: side, height: side), radius: side / 2, scale: traitCollection.displayScale) }
+        load.show(slot, from: pictures) { [weak self] image in
+            self?.picture.image = image
+            self?.picture.isHidden = image == nil
         }
     }
 
@@ -179,29 +185,25 @@ final class MidgarSidebarAvatar: UIView {
 @available(iOS 17.0, *)
 @MainActor
 final class MidgarSidebarFooterCell: UICollectionViewListCell {
-    private var art: MidgarSidebarArt?
     private var loaded: UIImage?
-    private var loading: Task<Void, Never>?
+    private var load = MidgarSidebarPictureLoad()
     private var footer: MidgarSidebarFooter?
 
-    func show(_ footer: MidgarSidebarFooter, images: ((MidgarSidebarArt) async -> UIImage?)?) {
+    func show(_ footer: MidgarSidebarFooter, pictures: MidgarSidebarPictures?) {
         self.footer = footer
-        apply()
         backgroundConfiguration = MidgarSidebarPanel.rowBackground()
         accessibilityLabel = footer.spokenLabel
         accessibilityValue = footer.spokenValue
         accessibilityIdentifier = "sidebar.about"
-        guard footer.art != art else { return }
-        art = footer.art
-        loaded = nil
-        loading?.cancel()
-        guard let art = footer.art, let images else { return }
-        loading = Task { [weak self] in
-            let image = await images(art)
-            guard !Task.isCancelled, let self, self.art == art else { return }
-            loaded = image
-            apply()
+        let side = MidgarSidebarStyle.footerMarkSide
+        let slot = footer.art.map {
+            MidgarSidebarPictures.Slot(art: $0, size: CGSize(width: side, height: side), radius: MidgarSidebarStyle.artRadius($0.shape, side: side), scale: traitCollection.displayScale)
         }
+        load.show(slot, from: pictures) { [weak self] image in
+            self?.loaded = image
+            self?.apply()
+        }
+        apply()
     }
 
     private func apply() {
@@ -211,6 +213,7 @@ final class MidgarSidebarFooterCell: UICollectionViewListCell {
         content.textProperties.font = MidgarSidebarStyle.footer
         content.textProperties.color = MidgarSidebarStyle.secondaryLabel
         content.image = loaded ?? footer.symbol.flatMap { UIImage(systemName: $0) }
+        if let tint = footer.tint { content.imageProperties.tintColor = tint.uiColor }
         let side = MidgarSidebarStyle.footerMarkSide
         content.imageProperties.maximumSize = CGSize(width: side, height: side)
         contentConfiguration = content

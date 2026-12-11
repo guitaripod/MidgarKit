@@ -33,7 +33,7 @@ struct SidebarSwiftUIDemo: View {
             onLocked: { offered = $0 },
             onHeader: { path = [1] },
             onFooter: { path = [1] },
-            art: { _ in SidebarDemoOutline.still() }
+            art: { SidebarDemoOutline.picture($0) }
         )
         .confirmationDialog("Midgar Demo Pro", isPresented: isOffering, titleVisibility: .visible, presenting: offered) { item in
             Button("Unlock") { unlock(item) }

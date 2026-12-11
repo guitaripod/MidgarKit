@@ -20,13 +20,30 @@ public struct MidgarSidebarContent: Hashable, Sendable {
         sections.map { [$0.title ?? ""] + $0.items.map(\.id) }
     }
 
+    /// The item `id`, a shelf's own items included.
     public func item(_ id: String) -> MidgarSidebarItem? {
-        sections.lazy.flatMap(\.items).first { $0.id == id }
+        allItems.first { $0.id == id }
     }
 
-    /// Every item by its id; the first wins where an id repeats.
+    /// Every item by its id, a shelf's own items included; the first wins where an id repeats.
     public var itemsByID: [String: MidgarSidebarItem] {
-        Dictionary(sections.flatMap(\.items).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        Dictionary(allItems.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Every item from top to bottom, each shelf followed by the items on it.
+    public var allItems: [MidgarSidebarItem] {
+        sections.flatMap(\.items).flatMap { item -> [MidgarSidebarItem] in
+            if case .shelf(let shelf) = item.kind { return [item] + shelf.items }
+            return [item]
+        }
+    }
+
+    /// Every picture the content shows, its header's and its foot's too.
+    public var allArt: Set<MidgarSidebarArt> {
+        var art = Set(allItems.compactMap(\.art))
+        if let avatar = header?.avatar { art.insert(avatar) }
+        if let mark = footer?.art { art.insert(mark) }
+        return art
     }
 
     /// The ids of the items that are in both `earlier` and this content but show something else now: another badge, a
@@ -34,7 +51,7 @@ public struct MidgarSidebarContent: Hashable, Sendable {
     /// again.
     public func redrawn(since earlier: MidgarSidebarContent) -> [String] {
         let before = earlier.itemsByID
-        return sections.flatMap(\.items).compactMap { item in
+        return allItems.compactMap { item in
             guard let old = before[item.id], old != item else { return nil }
             return item.id
         }
@@ -65,6 +82,8 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         case status(MidgarSidebarStatus)
         /// Something worth having that the person does not have yet, with the action that gets it.
         case offer(MidgarSidebarOffer)
+        /// A line of pictures to pick up from: the albums played last, the films half watched, the people written to.
+        case shelf(MidgarSidebarShelf)
     }
 
     public enum Access: Hashable, Sendable {
@@ -90,8 +109,21 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         self.access = access
     }
 
-    public static func row(_ id: String, title: String, symbol: String, badge: String? = nil, art: MidgarSidebarArt? = nil, spokenLabel: String? = nil, access: Access = .open) -> MidgarSidebarItem {
-        MidgarSidebarItem(id: id, kind: .row(MidgarSidebarRow(title: title, symbol: symbol, badge: badge, art: art, spokenLabel: spokenLabel)), access: access)
+    public static func row(
+        _ id: String, title: String, symbol: String, badge: String? = nil, art: MidgarSidebarArt? = nil, spokenLabel: String? = nil,
+        access: Access = .open, tint: MidgarColor? = nil, symbolStyle: MidgarSidebarRow.SymbolStyle = .plain, subtitle: String? = nil,
+        isLive: Bool = false
+    ) -> MidgarSidebarItem {
+        let row = MidgarSidebarRow(
+            title: title, symbol: symbol, badge: badge, art: art, spokenLabel: spokenLabel, tint: tint, symbolStyle: symbolStyle,
+            subtitle: subtitle, isLive: isLive
+        )
+        return MidgarSidebarItem(id: id, kind: .row(row), access: access)
+    }
+
+    /// A shelf of `items`, each a row, drawn as pictures side by side.
+    public static func shelf(_ id: String, title: String, items: [MidgarSidebarItem]) -> MidgarSidebarItem {
+        MidgarSidebarItem(id: id, kind: .shelf(MidgarSidebarShelf(title: title, items: items)))
     }
 
     /// The name VoiceOver and the lock use for the item.
@@ -101,29 +133,78 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         case .lead(let lead): lead.title
         case .status(let status): status.title
         case .offer(let offer): offer.title
+        case .shelf(let shelf): shelf.title
+        }
+    }
+
+    /// The picture the item shows, if it has one of its own.
+    public var art: MidgarSidebarArt? {
+        switch kind {
+        case .row(let row): row.art
+        case .lead(let lead): lead.art
+        case .status, .offer, .shelf: nil
         }
     }
 }
 
-/// A row as the system's sidebar draws one: a symbol and a title, and a short badge at its end.
+/// A row as the system's sidebar draws one: a symbol and a title, and a short badge at its end. A row with a subtitle
+/// is a row of media: two lines beside a larger picture, as a playlist, a chat or a film is listed.
 public struct MidgarSidebarRow: Hashable, Sendable {
+    /// How the symbol is drawn.
+    public enum SymbolStyle: String, Hashable, Sendable {
+        /// The glyph alone, in the tint, as the system's sidebar draws a row's symbol.
+        case plain
+        /// A white glyph on a rounded tile of the tint, as Settings marks each of its places.
+        case tile
+    }
+
     public var title: String
     /// An SF Symbol name.
     public var symbol: String
     /// A count or a word at the row's end: "3", "Beta".
     public var badge: String?
-    /// A picture drawn in place of the symbol in an app icon's shape, as the iPad's sidebar draws an app's own icon;
-    /// the symbol stands in until it arrives.
+    /// A picture drawn in place of the symbol, in its own shape (an app's icon, a cover, a face, a poster, a still); the
+    /// symbol stands in until it arrives.
     public var art: MidgarSidebarArt?
     /// What VoiceOver reads instead of the title, when the title alone says too little.
     public var spokenLabel: String?
+    /// The symbol's colour, such as a service's own: nil draws it in the app's accent.
+    public var tint: MidgarColor?
+    public var symbolStyle: SymbolStyle
+    /// A second line under the title: who sings it, how many there are, the last thing said.
+    public var subtitle: String?
+    /// Something runs in it now: a song playing, an agent at work, a download under way. A moving mark at the row's end
+    /// says so, still with Reduce Motion on, and VoiceOver hears it.
+    public var isLive: Bool
 
-    public init(title: String, symbol: String, badge: String? = nil, art: MidgarSidebarArt? = nil, spokenLabel: String? = nil) {
+    public init(
+        title: String, symbol: String, badge: String? = nil, art: MidgarSidebarArt? = nil, spokenLabel: String? = nil,
+        tint: MidgarColor? = nil, symbolStyle: SymbolStyle = .plain, subtitle: String? = nil, isLive: Bool = false
+    ) {
         self.title = title
         self.symbol = symbol
         self.badge = badge
         self.art = art
         self.spokenLabel = spokenLabel
+        self.tint = tint
+        self.symbolStyle = symbolStyle
+        self.subtitle = subtitle
+        self.isLive = isLive
+    }
+}
+
+/// A line of pictures under a section's heading, each one an item to go to: a cover, a poster, a face, a still. Only
+/// rows sit on a shelf; each shows its picture in its shape (its symbol on a tile until the picture arrives), its title
+/// under it, and its lock or its live mark. A shelf holds as many as fit across the panel: two stills, three covers or
+/// faces, four posters, and two of anything at the accessibility text sizes; the rest are left off.
+public struct MidgarSidebarShelf: Hashable, Sendable {
+    /// What VoiceOver calls the shelf: "Recently Played".
+    public var title: String
+    public var items: [MidgarSidebarItem]
+
+    public init(title: String, items: [MidgarSidebarItem]) {
+        self.title = title
+        self.items = items
     }
 }
 
@@ -150,12 +231,18 @@ public struct MidgarSidebarLead: Hashable, Sendable {
     public var spokenLabel: String
     /// What VoiceOver reads after the label: the detail, or how far in when there is none ("42%").
     public var spokenValue: String?
+    /// The colour of the action and of how far in, such as the colour of what plays: nil draws them in the accent.
+    public var tint: MidgarColor?
+    /// Whether it is under way right now, such as a song playing: the action's mark moves, still with Reduce Motion on.
+    public var isLive: Bool
 
     public init(
         action: String, actionSymbol: String = "play.fill", title: String, detail: String? = nil, progress: Double? = nil,
         art: MidgarSidebarArt? = nil, shape: Shape = .wide, placeholderSymbol: String? = nil, spokenLabel: String? = nil,
-        spokenValue: String? = nil
+        spokenValue: String? = nil, tint: MidgarColor? = nil, isLive: Bool = false
     ) {
+        self.tint = tint
+        self.isLive = isLive
         self.action = action
         self.actionSymbol = actionSymbol
         self.title = title
@@ -190,8 +277,14 @@ public struct MidgarSidebarStatus: Hashable, Sendable {
     /// At most two short facts, joined by a middle dot: "1,284 episodes matched".
     public var tallies: [String]
     public var spokenLabel: String
+    /// The tile's colour: nil draws it in the accent.
+    public var tint: MidgarColor?
 
-    public init(symbol: String, health: Health? = nil, title: String, status: String, isAlarming: Bool = false, tallies: [String] = [], spokenLabel: String? = nil) {
+    public init(
+        symbol: String, health: Health? = nil, title: String, status: String, isAlarming: Bool = false, tallies: [String] = [],
+        spokenLabel: String? = nil, tint: MidgarColor? = nil
+    ) {
+        self.tint = tint
         self.symbol = symbol
         self.health = health
         self.title = title
@@ -211,8 +304,14 @@ public struct MidgarSidebarOffer: Hashable, Sendable {
     public var action: String
     public var spokenLabel: String
     public var spokenValue: String
+    /// The tile's colour: nil draws it in the accent. The action stays in the accent, the app's own colour for doing.
+    public var tint: MidgarColor?
 
-    public init(symbol: String, title: String, body: String, action: String, spokenLabel: String? = nil, spokenValue: String? = nil) {
+    public init(
+        symbol: String, title: String, body: String, action: String, spokenLabel: String? = nil, spokenValue: String? = nil,
+        tint: MidgarColor? = nil
+    ) {
+        self.tint = tint
         self.symbol = symbol
         self.title = title
         self.body = body
@@ -246,8 +345,14 @@ public struct MidgarSidebarFooter: Hashable, Sendable {
     public var art: MidgarSidebarArt?
     public var spokenLabel: String
     public var spokenValue: String?
+    /// The symbol's colour: nil draws it as the footnote is drawn.
+    public var tint: MidgarColor?
 
-    public init(text: String, symbol: String? = nil, art: MidgarSidebarArt? = nil, spokenLabel: String? = nil, spokenValue: String? = nil) {
+    public init(
+        text: String, symbol: String? = nil, art: MidgarSidebarArt? = nil, spokenLabel: String? = nil, spokenValue: String? = nil,
+        tint: MidgarColor? = nil
+    ) {
+        self.tint = tint
         self.text = text
         self.symbol = symbol
         self.art = art
@@ -256,11 +361,38 @@ public struct MidgarSidebarFooter: Hashable, Sendable {
     }
 }
 
-/// A picture the app hands over when the sidebar asks for it by `key`: the sidebar never fetches anything itself.
+/// A picture the app hands over when the sidebar asks for it by `key`: the sidebar never fetches anything itself. The
+/// sidebar crops, shrinks, rounds and decodes it off the main thread to the size of the place it is shown in, once,
+/// and keeps it while it is listed, so the app may hand over a picture of any size and a scroll never decodes one.
 public struct MidgarSidebarArt: Hashable, Sendable {
-    public var key: String
+    /// The picture's shape where a row or a shelf shows it. A lead keeps its own shape, and an avatar is always round.
+    public enum Shape: String, Hashable, Sendable, CaseIterable {
+        /// An app's icon: a square with an icon's corners.
+        case icon
+        /// An album's or a playlist's cover: a square with small corners.
+        case cover
+        /// A person or an account.
+        case circle
+        /// A film's or a book's cover, two wide and three tall.
+        case poster
+        /// A frame of a film or a photo, sixteen wide and nine tall.
+        case wide
 
-    public init(_ key: String) {
+        /// Width over height.
+        public var aspect: Double {
+            switch self {
+            case .icon, .cover, .circle: 1
+            case .poster: 2.0 / 3
+            case .wide: 16.0 / 9
+            }
+        }
+    }
+
+    public var key: String
+    public var shape: Shape
+
+    public init(_ key: String, shape: Shape = .icon) {
         self.key = key
+        self.shape = shape
     }
 }

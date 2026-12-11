@@ -147,6 +147,11 @@ enum MidgarUIStrings {
         String(localized: "\(title), with \(purchase)", bundle: .module, comment: "VoiceOver label of a sidebar item that needs a purchase, e.g. Movies, with Crucible Pro")
     }
 
+    /// What VoiceOver says of a sidebar item where something runs now: a song playing, an agent at work.
+    static var active: String {
+        String(localized: "Active", bundle: .module, comment: "VoiceOver value of a sidebar item where something runs now: a song playing, an agent at work, a download under way")
+    }
+
     /// What VoiceOver says of an item that needs a purchase the app has not named: "Movies, locked".
     static func locked(_ title: String) -> String {
         String(localized: "\(title), locked", bundle: .module, comment: "VoiceOver label of a sidebar item that needs a purchase, e.g. Movies, locked")

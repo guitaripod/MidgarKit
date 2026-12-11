@@ -126,7 +126,7 @@ import UIKit
         #expect(spoken.contains("Resume Severance, S2 · E4 · 33 min left"), "\(spoken)")
         #expect(spoken.contains("Home, selected"), "\(spoken)")
         #expect(spoken.contains("Search"), "\(spoken)")
-        #expect(spoken.contains("Downloads, 2"), "\(spoken)")
+        #expect(spoken.contains("Downloads, 2, \(MidgarUIStrings.active)"), "\(spoken)")
         #expect(spoken.contains("Films, with Crucible Pro"), "\(spoken)")
         #expect(spoken.contains("Library"), "\(spoken)")
         #expect(spoken.firstIndex(of: "Home, selected") ?? .max < spoken.firstIndex(of: "Search") ?? 0, "\(spoken)")
@@ -213,21 +213,100 @@ import UIKit
         #expect(line.filter { $0 == " " }.count == 1)
     }
 
+    /// A shelf is a line of buttons, one per item it has room for, each named for VoiceOver, its lock included; the
+    /// shelf itself is never a button, and a tap on a picture goes where its item goes, a locked one to the purchase.
+    @Test func aShelfIsALineOfButtons() async throws {
+        let (tiles, picked, selectable) = try await withOpenPanel { _, overlay in
+            var picked: [String] = []
+            overlay.panel.onSelect = { picked.append("open " + $0.id) }
+            overlay.panel.onLocked = { picked.append("locked " + $0.id) }
+            let tiles = Self.views(MidgarSidebarShelfTile.self, in: overlay)
+            for tile in tiles { tile.sendActions(for: .primaryActionTriggered) }
+            let shelf = try #require(Self.views(MidgarSidebarShelfCell.self, in: overlay).first)
+            let list = try #require(Self.views(MidgarSidebarList.self, in: overlay).first)
+            let path = try #require(list.indexPath(for: shelf))
+            let selectable = overlay.panel.collectionView(list, shouldSelectItemAt: path)
+            return (tiles.map { [$0.accessibilityIdentifier ?? "", $0.accessibilityLabel ?? "", $0.accessibilityValue ?? ""] }, picked, selectable)
+        }
+        #expect(tiles == [
+            ["sidebar.recent.1", "Dune: Part Two", "1 h left, \(MidgarUIStrings.active)"],
+            ["sidebar.recent.2", "Andor", "S2 · E3"],
+            ["sidebar.recent.3", MidgarUIStrings.locked("Arrival", with: "Crucible Pro"), ""],
+            ["sidebar.recent.4", "Shōgun", ""],
+        ])
+        #expect(picked == ["open recent.1", "open recent.2", "locked recent.3", "open recent.4"])
+        #expect(!selectable)
+    }
+
+    /// A tinted row draws its symbol in its tint, a tiled row a picture of its tile, and a row's picture arrives made
+    /// for its place: an icon at a row's symbol size, a face as tall as a row of media's two lines.
+    @Test func rowsWearTheirTintsTilesAndPictures() async throws {
+        let rows = try await withOpenPanel { _, overlay in
+            var found: [String: UIListContentConfiguration] = [:]
+            @MainActor func collect() {
+                for cell in Self.views(UICollectionViewListCell.self, in: overlay) {
+                    guard let id = cell.accessibilityIdentifier, let content = cell.contentConfiguration as? UIListContentConfiguration else { continue }
+                    found[id] = found[id] ?? content
+                }
+            }
+            collect()
+            let list = try #require(Self.views(MidgarSidebarList.self, in: overlay).first)
+            while list.contentOffset.y + list.bounds.height < list.contentSize.height + list.adjustedContentInset.bottom {
+                list.contentOffset.y += list.bounds.height / 3
+                list.layoutIfNeeded()
+                collect()
+            }
+            return found
+        }
+        let live = try #require(rows["sidebar.live"])
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        #expect(live.imageProperties.tintColor?.resolvedColor(with: light) == UIColor(red: 0xE5 / 255.0, green: 0x09 / 255.0, blue: 0x14 / 255.0, alpha: 1))
+        let tile = try #require(rows["sidebar.you.settings"]?.image)
+        #expect(!tile.isSymbolImage)
+        #expect(tile.size == CGSize(width: MidgarSidebarStyle.symbolTileSide, height: MidgarSidebarStyle.symbolTileSide))
+        let icon = try #require(rows["sidebar.you.app"]?.image)
+        #expect(icon.size == CGSize(width: MidgarSidebarStyle.rowArtSide, height: MidgarSidebarStyle.rowArtSide))
+        let face = try #require(rows["sidebar.people.ana"])
+        #expect(face.image?.size == CGSize(width: 40, height: 40))
+        #expect(face.secondaryText == "Watching Severance")
+        let missing = try #require(rows["sidebar.people.jon"]?.image)
+        #expect(missing.size == CGSize(width: 40, height: 40), "a picture that never comes keeps its place's size")
+    }
+
+    /// What runs now moves while the panel shows and holds still once it is shut, so nothing animates out of sight.
+    @Test func liveMarksMoveOnlyWhileThePanelShows() async throws {
+        MidgarSidebarLiveMark.movesOverride = true
+        defer { MidgarSidebarLiveMark.movesOverride = nil }
+        let (open, shut) = try await withOpenPanel { _, overlay in
+            let marks = Self.views(MidgarSidebarLiveMark.self, in: overlay)
+            let open = marks.map(\.isMoving)
+            overlay.place = 0
+            return (open, marks.map(\.isMoving))
+        }
+        #expect(open.count >= 2 && open.allSatisfy { $0 }, "\(open)")
+        #expect(shut.allSatisfy { !$0 }, "\(shut)")
+    }
+
+    /// The middle of the list, where the shelf, the tiled rows and the rows of media sit, light and dark.
+    @Test func rendersTheMiddleOfTheList() async throws {
+        try await check("sidebar-middle", middle: true)
+    }
+
     private func check(
         _ name: String, size: CGSize = Self.upright, look: MidgarSidebarLook = MidgarSidebarLook(),
-        content: MidgarSidebarContent = MidgarSidebarGallery.content, atEnd: Bool = false
+        content: MidgarSidebarContent = MidgarSidebarGallery.content, atEnd: Bool = false, middle: Bool = false
     ) async throws {
         var light = look
         light.style = .light
         var dark = look
         dark.style = .dark
-        let lightPicture = try await snapshot("\(name)-light", size: size, look: light, content: content, atEnd: atEnd)
-        let darkPicture = try await snapshot("\(name)-dark", size: size, look: dark, content: content, atEnd: atEnd)
+        let lightPicture = try await snapshot("\(name)-light", size: size, look: light, content: content, atEnd: atEnd, middle: middle)
+        let darkPicture = try await snapshot("\(name)-dark", size: size, look: dark, content: content, atEnd: atEnd, middle: middle)
         #expect(lightPicture != darkPicture, "\(name) looks the same in light and dark")
     }
 
-    private func snapshot(_ name: String, size: CGSize, look: MidgarSidebarLook, content: MidgarSidebarContent, atEnd: Bool) async throws -> Data {
-        try await withOpenPanel(size: size, look: look, content: content, atEnd: atEnd) { window, _ in
+    private func snapshot(_ name: String, size: CGSize, look: MidgarSidebarLook, content: MidgarSidebarContent, atEnd: Bool, middle: Bool = false) async throws -> Data {
+        try await withOpenPanel(size: size, look: look, content: content, atEnd: atEnd, middle: middle) { window, _ in
             let image = UIGraphicsImageRenderer(size: size).image { context in
                 window.layer.render(in: context.cgContext)
             }
@@ -245,7 +324,7 @@ import UIKit
     /// glass is in the tree), handed to `body` once its stills have landed.
     private func withOpenPanel<T>(
         size: CGSize = Self.upright, look: MidgarSidebarLook = MidgarSidebarLook(), content: MidgarSidebarContent = MidgarSidebarGallery.content,
-        atEnd: Bool = false, _ body: (UIWindow, MidgarSidebarOverlayView) throws -> T
+        atEnd: Bool = false, middle: Bool = false, _ body: (UIWindow, MidgarSidebarOverlayView) throws -> T
     ) async throws -> T {
         let previousTheme = MidgarTheme.current
         MidgarTheme.install(RenderFixtures.theme, center: NotificationCenter())
@@ -263,8 +342,12 @@ import UIKit
         try await Task.sleep(for: .milliseconds(600))
         screen.view.setNeedsLayout()
         screen.view.layoutIfNeeded()
-        if atEnd {
+        if atEnd || middle {
             screen.overlay.panel.debugScrollToEnd(animated: false)
+            if middle, let list = Self.views(MidgarSidebarList.self, in: screen.overlay).first {
+                list.contentOffset.y /= 2
+                list.layoutIfNeeded()
+            }
             try await Task.sleep(for: .milliseconds(600))
         }
         try await Task.sleep(for: .milliseconds(300))

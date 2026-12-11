@@ -87,6 +87,7 @@ final class MidgarSidebarOverlayView: UIView {
 
     private func arrange() {
         panel.transform = CGAffineTransform(translationX: (place - 1) * travel * forward, y: 0)
+        panel.isShowing = place > 0
         shade.alpha = min(max(place, 0), 1) * MidgarSidebarStyle.deepestShade
     }
 

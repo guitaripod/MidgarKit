@@ -45,6 +45,25 @@ enum MidgarSidebarStyle {
     /// A row's picture, an app's icon at the size the system's sidebar draws a row's symbol, rounded as one.
     static let rowArtSide: CGFloat = 24
     static let rowArtRadius: CGFloat = rowArtSide * 0.225
+    /// A row of media's picture, beside its two lines: as tall as the two lines, and at most this wide for a still.
+    static let mediaArtHeight: CGFloat = 40
+    static let mediaArtWidest: CGFloat = 56
+    /// A symbol on a tile of its tint, as Settings marks its places, and the glyph on it.
+    static let symbolTileSide: CGFloat = 28
+    static let symbolTileGlyph: CGFloat = 15
+    /// A picture that has not arrived: the symbol on a faint tile in the picture's shape.
+    static let placeholderGlyphShare: CGFloat = 0.42
+    /// A shelf: how many of each shape stand across it, the gap between them and under a picture.
+    static let shelfSpacing: CGFloat = 10
+    static let shelfCaptionGap: CGFloat = 6
+    static let shelfInset = NSDirectionalEdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0)
+    /// The disc at a shelf picture's corner that carries its live mark or lock, dark over any picture.
+    static let shelfMarkSide: CGFloat = 22
+    static let shelfMarkInset: CGFloat = 5
+    static let shelfMarkDisc = UIColor.black.withAlphaComponent(0.55)
+    static let shelfMark = UIImage.SymbolConfiguration(pointSize: 10, weight: .bold)
+    /// The room above and below a row of media, so two pictures on top of each other never touch.
+    static let mediaRowPadding: CGFloat = 5
     static let headerTop: CGFloat = 8
     static let headerPadding = UIEdgeInsets(top: 12, left: 20, bottom: 12, right: 20)
     static let headerSpacing: CGFloat = 12
@@ -93,6 +112,16 @@ enum MidgarSidebarStyle {
     static var destructive: UIColor { theme.uiDestructive }
     static var good: UIColor { theme.uiSuccess }
     static var tileBackground: UIColor { theme.accent.opacity(tileFill).uiColor }
+
+    /// The tile's wash in `tint`, or in the accent.
+    static func tileBackground(_ tint: MidgarColor?) -> UIColor {
+        (tint ?? theme.accent).opacity(tileFill).uiColor
+    }
+
+    /// `tint` as a colour, or the accent.
+    static func tinted(_ tint: MidgarColor?) -> UIColor {
+        tint?.uiColor ?? accent
+    }
     static var onAccent: UIColor { readable(on: theme.accent).uiColor }
 
     /// The card's well: a wash of the label colour, deeper while pressed and with Increase Contrast on.
@@ -115,6 +144,34 @@ enum MidgarSidebarStyle {
         [theme.accent.shaded(0.45).uiColor, theme.accent.uiColor]
     }
 
+    /// The corner of a picture of `shape` that is `side` points across at its narrowest.
+    static func artRadius(_ shape: MidgarSidebarArt.Shape, side: CGFloat) -> CGFloat {
+        switch shape {
+        case .icon: side * 0.225
+        case .cover: max(3, side * 0.1)
+        case .circle: side / 2
+        case .poster, .wide: max(3, side * 0.08)
+        }
+    }
+
+    /// A picture of `shape` as large as fits a place `height` tall and at most `widest` across.
+    static func artSize(_ shape: MidgarSidebarArt.Shape, height: CGFloat, widest: CGFloat) -> CGSize {
+        let aspect = CGFloat(shape.aspect)
+        let width = min(height * aspect, widest)
+        return CGSize(width: width.rounded(), height: (width / aspect).rounded())
+    }
+
+    /// How many pictures of `shape` stand across a shelf, fewer at the accessibility text sizes.
+    static func shelfColumns(_ shape: MidgarSidebarArt.Shape, largeText: Bool) -> Int {
+        let columns = switch shape {
+        case .wide: 2
+        case .poster: 4
+        case .icon, .cover, .circle: 3
+        }
+        return largeText ? min(columns, 2) : columns
+    }
+
+    static var shelfCaption: UIFont { font(.caption1, 12, .medium) }
     static var name: UIFont { font(.headline, 17, .semibold) }
     static var subtitle: UIFont { font(.footnote, 13, .regular) }
     static var initials: UIFont { font(.headline, 17, .bold) }

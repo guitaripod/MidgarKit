@@ -85,7 +85,7 @@ extension SidebarDemoHost: MidgarSidebarDelegate {
         case .row:
             if item.id == "downloads" { downloads = 0 }
             go(to: item.id)
-        case .lead, .status, .offer:
+        case .lead, .status, .offer, .shelf:
             push(item.title)
         }
     }
@@ -107,7 +107,7 @@ extension SidebarDemoHost: MidgarSidebarDelegate {
     }
 
     func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage? {
-        UIImage(cgImage: SidebarDemoOutline.still())
+        UIImage(cgImage: SidebarDemoOutline.picture(art))
     }
 }
 

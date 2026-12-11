@@ -24,7 +24,23 @@ final class MidgarSidebarPanel: UIView {
     var onLocked: ((MidgarSidebarItem) -> Void)?
     var onHeader: (() -> Void)?
     var onFooter: (() -> Void)?
-    var images: ((MidgarSidebarArt) async -> UIImage?)?
+    /// Where the panel's pictures come from: the app, through the sidebar's delegate.
+    var images: ((MidgarSidebarArt) async -> UIImage?)? {
+        didSet { pictures.source = images }
+    }
+
+    /// Every picture the panel shows, made once for its place and kept while listed.
+    let pictures = MidgarSidebarPictures()
+
+    /// Whether any of the panel is on screen. Shut, it stays drawn past the edge, and what moves on it holds still.
+    var isShowing = false {
+        didSet {
+            guard isShowing != oldValue else { return }
+            for mark in liveMarks.allObjects { mark.settle() }
+        }
+    }
+
+    private let liveMarks = NSHashTable<MidgarSidebarLiveMark>.weakObjects()
 
     /// Whether the panel is filled with Liquid Glass where the system has it. Render tests turn it off, because a layer
     /// render draws nothing once glass is in the tree.
@@ -41,8 +57,8 @@ final class MidgarSidebarPanel: UIView {
     private let well = UIView()
     private let fade = CAGradientLayer()
     private var dataSource: UICollectionViewDiffableDataSource<Part, Entry>!
-    private var pictures: [MidgarSidebarArt: UIImage] = [:]
-    private var asked: Set<MidgarSidebarArt> = []
+    private var askedRows: Set<MidgarSidebarPictures.Slot> = []
+    private var shaded: (size: CGSize, above: CGFloat, below: CGFloat)?
     private(set) var content = MidgarSidebarContent()
     private var items: [String: MidgarSidebarItem] = [:]
 
@@ -187,13 +203,25 @@ final class MidgarSidebarPanel: UIView {
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: MidgarSidebarStyle.panelRadius).cgPath
     }
 
+    /// A live mark on the panel, moved only while the panel shows.
+    func watch(_ mark: MidgarSidebarLiveMark) {
+        liveMarks.add(mark)
+    }
+
+    func forget(_ mark: MidgarSidebarLiveMark) {
+        liveMarks.remove(mark)
+    }
+
     /// Fades the list where rows pass under the head and past the foot, each edge only as far as there is more to
-    /// scroll to that way, so a list at rest at its top shows its first card whole.
+    /// scroll to that way, so a list at rest at its top shows its first card whole. A scroll lays the list out on every
+    /// frame; the mask is touched only on a frame where it changes, which away from the two ends is none.
     private func shadeEdges() {
         let height = max(list.bounds.height, 1)
         let reach = MidgarSidebarStyle.edgeFade
-        let above = list.contentOffset.y + list.adjustedContentInset.top
-        let below = list.contentSize.height + list.adjustedContentInset.bottom - list.bounds.height - list.contentOffset.y
+        let above = min(max(list.contentOffset.y + list.adjustedContentInset.top, 0), reach)
+        let below = min(max(list.contentSize.height + list.adjustedContentInset.bottom - list.bounds.height - list.contentOffset.y, 0), reach)
+        if let shaded, shaded.size == list.bounds.size, shaded.above == above, shaded.below == below { return }
+        shaded = (list.bounds.size, above, below)
         let share = min(reach / height, 0.5)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -242,9 +270,10 @@ final class MidgarSidebarPanel: UIView {
         let lead = UICollectionView.CellRegistration<MidgarSidebarLeadCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
         let status = UICollectionView.CellRegistration<MidgarSidebarStatusCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
         let offer = UICollectionView.CellRegistration<MidgarSidebarOfferCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
+        let shelf = UICollectionView.CellRegistration<MidgarSidebarShelfCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
         let footer = UICollectionView.CellRegistration<MidgarSidebarFooterCell, Entry> { [weak self] cell, _, _ in
             guard let self, let footer = content.footer else { return }
-            cell.show(footer, images: images)
+            cell.show(footer, pictures: pictures)
         }
         let headSlot = UICollectionView.SupplementaryRegistration<UICollectionReusableView>(elementKind: Self.headKind) { [weak self] slot, _, _ in
             guard let self, headRides else { return }
@@ -259,6 +288,7 @@ final class MidgarSidebarPanel: UIView {
                 case .lead: return collectionView.dequeueConfiguredReusableCell(using: lead, for: indexPath, item: id)
                 case .status: return collectionView.dequeueConfiguredReusableCell(using: status, for: indexPath, item: id)
                 case .offer: return collectionView.dequeueConfiguredReusableCell(using: offer, for: indexPath, item: id)
+                case .shelf: return collectionView.dequeueConfiguredReusableCell(using: shelf, for: indexPath, item: id)
                 case .row, nil: return collectionView.dequeueConfiguredReusableCell(using: row, for: indexPath, item: id)
                 }
             case .footer:
@@ -272,66 +302,122 @@ final class MidgarSidebarPanel: UIView {
         dataSource.sectionSnapshotHandlers.willExpandItem = { [weak self] entry in self?.keep(entry, folded: false) }
     }
 
-    /// Draws the cell of item `id` from the content as it is now: a card for a lead, a status or an offer, a row of the
-    /// system's sidebar for everything else, with a lock where the item needs a purchase.
+    /// Draws the cell of item `id` from the content as it is now: a card for a lead, a status or an offer, pictures side
+    /// by side for a shelf, a row of the system's sidebar for everything else, with a lock where the item needs a purchase.
     private func draw(_ cell: UICollectionViewCell, _ id: String) {
         cell.accessibilityIdentifier = "sidebar.\(id)"
         guard let item = items[id] else { return }
         let locked = item.access.isLocked ? lockedLabel(item.title) : nil
         switch (cell, item.kind) {
         case (let cell as MidgarSidebarLeadCell, .lead(let lead)):
-            cell.show(lead, lockedLabel: locked, images: images)
+            cell.show(lead, lockedLabel: locked, pictures: pictures)
         case (let cell as MidgarSidebarStatusCell, .status(let status)):
             cell.show(status, lockedLabel: locked)
         case (let cell as MidgarSidebarOfferCell, .offer(let offer)):
             cell.show(offer, lockedLabel: locked)
+        case (let cell as MidgarSidebarShelfCell, .shelf(let shelf)):
+            cell.onPick = { [weak self] item in self?.follow(item) }
+            cell.show(shelf, pictures: pictures) { [weak self] title in self?.lockedLabel(title) ?? title }
         case (let cell as UICollectionViewListCell, .row(let row)):
-            var content = UIListContentConfiguration.sidebarCell()
-            content.text = row.title
-            content.image = image(of: row)
-            if row.art != nil {
-                let standard = UIListContentConfiguration.ImageProperties.standardDimension
-                content.imageProperties.maximumSize = CGSize(width: MidgarSidebarStyle.rowArtSide, height: MidgarSidebarStyle.rowArtSide)
-                content.imageProperties.reservedLayoutSize = CGSize(width: standard, height: standard)
-                content.imageProperties.cornerRadius = MidgarSidebarStyle.rowArtRadius
+            cell.configurationUpdateHandler = { [weak self] cell, state in
+                guard let self, let cell = cell as? UICollectionViewListCell else { return }
+                cell.contentConfiguration = rowContent(row, state: state)
             }
-            cell.contentConfiguration = content
+            cell.setNeedsUpdateConfiguration()
             cell.backgroundConfiguration = Self.rowBackground()
-            cell.accessories = (row.badge.map { [.label(text: $0)] } ?? []) + (locked == nil ? [] : [Self.lock()])
+            var accessories: [UICellAccessory] = row.badge.map { [.label(text: $0)] } ?? []
+            if row.isLive { accessories.append(Self.live(MidgarSidebarStyle.tinted(row.tint))) }
+            if locked != nil { accessories.append(Self.lock()) }
+            cell.accessories = accessories
             cell.accessibilityLabel = locked ?? row.spokenLabel ?? row.title
-            cell.accessibilityValue = row.badge
+            let value = [row.subtitle, row.badge, row.isLive ? MidgarUIStrings.active : nil].compactMap { $0 }.joined(separator: ", ")
+            cell.accessibilityValue = value.isEmpty ? nil : value
             cell.accessibilityUserInputLabels = [row.title]
         default:
             break
         }
     }
 
-    /// The row's picture once it has arrived, or its symbol: the first draw of a row with art asks for the picture,
-    /// once, and the rows wearing it are drawn again when it comes.
-    private func image(of row: MidgarSidebarRow) -> UIImage? {
-        guard let art = row.art else { return UIImage(systemName: row.symbol) }
-        if let picture = pictures[art] { return picture }
-        if let images, asked.insert(art).inserted {
-            Task { [weak self] in
-                guard let picture = await images(art), let self, asked.contains(art) else { return }
-                pictures[art] = picture
-                redraw(items.values.filter { if case .row(let row) = $0.kind { row.art == art } else { false } }.map(\.id))
+    /// A row as the system's sidebar draws it in `state`: its symbol in its tint or on a tile of it, or its picture in
+    /// its shape, and a second line for a row of media, whose picture is as tall as its two lines. A selected row whose
+    /// symbol the system recolours, white on the accent before iOS 26, keeps the system's colour.
+    private func rowContent(_ row: MidgarSidebarRow, state: UICellConfigurationState) -> UIListContentConfiguration {
+        let base = row.subtitle == nil ? UIListContentConfiguration.sidebarCell() : UIListContentConfiguration.sidebarSubtitleCell()
+        var content = base.updated(for: state)
+        content.text = row.title
+        content.secondaryText = row.subtitle
+        if row.subtitle != nil {
+            content.textProperties.numberOfLines = 1
+            content.secondaryTextProperties.numberOfLines = 1
+        }
+        let traits = state.traitCollection
+        let standard = UIListContentConfiguration.ImageProperties.standardDimension
+        if let art = row.art {
+            let media = row.subtitle != nil
+            let grow = { (value: CGFloat) in UIFontMetrics(forTextStyle: .body).scaledValue(for: value, compatibleWith: traits).rounded() }
+            let size = media
+                ? MidgarSidebarStyle.artSize(art.shape, height: grow(MidgarSidebarStyle.mediaArtHeight), widest: grow(MidgarSidebarStyle.mediaArtWidest))
+                : MidgarSidebarStyle.artSize(art.shape, height: MidgarSidebarStyle.rowArtSide, widest: MidgarSidebarStyle.rowArtSide)
+            let radius = MidgarSidebarStyle.artRadius(art.shape, side: min(size.width, size.height))
+            let slot = MidgarSidebarPictures.Slot(art: art, size: size, radius: radius, scale: traits.displayScale)
+            content.image = picture(for: slot) ?? MidgarSidebarMarks.placeholder(row.symbol, size: size, radius: radius, traits: traits)
+            content.imageProperties.maximumSize = size
+            content.imageProperties.reservedLayoutSize = media ? size : CGSize(width: standard, height: standard)
+            if media {
+                content.directionalLayoutMargins.top = max(content.directionalLayoutMargins.top, MidgarSidebarStyle.mediaRowPadding)
+                content.directionalLayoutMargins.bottom = max(content.directionalLayoutMargins.bottom, MidgarSidebarStyle.mediaRowPadding)
+            }
+            return content
+        }
+        switch row.symbolStyle {
+        case .tile:
+            let side = UIFontMetrics(forTextStyle: .body).scaledValue(for: MidgarSidebarStyle.symbolTileSide, compatibleWith: traits).rounded()
+            content.image = MidgarSidebarMarks.tile(row.symbol, tint: MidgarSidebarStyle.tinted(row.tint), side: side, traits: traits)
+            content.imageProperties.maximumSize = CGSize(width: side, height: side)
+            content.imageProperties.reservedLayoutSize = CGSize(width: max(side, 28), height: standard)
+        case .plain:
+            content.image = UIImage(systemName: row.symbol)
+            if let tint = row.tint, !Self.systemRecolours(base, in: state) {
+                content.imageProperties.tintColor = tint.uiColor
             }
         }
-        return UIImage(systemName: row.symbol)
+        return content
     }
 
-    /// Forgets the pictures of rows no longer listed, so a picture that changed under its key is asked for again.
+    /// Whether the system draws a row's symbol in a colour of its own in `state`, as it does on a selected row's accent.
+    private static func systemRecolours(_ base: UIListContentConfiguration, in state: UICellConfigurationState) -> Bool {
+        guard state.isSelected || state.isHighlighted else { return false }
+        let probe = UIColor(red: 0.2, green: 0.4, blue: 0.6, alpha: 1)
+        let resting = base.updated(for: UICellConfigurationState(traitCollection: state.traitCollection))
+        return base.updated(for: state).imageProperties.resolvedTintColor(for: probe) != resting.imageProperties.resolvedTintColor(for: probe)
+    }
+
+    /// The picture for a row's `slot` once it is made: the first draw asks for it, once, and the rows wearing its art
+    /// are drawn again when it comes.
+    private func picture(for slot: MidgarSidebarPictures.Slot) -> UIImage? {
+        if let ready = pictures.ready(slot) { return ready }
+        guard images != nil, askedRows.insert(slot).inserted else { return nil }
+        Task { [weak self] in
+            guard let self, await pictures.picture(slot) != nil, askedRows.contains(slot) else { return }
+            redraw(items.values.filter { if case .row(let row) = $0.kind { row.art == slot.art } else { false } }.map(\.id))
+        }
+        return nil
+    }
+
+    /// Forgets the pictures of items no longer listed, so a picture that changed under its key is asked for again.
     private func keepPictures(of content: MidgarSidebarContent) {
-        let listed = Set(content.sections.flatMap(\.items).compactMap { item -> MidgarSidebarArt? in
-            if case .row(let row) = item.kind { row.art } else { nil }
-        })
-        pictures = pictures.filter { listed.contains($0.key) }
-        asked.formIntersection(listed)
+        let listed = content.allArt
+        pictures.keep(only: listed)
+        askedRows = askedRows.filter { listed.contains($0.art) }
     }
 
     private func lockedLabel(_ title: String) -> String {
         purchaseName.map { MidgarUIStrings.locked(title, with: $0) } ?? MidgarUIStrings.locked(title)
+    }
+
+    /// The moving mark at the end of a row where something runs now.
+    static func live(_ tint: UIColor) -> UICellAccessory {
+        .customView(configuration: .init(customView: MidgarSidebarLiveMark(tint: tint), placement: .trailing(displayed: .always)))
     }
 
     /// The small lock at the end of a row that needs a purchase.
@@ -344,7 +430,7 @@ final class MidgarSidebarPanel: UIView {
     func show(_ content: MidgarSidebarContent, standingOn standing: String?) {
         hasHead = content.header != nil
         placeHead()
-        content.header.map { header.show($0, images: images) }
+        content.header.map { header.show($0, pictures: pictures) }
         defer { stand(on: standing) }
         guard content != self.content else { return }
         let redrawn = content.redrawn(since: self.content)
@@ -357,7 +443,7 @@ final class MidgarSidebarPanel: UIView {
         redraw(redrawn)
         if footerChanged, sameStructure, let indexPath = dataSource.indexPath(for: .footer), let cell = list.cellForItem(at: indexPath) as? MidgarSidebarFooterCell,
            let footer = content.footer {
-            cell.show(footer, images: images)
+            cell.show(footer, pictures: pictures)
         }
     }
 
@@ -473,7 +559,8 @@ final class MidgarSidebarList: UICollectionView {
 extension MidgarSidebarPanel: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .item, .footer: true
+        case .item(let id): if case .shelf = items[id]?.kind { false } else { true }
+        case .footer: true
         case .heading, nil: false
         }
     }

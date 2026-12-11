@@ -27,34 +27,84 @@ enum MidgarSidebarGallery {
                 MidgarSidebarItem(id: "resume", kind: .lead(MidgarSidebarLead(action: "Resume", title: "Severance", detail: "S2 · E4 · 33 min left", progress: 0.42, art: MidgarSidebarArt("still")))),
                 .row("home", title: "Home", symbol: "house"),
                 .row("search", title: "Search", symbol: "magnifyingglass"),
-                .row("downloads", title: "Downloads", symbol: "arrow.down.circle", badge: "2"),
-                .row("live", title: "Live TV", symbol: "antenna.radiowaves.left.and.right", badge: "Beta"),
+                .row("downloads", title: "Downloads", symbol: "arrow.down.circle", badge: "2", tint: MidgarColor(hex: 0x30D158), isLive: true),
+                .row("live", title: "Live TV", symbol: "antenna.radiowaves.left.and.right", badge: "Beta", tint: MidgarColor(hex: 0xE50914)),
+            ]),
+            MidgarSidebarSection(id: "recent", title: "Continue Watching", items: [
+                .shelf("recent", title: "Continue Watching", items: [
+                    .row("recent.1", title: "Dune: Part Two", symbol: "film", art: MidgarSidebarArt("poster.1", shape: .poster), subtitle: "1 h left", isLive: true),
+                    .row("recent.2", title: "Andor", symbol: "tv", art: MidgarSidebarArt("poster.2", shape: .poster), subtitle: "S2 · E3"),
+                    .row("recent.3", title: "Arrival", symbol: "film", art: MidgarSidebarArt("poster.3", shape: .poster), access: .locked(feature: "shortcuts")),
+                    .row("recent.4", title: "Shōgun", symbol: "tv", art: MidgarSidebarArt("missing", shape: .poster)),
+                ]),
             ]),
             MidgarSidebarSection(id: "library", title: "Library", items: [
                 .row("library.1", title: "Films", symbol: "film", access: .locked(feature: "shortcuts")),
                 .row("library.2", title: "Series", symbol: "tv", access: .locked(feature: "shortcuts")),
             ]),
             MidgarSidebarSection(id: "you", title: "You", items: [
-                .row("you.watchlist", title: "Watchlist", symbol: "bookmark"),
+                .row("you.watchlist", title: "Watchlist", symbol: "bookmark.fill", tint: MidgarColor(hex: 0x6438D0), symbolStyle: .tile),
                 .row("you.app", title: "Libra", symbol: "app", badge: "€412", art: MidgarSidebarArt("icon")),
-                .row("you.settings", title: "Settings", symbol: "gearshape"),
+                .row("you.settings", title: "Settings", symbol: "gearshape.fill", tint: MidgarColor(hex: 0x8E8E93), symbolStyle: .tile),
+            ]),
+            MidgarSidebarSection(id: "people", title: "Watching Together", items: [
+                .row("people.ana", title: "Ana Ahlberg", symbol: "person.fill", art: MidgarSidebarArt("face", shape: .circle), subtitle: "Watching Severance", isLive: true),
+                .row("people.jon", title: "Jon", symbol: "person.fill", art: MidgarSidebarArt("missing", shape: .circle), subtitle: "3 films shared"),
+                .row("people.album", title: "OK Computer", symbol: "music.note", art: MidgarSidebarArt("cover", shape: .cover), subtitle: "Radiohead"),
             ]),
             MidgarSidebarSection(id: "server", title: "Crucible Server", items: [
                 MidgarSidebarItem(id: "server", kind: .status(MidgarSidebarStatus(symbol: "server.rack", health: .good, title: "arch", status: "Ready · Pennyroyal", tallies: ["1,284 episodes matched", "37 recaps written"]))),
                 MidgarSidebarItem(id: "trouble", kind: .status(MidgarSidebarStatus(symbol: "creditcard", health: .trouble, title: "Credits", status: "None left", isAlarming: true))),
-                MidgarSidebarItem(id: "offer", kind: .offer(MidgarSidebarOffer(symbol: "sparkles", title: "Skips that land exactly", body: "And a Previously On before you press play. Free, in about two minutes.", action: "Set Up"))),
+                MidgarSidebarItem(id: "offer", kind: .offer(MidgarSidebarOffer(symbol: "sparkles", title: "Skips that land exactly", body: "And a Previously On before you press play. Free, in about two minutes.", action: "Set Up", tint: MidgarColor(hex: 0xE5A00D)))),
                 MidgarSidebarItem(id: "locked.offer", kind: .offer(MidgarSidebarOffer(symbol: "wand.and.stars", title: "What to Watch tonight, picked for you", body: "Picks from your own library.", action: "Try Pro")), access: .locked(feature: "whatToWatch")),
             ]),
         ],
         footer: MidgarSidebarFooter(text: "Crucible 2.18.0 (412)", symbol: "flame")
     )
 
-    /// The pictures the gallery's items ask for: a film's still and an app's icon.
+    /// The pictures the gallery's items ask for: a film's still, an app's icon, posters, a face and an album's cover.
     static func image(for art: MidgarSidebarArt) -> UIImage? {
         switch art.key {
         case "still": still()
         case "icon": icon()
+        case "poster.1": poster(hue: 0.08)
+        case "poster.2": poster(hue: 0.58)
+        case "poster.3": poster(hue: 0.75)
+        case "face": face()
+        case "cover": cover()
         default: nil
+        }
+    }
+
+    /// A stand-in poster, larger than any place shows it, so the picture shows it shrunk and cropped to its place.
+    static func poster(hue: CGFloat) -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 400, height: 600)).image { context in
+            let colors = [UIColor(hue: hue, saturation: 0.7, brightness: 0.35, alpha: 1).cgColor, UIColor(hue: hue, saturation: 0.6, brightness: 0.9, alpha: 1).cgColor]
+            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1]) else { return }
+            context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 600), options: [])
+            UIColor.white.withAlphaComponent(0.85).setFill()
+            context.fill(CGRect(x: 60, y: 470, width: 280, height: 26))
+        }
+    }
+
+    /// A stand-in face: a wide photo, so the circle shows it cropped from the middle.
+    static func face() -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 300, height: 200)).image { context in
+            UIColor(red: 0.85, green: 0.55, blue: 0.45, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 300, height: 200))
+            UIColor(red: 0.35, green: 0.2, blue: 0.15, alpha: 1).setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 110, y: 40, width: 80, height: 80))
+            context.cgContext.fillEllipse(in: CGRect(x: 80, y: 130, width: 140, height: 120))
+        }
+    }
+
+    /// A stand-in album cover.
+    static func cover() -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 300, height: 300)).image { context in
+            UIColor(red: 0.1, green: 0.3, blue: 0.55, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 300, height: 300))
+            UIColor(red: 0.95, green: 0.9, blue: 0.8, alpha: 1).setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 75, y: 75, width: 150, height: 150))
         }
     }
 

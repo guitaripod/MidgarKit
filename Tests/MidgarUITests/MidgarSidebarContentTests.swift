@@ -85,4 +85,46 @@ struct MidgarSidebarContentTests {
         let quiet = MidgarSidebarMemory(configuration: MidgarSidebarConfiguration(peeks: false, foundKey: "found"), defaults: defaults)
         #expect(!quiet.owesFirstLook)
     }
+
+    /// A shelf's own items are found by id and redrawn like any other, and their pictures count among the content's.
+    @Test func findsAndRedrawsWhatSitsOnAShelf() {
+        func shelved(_ subtitle: String?) -> MidgarSidebarContent {
+            MidgarSidebarContent(sections: [MidgarSidebarSection(id: "recent", title: "Recent", items: [
+                .shelf("recent", title: "Recent", items: [
+                    .row("album.1", title: "OK Computer", symbol: "music.note", art: MidgarSidebarArt("c1", shape: .cover), subtitle: subtitle),
+                    .row("album.2", title: "Kid A", symbol: "music.note", art: MidgarSidebarArt("c2", shape: .cover)),
+                ]),
+            ])], footer: MidgarSidebarFooter(text: "1.0", art: MidgarSidebarArt("mark")))
+        }
+        let before = shelved(nil)
+        #expect(before.structure == [["Recent", "recent"]])
+        #expect(before.item("album.2")?.title == "Kid A")
+        #expect(before.allItems.map(\.id) == ["recent", "album.1", "album.2"])
+        #expect(before.allArt == [MidgarSidebarArt("c1", shape: .cover), MidgarSidebarArt("c2", shape: .cover), MidgarSidebarArt("mark")])
+        #expect(Set(shelved("Radiohead").redrawn(since: before)) == ["recent", "album.1"])
+        #expect(shelved("Radiohead").structure == before.structure)
+    }
+
+    /// A tint, a tile, a subtitle or a live mark changes what a row shows, never where it is.
+    @Test func aRowsLookRedrawsItInPlace() {
+        func listed(_ row: MidgarSidebarItem) -> MidgarSidebarContent {
+            MidgarSidebarContent(sections: [MidgarSidebarSection(id: "places", items: [row])])
+        }
+        let plain = listed(.row("home", title: "Home", symbol: "house"))
+        for changed in [
+            MidgarSidebarItem.row("home", title: "Home", symbol: "house", tint: MidgarColor(hex: 0xFF0000)),
+            .row("home", title: "Home", symbol: "house", symbolStyle: .tile),
+            .row("home", title: "Home", symbol: "house", subtitle: "3 new"),
+            .row("home", title: "Home", symbol: "house", isLive: true),
+        ] {
+            #expect(listed(changed).structure == plain.structure)
+            #expect(listed(changed).redrawn(since: plain) == ["home"])
+        }
+    }
+
+    @Test func eachShapeHasItsAspect() {
+        #expect(MidgarSidebarArt.Shape.allCases.map(\.aspect) == [1, 1, 1, 2.0 / 3, 16.0 / 9])
+        #expect(MidgarSidebarArt("a") == MidgarSidebarArt("a", shape: .icon))
+        #expect(MidgarSidebarArt("a") != MidgarSidebarArt("a", shape: .circle))
+    }
 }

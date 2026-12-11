@@ -134,14 +134,15 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
     private let placeholder = UIImageView()
     private let track = UIView()
     private let fill = UIView()
+    private let actionMark = UIImageView()
+    private let liveMark = MidgarSidebarLiveMark(tint: MidgarSidebarStyle.accent)
     private let actionLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.leadAction, MidgarSidebarStyle.accent, lines: 1)
     private let titleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardTitle, MidgarSidebarStyle.label, lines: 2)
     private let detailLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.secondaryLabel, lines: 2)
     private let row = UIStackView()
     private var fillWidth: NSLayoutConstraint?
     private var stillWidth: NSLayoutConstraint?
-    private var art: MidgarSidebarArt?
-    private var loading: Task<Void, Never>?
+    private var load = MidgarSidebarPictureLoad()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -159,10 +160,16 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
             view.translatesAutoresizingMaskIntoConstraints = false
             still.addSubview(view)
         }
-        let text = UIStackView(arrangedSubviews: [actionLabel, titleLabel, detailLabel])
+        actionMark.preferredSymbolConfiguration = UIImage.SymbolConfiguration(font: MidgarSidebarStyle.leadActionMark)
+        actionMark.adjustsImageSizeForAccessibilityContentSizeCategory = true
+        actionMark.setContentHuggingPriority(.required, for: .horizontal)
+        let action = UIStackView(arrangedSubviews: [actionMark, liveMark, actionLabel])
+        action.spacing = 4
+        action.alignment = .center
+        let text = UIStackView(arrangedSubviews: [action, titleLabel, detailLabel])
         text.axis = .vertical
         text.spacing = MidgarSidebarStyle.cardLineSpacing
-        text.setCustomSpacing(MidgarSidebarStyle.cardLineSpacing + 1, after: actionLabel)
+        text.setCustomSpacing(MidgarSidebarStyle.cardLineSpacing + 1, after: action)
         clearsLock = text
         row.addArrangedSubview(still)
         row.addArrangedSubview(text)
@@ -199,8 +206,16 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
         fit(detailLabel, lines: 2)
     }
 
-    func show(_ lead: MidgarSidebarLead, lockedLabel: String?, images: ((MidgarSidebarArt) async -> UIImage?)?) {
-        actionLabel.attributedText = Self.action(lead.action, symbol: lead.actionSymbol)
+    func show(_ lead: MidgarSidebarLead, lockedLabel: String?, pictures: MidgarSidebarPictures?) {
+        let tint = MidgarSidebarStyle.tinted(lead.tint)
+        actionMark.image = UIImage(systemName: lead.actionSymbol)
+        actionMark.tintColor = tint
+        actionMark.isHidden = lead.isLive
+        liveMark.tintColor = tint
+        liveMark.isHidden = !lead.isLive
+        actionLabel.text = lead.action
+        actionLabel.textColor = tint
+        fill.backgroundColor = tint
         titleLabel.text = lead.title
         detailLabel.text = lead.detail
         detailLabel.isHidden = lead.detail == nil
@@ -209,34 +224,16 @@ final class MidgarSidebarLeadCell: MidgarSidebarCardCell {
         fillWidth?.isActive = false
         fillWidth = fill.widthAnchor.constraint(equalTo: track.widthAnchor, multiplier: min(max(lead.progress ?? 0, 0), 1))
         fillWidth?.isActive = true
-        speak(lead.spokenLabel, value: lead.spokenValue, lockedLabel: lockedLabel, names: [lead.title, lead.action])
+        let value = [lead.spokenValue, lead.isLive ? MidgarUIStrings.active : nil].compactMap { $0 }.joined(separator: ", ")
+        speak(lead.spokenLabel, value: value.isEmpty ? nil : value, lockedLabel: lockedLabel, names: [lead.title, lead.action])
         let size = MidgarSidebarStyle.stillSize
-        stillWidth?.constant = lead.shape == .square ? size.height : size.width
+        let width = lead.shape == .square ? size.height : size.width
+        stillWidth?.constant = width
         placeholder.image = lead.placeholderSymbol.flatMap { UIImage(systemName: $0) }
-        load(lead.art, images: images)
-    }
-
-    /// "▶ Resume": a small mark before what a tap does.
-    private static func action(_ title: String, symbol: String) -> NSAttributedString {
-        let mark = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(font: MidgarSidebarStyle.leadActionMark))?
-            .withTintColor(MidgarSidebarStyle.accent, renderingMode: .alwaysOriginal)
-        let text = NSMutableAttributedString(attachment: NSTextAttachment(image: mark ?? UIImage()))
-        text.append(NSAttributedString(string: " " + title))
-        return text
-    }
-
-    private func load(_ art: MidgarSidebarArt?, images: ((MidgarSidebarArt) async -> UIImage?)?) {
-        guard art != self.art else { return }
-        self.art = art
-        loading?.cancel()
-        still.image = nil
-        placeholder.isHidden = false
-        guard let art, let images else { return }
-        loading = Task { [weak self] in
-            let image = await images(art)
-            guard !Task.isCancelled, let self, self.art == art else { return }
-            still.image = image
-            placeholder.isHidden = image != nil
+        let slot = lead.art.map { MidgarSidebarPictures.Slot(art: $0, size: CGSize(width: width, height: size.height), radius: 0, scale: traitCollection.displayScale) }
+        load.show(slot, from: pictures) { [weak self] image in
+            self?.still.image = image
+            self?.placeholder.isHidden = image != nil
         }
     }
 }
@@ -303,9 +300,12 @@ final class MidgarSidebarTile: UIView {
         Self.marksHealthOverride ?? UIAccessibility.shouldDifferentiateWithoutColor
     }
 
-    /// Green while it is well, red when it is not, grey while it is being asked; no dot at all without a health.
-    func show(symbol name: String, health: MidgarSidebarStatus.Health?) {
+    /// Green while it is well, red when it is not, grey while it is being asked; no dot at all without a health. The
+    /// tile is washed in `tint`, or in the accent.
+    func show(symbol name: String, health: MidgarSidebarStatus.Health?, tint: MidgarColor? = nil) {
         symbol.image = UIImage(systemName: name)
+        symbol.tintColor = MidgarSidebarStyle.tinted(tint)
+        backgroundColor = MidgarSidebarStyle.tileBackground(tint)
         self.health = health
         paintHealth()
     }
@@ -388,7 +388,7 @@ final class MidgarSidebarStatusCell: MidgarSidebarCardCell {
     }
 
     func show(_ status: MidgarSidebarStatus, lockedLabel: String?) {
-        tile.show(symbol: status.symbol, health: status.health)
+        tile.show(symbol: status.symbol, health: status.health, tint: status.tint)
         titleLabel.text = status.title
         statusLabel.text = status.status
         statusLabel.textColor = status.isAlarming ? MidgarSidebarStyle.destructive : MidgarSidebarStyle.secondaryLabel
@@ -453,7 +453,7 @@ final class MidgarSidebarOfferCell: MidgarSidebarCardCell {
     }
 
     func show(_ offer: MidgarSidebarOffer, lockedLabel: String?) {
-        tile.show(symbol: offer.symbol, health: nil)
+        tile.show(symbol: offer.symbol, health: nil, tint: offer.tint)
         titleLabel.text = offer.title
         bodyLabel.text = offer.body
         action.text = offer.action
