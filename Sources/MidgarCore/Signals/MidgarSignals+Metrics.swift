@@ -77,7 +77,7 @@ enum MidgarHistogram {
 }
 
 extension MidgarSignals {
-    /// Sends one `metrics.daily` event for a daily MetricKit payload, with the props `coldLaunchMs`, `hangSecondsPerHour`, `foregroundSeconds` and `peakMemoryMB`. Where the payload counts how the app's runs ended it also sends `metrics.exits`, and `health.crashed` once for a day the system ended the app in the foreground for memory or for not responding.
+    /// Sends one `metrics.daily` event for a daily MetricKit payload, with the props `coldLaunchMs`, `hangSecondsPerHour`, `foregroundSeconds` and `peakMemoryMB`. Where the payload counts how the app's runs ended it also sends `metrics.exits`, and `health.crashed` once for a day the system ended the app in the foreground for memory or for not responding, which is also noted as ``MidgarFriction``.
     public func recordDailyMetrics(_ payload: some MidgarMetricPayload) {
         send(.metricsDaily(
             coldLaunchMs: payload.coldLaunchMedianMilliseconds,
@@ -100,9 +100,12 @@ extension MidgarSignals {
         if exits.foregroundWatchdog > 0 {
             send(.healthCrashed(kind: .watchdog))
         }
+        if exits.foregroundMemory > 0 || exits.foregroundWatchdog > 0 {
+            MidgarFriction.note(.crash)
+        }
     }
 
-    /// Sends one `metrics.diagnostics` event for a MetricKit diagnostic payload, with the counts `crashes`, `hangs`, `diskWrites` and `cpuExceptions`, and `health.crashed` once for a day with a crash and once for a day with a freeze.
+    /// Sends one `metrics.diagnostics` event for a MetricKit diagnostic payload, with the counts `crashes`, `hangs`, `diskWrites` and `cpuExceptions`, and `health.crashed` once for a day with a crash and once for a day with a freeze, both also noted as ``MidgarFriction``.
     public func recordDiagnostics(_ payload: some MidgarDiagnosticPayload) {
         send(.metricsDiagnostics(
             crashes: payload.crashCount,
@@ -115,6 +118,9 @@ extension MidgarSignals {
         }
         if payload.hangCount > 0 {
             send(.healthCrashed(kind: .hang))
+        }
+        if payload.crashCount > 0 || payload.hangCount > 0 {
+            MidgarFriction.note(.crash)
         }
     }
 }

@@ -34,6 +34,10 @@ enum MidgarUIStrings {
         String(localized: "Privacy Policy", bundle: .module, comment: "Settings row that opens the privacy policy")
     }
 
+    static var rateOnAppStore: String {
+        String(localized: "Rate on the App Store", bundle: .module, comment: "Settings row that opens the app's App Store page to write a review")
+    }
+
     static var termsOfUse: String {
         String(localized: "Terms of Use", bundle: .module, comment: "Settings row that opens the terms of use")
     }

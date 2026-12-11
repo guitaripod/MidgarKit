@@ -38,6 +38,8 @@ public enum MidgarSignal: Sendable, Equatable {
     case healthCrashed(kind: CrashKind)
     /// Which failures you ran into, from a fixed list, so the common ones get fixed.
     case errorHit(domain: FaultDomain, code: FaultCode)
+    /// When the app asked you to rate it on the App Store, and after what kind of moment, so it asks at better times.
+    case reviewAsk(moment: ReviewAskMoment, strength: ReviewAskStrength)
     /// How many of the week's active installs are free, on a trial, paying or lapsed.
     case appTier
     /// Which parts of the app get used in a week, and whether by free or paying installs, so the ones worth building on are known.
@@ -124,6 +126,16 @@ public enum MidgarSignal: Sendable, Equatable {
         case offline, timeout, server, refused, quota, payment, notFound = "not_found", unsupported, corrupt, full, denied, unknown
     }
 
+    /// The closed set ReviewAskMoment; the worker stores any other value as `other`.
+    public enum ReviewAskMoment: String, Sendable, CaseIterable {
+        case awe, creation, mastery, completion, advocacy, discovery, keep
+    }
+
+    /// The closed set ReviewAskStrength; the worker stores any other value as `other`.
+    public enum ReviewAskStrength: String, Sendable, CaseIterable {
+        case good, peak
+    }
+
     /// The closed set Tier; the worker stores any other value as `other`.
     public enum Tier: String, Sendable, CaseIterable {
         case free, trial, paid, lapsed, unknown
@@ -175,6 +187,7 @@ public enum MidgarSignal: Sendable, Equatable {
         case .metricsExits: return "metrics.exits"
         case .healthCrashed: return "health.crashed"
         case .errorHit: return "error.hit"
+        case .reviewAsk: return "review.ask"
         case .appTier: return "app.tier"
         case .featureUse: return "feature.use"
         case .valueFirst: return "value.first"
@@ -186,7 +199,7 @@ public enum MidgarSignal: Sendable, Equatable {
     }
 
     /// Every event name the registry declares.
-    public static let allNames: [String] = ["app.launch", "app.active", "onboarding.complete", "paywall.view", "paywall.purchase", "paywall.checkout", "funnel.step", "portal_open", "impression", "tap", "loaded", "launch", "overlay", "metrics.daily", "metrics.diagnostics", "metrics.exits", "health.crashed", "error.hit", "app.tier", "feature.use", "value.first", "purchase.story", "renewal.off", "lab.exposed", "lab.converted"]
+    public static let allNames: [String] = ["app.launch", "app.active", "onboarding.complete", "paywall.view", "paywall.purchase", "paywall.checkout", "funnel.step", "portal_open", "impression", "tap", "loaded", "launch", "overlay", "metrics.daily", "metrics.diagnostics", "metrics.exits", "health.crashed", "error.hit", "review.ask", "app.tier", "feature.use", "value.first", "purchase.story", "renewal.off", "lab.exposed", "lab.converted"]
 
     /// The props the event sends, without the cohort and the context, which MidgarKit stamps.
     public var props: [String: MidgarSignalValue] {
@@ -245,6 +258,7 @@ public enum MidgarSignal: Sendable, Equatable {
             return props
         case .healthCrashed(let kind): return ["kind": .string(kind.rawValue)]
         case .errorHit(let domain, let code): return ["domain": .string(domain.rawValue), "code": .string(code.rawValue)]
+        case .reviewAsk(let moment, let strength): return ["moment": .string(moment.rawValue), "strength": .string(strength.rawValue)]
         case .appTier: return [:]
         case .featureUse(let feature): return ["feature": .string(feature)]
         case .valueFirst(let within): return ["within": .string(within.rawValue)]
@@ -279,6 +293,7 @@ public enum MidgarSignal: Sendable, Equatable {
         case .metricsExits: return .each
         case .healthCrashed: return .daily
         case .errorHit: return .daily
+        case .reviewAsk: return .each
         case .appTier: return .weekly
         case .featureUse: return .weekly
         case .valueFirst: return .lifetime

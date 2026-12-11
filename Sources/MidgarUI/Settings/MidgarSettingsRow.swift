@@ -206,6 +206,21 @@ extension MidgarSettingsRow {
         )
     }
 
+    /// Opens the app's App Store page on its Write a Review sheet, so anyone can rate the app whenever they like, not only when the app asks. `appStoreID` is the numeric App Store id.
+    public static func rate(appStoreID: String) -> MidgarSettingsRow {
+        link(id: "midgar.rate", title: MidgarUIStrings.rateOnAppStore, systemImage: "star", url: writeReviewURL(appStoreID: appStoreID))
+    }
+
+    /// `https://apps.apple.com/app/id<appStoreID>?action=write-review`, the App Store page opened on its Write a Review sheet.
+    public static func writeReviewURL(appStoreID: String) -> URL {
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = "apps.apple.com"
+        components.path = "/app/id\(appStoreID.filter(\.isNumber))"
+        components.queryItems = [URLQueryItem(name: "action", value: "write-review")]
+        return components.url ?? URL(fileURLWithPath: "/")
+    }
+
     public static func privacyPolicy(url: URL) -> MidgarSettingsRow {
         link(id: "midgar.privacy", title: MidgarUIStrings.privacyPolicy, systemImage: "hand.raised", url: url)
     }

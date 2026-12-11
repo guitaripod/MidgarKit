@@ -75,6 +75,10 @@ visionOS needs no scene-based call: the StoreKit view confirms in its own scene.
 
 Restore runs `MidgarStore.restore()`, so restored purchases reach the ledger.
 
+## Review asks
+
+`MidgarReviewPrompter` asks StoreKit for a rating when `MidgarReviewPolicy` (MidgarCommerce) allows it. Make one per app over its policy, call `start()` at launch (it counts the launch and every later return as visits), and report each moment with `note(_:from:)` when its episode ends, passing the view controller it ended on (UIKit) or nothing (SwiftUI, which checks the key window's root). After a two-second beat it checks again that the policy still agrees, the app is in front, that screen is still showing with nothing presented over it and nothing moving, and only then records the ask and calls `AppStore.requestReview(in:)`. A moment that loses its calm is dropped. Apple TV has no rating prompt, so there it only records moments. `MidgarSettingsRow.rate(appStoreID:)` (MidgarUI) is the Settings row that opens the App Store's Write a Review sheet, so anyone can rate whenever they like.
+
 ## Tests
 
 - `swift test --filter Paywall` runs the logic tests and renders the plan cards and the footer on macOS (`MIDGAR_SNAPSHOT_DIR` collects the PNGs). On the iOS Simulator: `xcodebuild test -scheme MidgarKit-Package -destination 'platform=iOS Simulator,id=<udid>' -only-testing:MidgarCommerceUITests`.

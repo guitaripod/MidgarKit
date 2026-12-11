@@ -80,6 +80,29 @@ import MidgarCore
         #expect(termsURL == terms)
     }
 
+    @Test func rateRowOpensTheWriteAReviewSheet() {
+        guard case .link(let url) = MidgarSettingsRow.rate(appStoreID: "6705124497").kind else {
+            Issue.record("expected a link")
+            return
+        }
+        #expect(url.absoluteString == "https://apps.apple.com/app/id6705124497?action=write-review")
+        #expect(MidgarSettingsRow.rate(appStoreID: "6705124497").title == MidgarUIStrings.rateOnAppStore)
+    }
+
+    @Test func rateRowKeepsOnlyTheDigitsOfTheID() {
+        #expect(MidgarSettingsRow.writeReviewURL(appStoreID: "id123/../456").absoluteString == "https://apps.apple.com/app/id123456?action=write-review")
+    }
+
+    @Test func rateRowIsTranslatedEverywhereTheOtherRowsAre() throws {
+        let catalog = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/MidgarUI/Resources/Localizable.xcstrings")
+        let strings = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: catalog)) as? [String: Any])["strings"] as? [String: Any]
+        let rate = try #require((strings?["Rate on the App Store"] as? [String: Any])?["localizations"] as? [String: Any])
+        let privacy = try #require((strings?["Privacy Policy"] as? [String: Any])?["localizations"] as? [String: Any])
+        #expect(Set(rate.keys) == Set(privacy.keys))
+    }
+
     @Test @MainActor func deleteAccountIsDestructiveAndConfirmed() {
         let row = MidgarSettingsRow.deleteAccount {}
         #expect(row.role == .destructive)
@@ -96,7 +119,7 @@ import MidgarCore
     @Test func standardRowIdentifiersAreUniqueAndNamespaced() throws {
         let url = try #require(URL(string: "https://example.com"))
         let rows: [MidgarSettingsRow] = [
-            .restorePurchases {}, .support(address: "a@b.c"), .privacyPolicy(url: url), .termsOfUse(url: url),
+            .restorePurchases {}, .support(address: "a@b.c"), .privacyPolicy(url: url), .termsOfUse(url: url), .rate(appStoreID: "1"),
             .version(MidgarVersionInfo(name: "A", version: "1", build: "1")), .deleteAccount {}
         ]
         let ids = rows.map(\.id)

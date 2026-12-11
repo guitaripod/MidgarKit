@@ -206,6 +206,18 @@ public enum MidgarSignalCatalog {
             isAdoptedOnly: true
         ),
         Entry(
+            name: "review.ask",
+            purpose: "When the app asked you to rate it on the App Store, and after what kind of moment, so it asks at better times.",
+            uniqueness: .each,
+            carriesCohort: false,
+            isReserved: false,
+            isStory: false,
+            props: [Prop(name: "moment", values: .list(MidgarSignal.ReviewAskMoment.allCases.map(\.rawValue))), Prop(name: "strength", values: .list(MidgarSignal.ReviewAskStrength.allCases.map(\.rawValue)))],
+            measurements: [],
+            apps: ["app-of-the-dead", "crucible", "double-kick", "dream-eater", "embr", "flaccy", "helia", "living-dex", "master-of-flags", "master-of-inventory", "pay-day", "pixiepocket", "psybeam", "psywave", "sforesight", "solar-beam", "tailscode"],
+            isAdoptedOnly: true
+        ),
+        Entry(
             name: "app.tier",
             purpose: "How many of the week's active installs are free, on a trial, paying or lapsed.",
             uniqueness: .weekly,

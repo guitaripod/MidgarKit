@@ -4,7 +4,7 @@ import Foundation
 public struct MidgarReviewState: Codable, Sendable, Equatable {
     /// When the policy first ran in this install, the stand-in for the install date.
     public var firstLaunch: Date?
-    /// How many sessions the app reported with ``MidgarReviewPolicy/beginSession()``.
+    /// How many visits the policy counted with ``MidgarReviewPolicy/beginSession()``: launches and returns after at least ``MidgarReviewPolicy/visitGapMinutes`` away.
     public var sessions: Int
     /// When the app last asked StoreKit for a review.
     public var lastPrompt: Date?
@@ -16,6 +16,12 @@ public struct MidgarReviewState: Codable, Sendable, Equatable {
     public var lastRefund: Date?
     /// When the customer last bought something in this app, which makes them a payer.
     public var lastPurchase: Date?
+    /// When the person last ran into a failure the app reported through ``MidgarFriction``.
+    public var lastFailure: Date?
+    /// When MetricKit last reported that the app crashed, froze or was ended by the system.
+    public var lastCrash: Date?
+    /// When the person was last seen in the app: a visit's start, a moment, or leaving it. A next visit is measured from here.
+    public var lastSeen: Date?
 
     public init(
         firstLaunch: Date? = nil,
@@ -24,7 +30,10 @@ public struct MidgarReviewState: Codable, Sendable, Equatable {
         lastPromptedVersion: String? = nil,
         lastPurchaseFailure: Date? = nil,
         lastRefund: Date? = nil,
-        lastPurchase: Date? = nil
+        lastPurchase: Date? = nil,
+        lastFailure: Date? = nil,
+        lastCrash: Date? = nil,
+        lastSeen: Date? = nil
     ) {
         self.firstLaunch = firstLaunch
         self.sessions = sessions
@@ -33,6 +42,9 @@ public struct MidgarReviewState: Codable, Sendable, Equatable {
         self.lastPurchaseFailure = lastPurchaseFailure
         self.lastRefund = lastRefund
         self.lastPurchase = lastPurchase
+        self.lastFailure = lastFailure
+        self.lastCrash = lastCrash
+        self.lastSeen = lastSeen
     }
 }
 

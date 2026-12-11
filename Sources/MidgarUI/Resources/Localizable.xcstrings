@@ -6319,6 +6319,168 @@
         }
       }
     },
+    "Rate on the App Store": {
+      "comment": "Settings row that opens the app's App Store page to write a review",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قيّم التطبيق في App Store"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohodnotit v App Storu"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedøm i App Store"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im App Store bewerten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rate on the App Store"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valorar en el App Store"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arvioi App Storessa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noter sur l’App Store"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beri Rating di App Store"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefa einkunn í App Store"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valuta su App Store"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Storeで評価"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store에서 평가하기"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vurder i App Store"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beoordeel in de App Store"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oceń w App Store"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avaliar na App Store"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avaliar na App Store"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оценить в App Store"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betygsätt i App Store"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ให้คะแนนใน App Store"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store’da Puan Ver"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оцінити в App Store"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đánh giá trên App Store"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 App Store 评分"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 App Store 評分"
+          }
+        }
+      }
+    },
     "Restore Purchases": {
       "comment": "Settings row that restores earlier App Store purchases",
       "extractionState": "manual",
@@ -11823,6 +11985,168 @@
           "stringUnit": {
             "state": "translated",
             "value": "訂閱關閉自動續訂時，該訂閱持續了多久，以及最近十四天中有多少天開啟了應用程式。"
+          }
+        }
+      }
+    },
+    "When the app asked you to rate it on the App Store, and after what kind of moment, so it asks at better times.": {
+      "comment": "Purpose of the review.ask usage count, shown on the Usage Counts screen",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متى طلب منك التطبيق تقييمه في App Store، وبعد أي نوع من اللحظات، حتى يطلب ذلك في أوقات أنسب."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kdy vás aplikace požádala o hodnocení v App Storu a po jaké chvíli, aby se ptala ve vhodnější dobu."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvornår appen bad dig om at bedømme den i App Store, og efter hvilken slags øjeblik, så den spørger på bedre tidspunkter."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wann die App Sie gebeten hat, sie im App Store zu bewerten, und nach welcher Art von Moment, damit sie zu passenderen Zeitpunkten fragt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When the app asked you to rate it on the App Store, and after what kind of moment, so it asks at better times."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuándo la app te pidió que la valoraras en el App Store y después de qué tipo de momento, para pedirlo en mejores momentos."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milloin sovellus pyysi sinua arvioimaan sen App Storessa ja millaisen hetken jälkeen, jotta se kysyisi paremmalla hetkellä."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand l’app vous a demandé de la noter sur l’App Store, et après quel type de moment, pour qu’elle le demande à de meilleurs moments."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapan aplikasi meminta Anda memberi rating di App Store, dan setelah momen seperti apa, agar aplikasi bertanya di waktu yang lebih tepat."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvenær appið bað þig um að gefa því einkunn í App Store, og eftir hvers konar augnablik, svo það spyrji á betri tímum."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando l’app ti ha chiesto di valutarla su App Store, e dopo quale tipo di momento, così da chiederlo nei momenti giusti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリがApp Storeでの評価をお願いした時期と、その直前がどんな瞬間だったか。より良いタイミングでお願いするためです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱이 App Store 평가를 요청한 시점과 그 직전이 어떤 순간이었는지로, 더 좋은 때에 요청하기 위한 것입니다."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Når appen ba deg om å vurdere den i App Store, og etter hva slags øyeblikk, så den spør på bedre tidspunkter."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wanneer de app je vroeg haar te beoordelen in de App Store, en na wat voor moment, zodat ze op betere momenten vraagt."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiedy aplikacja poprosiła Cię o ocenę w App Store i po jakiej chwili, aby prosić w lepszych momentach."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando o app pediu que você o avaliasse na App Store e depois de que tipo de momento, para pedir em horas melhores."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando a app lhe pediu para a avaliar na App Store e depois de que tipo de momento, para pedir em alturas mais oportunas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда приложение попросило вас оценить его в App Store и после какого момента, чтобы просить в более удачное время."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När appen bad dig betygsätta den i App Store, och efter vilken sorts ögonblick, så att den frågar vid bättre tillfällen."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แอปขอให้คุณให้คะแนนใน App Store เมื่อใด และหลังจากช่วงเวลาแบบไหน เพื่อให้ขอในเวลาที่เหมาะกว่า"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulamanın App Store’da puan vermenizi ne zaman ve nasıl bir anın ardından istediği; daha uygun zamanlarda sorabilmesi için."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коли застосунок попросив вас оцінити його в App Store і після якого моменту, щоб просити в слушніший час."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi nào ứng dụng nhờ bạn đánh giá trên App Store, và sau khoảnh khắc như thế nào, để hỏi vào lúc phù hợp hơn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 何时请您在 App Store 为它评分，以及是在哪类时刻之后，以便在更合适的时候询问。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 何時請您在 App Store 為它評分，以及是在哪類時刻之後，以便在更合適的時候詢問。"
           }
         }
       }
