@@ -25,6 +25,9 @@ public final class MidgarReviewPrompter {
     private var pending: Task<Void, Never>?
     private var visits: VisitObservation?
 
+    /// Runs right after each ask, for an app that keeps its own offers out of a session that asked for a rating.
+    public var onAsk: (() -> Void)?
+
     public init(policy: MidgarReviewPolicy, beat: Duration = MidgarReviewPrompter.beat) {
         self.policy = policy
         self.beat = beat
@@ -92,6 +95,16 @@ public final class MidgarReviewPrompter {
     }
     #endif
 
+    /// Drops an ask that is waiting for its beat. For something the prompter cannot see starting on the moment's screen, such as a press on a hold-to-talk button, which the prompt must never cover.
+    public func cancelPending() {
+        guard let pending else {
+            return
+        }
+        pending.cancel()
+        self.pending = nil
+        MidgarLog.info("review: not asked, the app's own work began in the beat", category: .commerce)
+    }
+
     /// Tells the policy about the moment and decides whether a beat should start: only when the policy says yes, the platform can ask and no other ask is already waiting.
     private func schedulesAsk(after moment: MidgarReviewMoment) -> Bool {
         let decision = policy.noteMoment(moment)
@@ -128,6 +141,7 @@ public final class MidgarReviewPrompter {
         policy.notePrompted()
         MidgarLog.info("review: asked", category: .commerce)
         request()
+        onAsk?()
     }
 
     #if canImport(UIKit)
@@ -157,12 +171,12 @@ public final class MidgarReviewPrompter {
         #endif
     }
 
-    /// The key window of the scene in front, for a moment reported without a screen.
+    /// The key window among the scenes in front, for a moment reported without a screen. An iPad or a Vision Pro can hold several of the app's scenes in front at once, and only one of them has the key window.
     private static func keyWindow() -> UIWindow? {
         UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
-            .first { $0.activationState == .foregroundActive }?
-            .windows
+            .filter { $0.activationState == .foregroundActive }
+            .flatMap(\.windows)
             .first { $0.isKeyWindow }
     }
 
