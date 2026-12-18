@@ -103,7 +103,10 @@ enum MidgarSidebarStyle {
     static let lockGap: CGFloat = 6
     static let capsulePadding = UIEdgeInsets(top: 6, left: 14, bottom: 6, right: 14)
 
-    static let premiumStageHeight: CGFloat = 150
+    static let premiumStageHeight: CGFloat = 168
+    /// The band at the top of the stage that the tier's name stands in: the hero's cards hang below it and only its light
+    /// reaches up behind the name, so no card ever covers it.
+    static let premiumNameBand: CGFloat = 36
     static let premiumRadius: CGFloat = 22
     static let premiumPadding: CGFloat = 14
     static let premiumActionGap: CGFloat = 14
@@ -114,10 +117,20 @@ enum MidgarSidebarStyle {
     static let premiumEdge: CGFloat = 0.5
     static let premiumNameKern: CGFloat = 1.4
     /// How far the stage's light reaches below the stage, over the headline, before it has faded away.
-    static let premiumBleed = UIEdgeInsets(top: 0, left: 0, bottom: 64, right: 0)
+    static let premiumBleed = UIEdgeInsets(top: premiumNameBand, left: 0, bottom: 64, right: 0)
     static let premiumWelcomeEvery = Duration.seconds(60)
     static let premiumGround = UIColor(white: 0.06, alpha: 1)
     static let premiumNameColor = UIColor.white.withAlphaComponent(0.92)
+    static let premiumCaptionFade: TimeInterval = 0.18
+
+    /// The tour's line in the tint brightened toward white, so even a deep tint reads on the dark card.
+    static func premiumCaptionColor(_ tint: MidgarColor?) -> UIColor {
+        let base = (tint ?? theme.accent).uiColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        base.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        let lift: CGFloat = 0.45
+        return UIColor(red: red + (1 - red) * lift, green: green + (1 - green) * lift, blue: blue + (1 - blue) * lift, alpha: 1)
+    }
     static let premiumBody = UIColor.white.withAlphaComponent(0.74)
     static let premiumDetail = UIColor.white.withAlphaComponent(0.55)
 
@@ -208,6 +221,7 @@ enum MidgarSidebarStyle {
     static var premiumName: UIFont { font(.caption1, 12, .bold) }
     static var premiumTitle: UIFont { font(.title3, 22, .bold) }
     static var premiumAction: UIFont { font(.subheadline, 15, .semibold) }
+    static var premiumCaption: UIFont { font(.subheadline, 15, .semibold) }
     static var footer: UIFont { font(.footnote, 13, .regular) }
     static var chevron: UIFont { font(.footnote, 13, .semibold) }
     static var lock: UIFont { font(.caption1, 12, .semibold) }

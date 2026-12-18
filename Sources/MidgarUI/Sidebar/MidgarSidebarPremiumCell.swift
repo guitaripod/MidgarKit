@@ -16,6 +16,10 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
     private let nameLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.premiumName, MidgarSidebarStyle.premiumNameColor, lines: 1)
     private let titleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.premiumTitle, .white, lines: 2)
     private let bodyLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.premiumBody, lines: 3)
+    private let captionLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.premiumCaption, .white, lines: 2)
+    private let captionSizer = MidgarSidebarCardCell.label(MidgarSidebarStyle.premiumCaption, .clear, lines: 2)
+    private let tourLine = UIView()
+    private var shownCaption: String?
     private let detailLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.premiumDetail, lines: 1)
     private let actionLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.premiumAction, .white, lines: 1)
     private let actionMark = UIImageView()
@@ -85,10 +89,12 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
         pill.addSubview(action)
         detailLabel.textAlignment = .center
 
-        let column = UIStackView(arrangedSubviews: [titleLabel, bodyLabel, pill, detailLabel])
+        buildTourLine()
+        let column = UIStackView(arrangedSubviews: [titleLabel, bodyLabel, tourLine, pill, detailLabel])
         column.axis = .vertical
         column.spacing = MidgarSidebarStyle.cardLineSpacing + 2
         column.setCustomSpacing(MidgarSidebarStyle.premiumActionGap, after: bodyLabel)
+        column.setCustomSpacing(MidgarSidebarStyle.premiumActionGap, after: tourLine)
         column.setCustomSpacing(MidgarSidebarStyle.cardColumnSpacing, after: pill)
         clearsLock = name
         for view in [name, column] {
@@ -120,9 +126,30 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
     /// The card is always one part above the next: the stage, the headline, the line, the action.
     override var isStacked: Bool { true }
 
+    /// The tour's line: the caption in front, over an invisible copy of the longest caption that holds the line's
+    /// height, so the card never changes size as the hand moves on.
+    private func buildTourLine() {
+        captionSizer.isAccessibilityElement = false
+        for label in [captionSizer, captionLabel] {
+            label.translatesAutoresizingMaskIntoConstraints = false
+            tourLine.addSubview(label)
+        }
+        NSLayoutConstraint.activate([
+            captionSizer.topAnchor.constraint(equalTo: tourLine.topAnchor),
+            captionSizer.bottomAnchor.constraint(equalTo: tourLine.bottomAnchor),
+            captionSizer.leadingAnchor.constraint(equalTo: tourLine.leadingAnchor),
+            captionSizer.trailingAnchor.constraint(equalTo: tourLine.trailingAnchor),
+            captionLabel.topAnchor.constraint(equalTo: tourLine.topAnchor),
+            captionLabel.leadingAnchor.constraint(equalTo: tourLine.leadingAnchor),
+            captionLabel.trailingAnchor.constraint(equalTo: tourLine.trailingAnchor),
+        ])
+    }
+
     override func fitTextSize() {
         fit(titleLabel, lines: 2)
         fit(bodyLabel, lines: 3)
+        fit(captionLabel, lines: 2)
+        fit(captionSizer, lines: 2)
         fit(detailLabel, lines: 1)
         fit(actionLabel, lines: 1)
         fit(nameLabel, lines: 1)
@@ -145,7 +172,8 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
         CATransaction.setDisableActions(true)
         ground.frame = stage.bounds
         CATransaction.commit()
-        hero?.frame = CGRect(x: 0, y: 0, width: stage.bounds.width, height: MidgarSidebarStyle.premiumStageHeight)
+        let band = MidgarSidebarStyle.premiumNameBand
+        hero?.frame = CGRect(x: 0, y: band, width: stage.bounds.width, height: MidgarSidebarStyle.premiumStageHeight - band)
     }
 
     func show(_ premium: MidgarSidebarPremium, lockedLabel: String?) {
@@ -157,6 +185,11 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
         )
         titleLabel.text = premium.title
         bodyLabel.text = premium.body
+        bodyLabel.isHidden = premium.tours
+        tourLine.isHidden = !premium.tours
+        captionLabel.textColor = MidgarSidebarStyle.premiumCaptionColor(premium.tint)
+        captionSizer.text = premium.cards.compactMap(\.caption).max { $0.count < $1.count }
+        if shown?.cards != premium.cards { show(caption: premium.caption(of: hero?.front), animated: false) }
         actionLabel.text = premium.action
         let onTint = MidgarSidebarStyle.premiumOnTint(premium.tint)
         actionLabel.textColor = onTint
@@ -187,6 +220,7 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
 
     private func makeHero(_ look: MidgarHeroLook) -> MidgarHeroView {
         let hero = MidgarHeroView(label: "Sidebar hero", look: look)
+        hero.onFront = { [weak self] id in self?.turned(to: id) }
         hero.surface = .dark
         hero.reachesTop = false
         hero.bleed = MidgarSidebarStyle.premiumBleed
@@ -195,6 +229,42 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
         self.hero = hero
         setNeedsLayout()
         return hero
+    }
+
+    /// Another card took the front of the hand: the tour's line names it.
+    private func turned(to id: String) {
+        guard let premium = shown, premium.tours else { return }
+        show(caption: premium.caption(of: id), animated: true)
+    }
+
+    /// Puts `caption` on the tour's line. A change fades the old line out before the new one comes in, since two lines
+    /// crossing read as neither.
+    private func show(caption: String?, animated: Bool) {
+        guard caption != shownCaption else { return }
+        shownCaption = caption
+        guard animated, !UIAccessibility.isReduceMotionEnabled, window != nil else {
+            captionLabel.layer.removeAllAnimations()
+            captionLabel.alpha = 1
+            write(caption)
+            return
+        }
+        UIView.animate(withDuration: MidgarSidebarStyle.premiumCaptionFade, delay: 0, options: [.beginFromCurrentState, .curveEaseIn]) {
+            self.captionLabel.alpha = 0
+        } completion: { _ in
+            guard self.shownCaption == caption else { return }
+            self.write(caption)
+            UIView.animate(withDuration: MidgarSidebarStyle.premiumCaptionFade * 1.4, delay: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
+                self.captionLabel.alpha = 1
+            }
+        }
+    }
+
+    /// Puts `caption` on the line and lays the line out at once, so a caption that wraps where the last one did not is
+    /// never drawn at the last one's height and cut short.
+    private func write(_ caption: String?) {
+        captionLabel.text = caption
+        tourLine.setNeedsLayout()
+        tourLine.layoutIfNeeded()
     }
 
     /// The hero draws only while the panel is out and the card is on screen; otherwise it holds its last frame.
@@ -214,6 +284,12 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
     #if DEBUG
     /// Whether the hero is drawing now, for tests.
     var heroDraws: Bool { hero.map { !$0.isOutOfSight } ?? false }
+
+    /// What the tour's line says now, for tests.
+    var tourCaption: String? { tourLine.isHidden ? nil : captionLabel.text }
+
+    /// Turns the tour as the hero does when the card `id` takes the front, for tests.
+    func debugTurn(to id: String) { turned(to: id) }
     #endif
 }
 #endif

@@ -320,7 +320,23 @@ import UIKit
         #expect(open)
         #expect(!shut)
         #expect(!scrolled)
-        #expect(spoken.contains { $0.hasPrefix("See Pro, Crucible Pro, Every film, skipped to the good part.") }, "\(spoken)")
+        #expect(spoken.contains { $0.hasPrefix("See Pro, Crucible Pro, Every film, skipped to the good part. A recap before every episode.") }, "\(spoken)")
+    }
+
+    /// A stage whose cards carry captions tours them: the line under the headline names the card in front and follows
+    /// the hand, the card keeping its height whichever caption it shows.
+    @Test func premiumToursItsCardsCaptions() async throws {
+        let (first, height, card) = try await withOpenPanel(atEnd: true) { _, overlay in
+            let card = try #require(Self.views(MidgarSidebarPremiumCell.self, in: overlay).first)
+            let first = card.tourCaption
+            card.debugTurn(to: "poster.2")
+            return (first, card.bounds.height, card)
+        }
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(first == "A recap before every episode")
+        #expect(card.tourCaption == "What to Watch, picked from your own library")
+        card.layoutIfNeeded()
+        #expect(card.bounds.height == height)
     }
 
     @Test func premiumSpeaksItsActionAndTier() {

@@ -328,7 +328,9 @@ public struct MidgarSidebarOffer: Hashable, Sendable {
 
 /// A card that sells the app's top tier on a stage: the hero every Midgar paywall opens on (`MidgarHeroView`), lit by
 /// `look` and hanging `cards`, with the tier's name and mark over it, then a headline, a line on what it holds, an
-/// action across the card and the price under it. The card is dark in every appearance, as a stage is.
+/// action across the card and the price under it. The card is dark in every appearance, as a stage is. Cards with a
+/// caption make a tour, as the paywall's hero does: the line under the headline names what the card in front shows, and
+/// changes as the hand moves on.
 public struct MidgarSidebarPremium: Hashable, Sendable {
     /// A picture the stage hangs, asked for by its key like every picture in the sidebar and handed over whole.
     public struct Card: Hashable, Sendable {
@@ -336,10 +338,13 @@ public struct MidgarSidebarPremium: Hashable, Sendable {
         /// True for a picture with a shape of its own on a clear ground, such as a flame or a figure: it hangs without a
         /// card's edge and corners.
         public var isCutout: Bool
+        /// What the card shows, said under the headline while it is in front: "Every Picture of the Day since 1995".
+        public var caption: String?
 
-        public init(_ art: MidgarSidebarArt, isCutout: Bool = false) {
+        public init(_ art: MidgarSidebarArt, isCutout: Bool = false, caption: String? = nil) {
             self.art = art
             self.isCutout = isCutout
+            self.caption = caption
         }
     }
 
@@ -374,7 +379,16 @@ public struct MidgarSidebarPremium: Hashable, Sendable {
         self.cards = cards
         self.tint = tint
         self.spokenLabel = spokenLabel ?? "\(action), \(name)"
-        self.spokenValue = spokenValue ?? ([title, body] + (detail.map { [$0] } ?? [])).joined(separator: ". ")
+        let captions = cards.compactMap(\.caption)
+        self.spokenValue = spokenValue ?? ([title] + (captions.isEmpty ? [body] : captions) + (detail.map { [$0] } ?? [])).joined(separator: ". ")
+    }
+
+    /// Whether the line under the headline tours the cards rather than saying `body`.
+    public var tours: Bool { cards.contains { $0.caption != nil } }
+
+    /// The caption of the card hung as `id`, the first card's when no card has that id.
+    public func caption(of id: String?) -> String? {
+        cards.first { $0.art.key == id }?.caption ?? cards.compactMap(\.caption).first
     }
 }
 

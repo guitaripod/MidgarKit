@@ -58,7 +58,12 @@ enum MidgarSidebarGallery {
                     name: "Crucible Pro", symbol: "sparkles.tv.fill", title: "Every film, skipped to the good part",
                     body: "Recaps before you press play, What to Watch picked from your library, and every server you own.",
                     action: "See Pro", detail: "$39.99 a year, or $79.99 once",
-                    look: MidgarHeroLook(atmosphere: .aurora, palette: [MidgarHeroColor(hex: 0xE5A00D), MidgarHeroColor(hex: 0xFF5A36)], motes: .embers),
+                    look: MidgarHeroLook(atmosphere: .aurora, palette: [MidgarHeroColor(hex: 0xE5A00D), MidgarHeroColor(hex: 0xFF5A36)], motes: .embers, arrangement: .fan),
+                    cards: [
+                        MidgarSidebarPremium.Card(MidgarSidebarArt("poster.1", shape: .poster), caption: "A recap before every episode"),
+                        MidgarSidebarPremium.Card(MidgarSidebarArt("poster.2", shape: .poster), caption: "What to Watch, picked from your own library"),
+                        MidgarSidebarPremium.Card(MidgarSidebarArt("poster.3", shape: .poster), caption: "Every server you own"),
+                    ],
                     tint: MidgarColor(hex: 0xE5A00D)
                 ))),
             ]),
