@@ -116,7 +116,7 @@ import UIKit
     /// and badge, the one standing for where the person is as selected, a locked row with what unlocks it, a lead with
     /// its detail, a section by its name as a heading that says whether it is folded, and the shade to close it last.
     @Test func readsTheOpenPanelAsVoiceOverWould() async throws {
-        let (spoken, last, heading) = try await withOpenPanel { _, overlay in
+        let (spoken, last, heading) = try await withOpenPanel(content: Self.withoutPremium) { _, overlay in
             (
                 MidgarSidebar.spokenElements(in: overlay),
                 (overlay.accessibilityElements?.last as? UIView)?.accessibilityIdentifier,
@@ -141,7 +141,7 @@ import UIKit
 
     @Test func aFoldedSectionSaysItIsCollapsed() async throws {
         guard #available(iOS 18.0, *) else { return }
-        let status = try await withOpenPanel(look: MidgarSidebarLook(folded: ["library"])) { _, overlay in
+        let status = try await withOpenPanel(look: MidgarSidebarLook(folded: ["library"]), content: Self.withoutPremium) { _, overlay in
             Self.views(UICollectionViewListCell.self, in: overlay).first { $0.accessibilityIdentifier == "sidebar.section.library" }?.accessibilityExpandedStatusBlock?()
         }
         #expect(status == .collapsed)
@@ -149,7 +149,7 @@ import UIKit
 
     /// Voice Control answers to each item's title, a lead's and an offer's action too.
     @Test func voiceControlAnswersToTitles() async throws {
-        let names = try await withOpenPanel { _, overlay in
+        let names = try await withOpenPanel(content: Self.withoutPremium) { _, overlay in
             var names: [String: [String]] = [:]
             for scrolled in [false, true] {
                 if scrolled { overlay.panel.debugScrollToEnd(animated: false) }
@@ -219,7 +219,7 @@ import UIKit
     /// The tap is sent as UIKit sends a finger's, a touch lifting inside the picture: a plain control never sends its
     /// primary action itself, which left every picture on Solar Beam 7.0's shelf doing nothing.
     @Test func aShelfIsALineOfButtons() async throws {
-        let (tiles, picked, selectable) = try await withOpenPanel { _, overlay in
+        let (tiles, picked, selectable) = try await withOpenPanel(content: Self.withoutPremium) { _, overlay in
             var picked: [String] = []
             overlay.panel.onSelect = { picked.append("open " + $0.id) }
             overlay.panel.onLocked = { picked.append("locked " + $0.id) }
@@ -292,7 +292,7 @@ import UIKit
     @Test func liveMarksMoveOnlyWhileThePanelShows() async throws {
         MidgarSidebarLiveMark.movesOverride = true
         defer { MidgarSidebarLiveMark.movesOverride = nil }
-        let (open, shut) = try await withOpenPanel { _, overlay in
+        let (open, shut) = try await withOpenPanel(content: Self.withoutPremium) { _, overlay in
             let marks = Self.views(MidgarSidebarLiveMark.self, in: overlay)
             let open = marks.map(\.isMoving)
             overlay.place = 0
@@ -302,34 +302,45 @@ import UIKit
         #expect(shut.allSatisfy { !$0 }, "\(shut)")
     }
 
-    /// The premium stage draws only while the panel shows and its card is in the list's view, and holds its frame once
-    /// the panel is shut or the card scrolled away; VoiceOver reads it as its action and the tier, then what it holds.
-    @Test func premiumStageDrawsOnlyWhileItCanBeSeen() async throws {
-        let (open, shut, scrolled, spoken) = try await withOpenPanel(atEnd: true) { _, overlay in
+    /// The premium tier is fused into the panel's top wherever its section lists it: its text is the list's first cell,
+    /// the crown's ground runs from the panel's top edge to below its action, and the head stands on it in the dark
+    /// appearance. The hero draws only while the panel shows and some of it is in sight below the head; scrolled away,
+    /// the ground folds into the bar behind the head. VoiceOver reads it as its action and the tier, then what it holds.
+    @Test func premiumIsFusedIntoThePanelsTop() async throws {
+        let result = try await withOpenPanel { _, overlay in
             let card = try #require(Self.views(MidgarSidebarPremiumCell.self, in: overlay).first)
-            let open = card.heroDraws
+            let crown = try #require(Self.views(MidgarSidebarCrown.self, in: overlay).first)
+            let list = try #require(Self.views(MidgarSidebarList.self, in: overlay).first)
+            let head = try #require(Self.views(MidgarSidebarHeaderButton.self, in: overlay).first)
+            let first = list.visibleCells.min { $0.frame.minY < $1.frame.minY }
+            let cardBottom = card.convert(card.bounds, to: crown).maxY
+            let open = (crown.heroDraws, crown.groundDepth, cardBottom, first === card, head.overrideUserInterfaceStyle)
             let spoken = MidgarSidebar.spokenElements(in: overlay)
             overlay.place = 0
-            let shut = card.heroDraws
+            let shut = crown.heroDraws
             overlay.place = 1
-            let list = try #require(Self.views(MidgarSidebarList.self, in: overlay).first)
-            list.contentOffset.y = -list.adjustedContentInset.top
-            list.layoutIfNeeded()
-            return (open, shut, card.heroDraws, spoken)
+            overlay.panel.debugScrollToEnd(animated: false)
+            let headBottom = head.convert(head.bounds, to: crown).maxY
+            return (open, shut, crown.heroDraws, crown.groundDepth, headBottom, spoken)
         }
-        #expect(open)
+        let (open, shut, scrolled, foldedDepth, headBottom, spoken) = result
+        #expect(open.0)
+        #expect(abs(open.1 - open.2) < 1, "ground \(open.1), card \(open.2)")
+        #expect(open.3)
+        #expect(open.4 == .dark)
         #expect(!shut)
         #expect(!scrolled)
+        #expect(foldedDepth > headBottom && foldedDepth < headBottom + MidgarSidebarStyle.premiumCrownFade + 1, "\(foldedDepth) under \(headBottom)")
         #expect(spoken.contains { $0.hasPrefix("See Pro, Crucible Pro, Every film, skipped to the good part. A recap before every episode.") }, "\(spoken)")
     }
 
     /// A stage whose cards carry captions tours them: the line under the headline names the card in front and follows
-    /// the hand, the card keeping its height whichever caption it shows.
+    /// the hand, the tier keeping its height whichever caption it shows.
     @Test func premiumToursItsCardsCaptions() async throws {
-        let (first, height, card) = try await withOpenPanel(atEnd: true) { _, overlay in
+        let (first, height, card) = try await withOpenPanel { _, overlay in
             let card = try #require(Self.views(MidgarSidebarPremiumCell.self, in: overlay).first)
             let first = card.tourCaption
-            card.debugTurn(to: "poster.2")
+            card.turned(to: "poster.2")
             return (first, card.bounds.height, card)
         }
         try await Task.sleep(for: .milliseconds(700))
@@ -337,6 +348,42 @@ import UIKit
         #expect(card.tourCaption == "What to Watch, picked from your own library")
         card.layoutIfNeeded()
         #expect(card.bounds.height == height)
+    }
+
+    /// Someone who owns the tier gets no premium item and no crown: the owned tier's light glows at the panel's floor,
+    /// adding nothing to the list, and draws only while the panel shows.
+    @Test func anOwnedTierGlowsAtTheFloor() async throws {
+        var content = Self.withoutPremium
+        content.floor = MidgarHeroLook(atmosphere: .aurora, palette: [MidgarHeroColor(hex: 0xE5A00D)], motes: .embers)
+        let (open, crowned, shut, height) = try await withOpenPanel(content: content) { _, overlay in
+            let floor = try #require(Self.views(MidgarSidebarFloor.self, in: overlay).first)
+            let list = try #require(Self.views(MidgarSidebarList.self, in: overlay).first)
+            let open = floor.heroDraws
+            let crowned = !Self.views(MidgarSidebarCrown.self, in: overlay).isEmpty
+            overlay.place = 0
+            return (open, crowned, floor.heroDraws, list.contentSize.height)
+        }
+        let bare = try await withOpenPanel(content: Self.withoutPremium) { _, overlay in
+            (Self.views(MidgarSidebarFloor.self, in: overlay).isEmpty, try #require(Self.views(MidgarSidebarList.self, in: overlay).first).contentSize.height)
+        }
+        #expect(open)
+        #expect(!crowned)
+        #expect(!shut)
+        #expect(bare.0)
+        #expect(bare.1 == height)
+    }
+
+    /// The gallery as someone who owns its tier sees it.
+    private static var withoutPremium: MidgarSidebarContent {
+        var content = MidgarSidebarGallery.content
+        content.sections = content.sections.filter { $0.id != "pro" }
+        return content
+    }
+
+    @Test func rendersAnOwnedTierAtTheFloor() async throws {
+        var content = Self.withoutPremium
+        content.floor = MidgarHeroLook(atmosphere: .aurora, palette: [MidgarHeroColor(hex: 0xE5A00D), MidgarHeroColor(hex: 0xFF5A36)], motes: .embers)
+        try await check("sidebar-owned-floor", content: content, atEnd: true)
     }
 
     @Test func premiumSpeaksItsActionAndTier() {

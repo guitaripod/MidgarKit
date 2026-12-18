@@ -107,14 +107,16 @@ enum MidgarSidebarStyle {
     /// The band at the top of the stage that the tier's name stands in: the hero's cards hang below it and only its light
     /// reaches up behind the name, so no card ever covers it.
     static let premiumNameBand: CGFloat = 36
-    static let premiumRadius: CGFloat = 22
     static let premiumPadding: CGFloat = 14
+    /// How far below the tier's last line the crown's ground fades into the glass.
+    static let premiumCrownFade: CGFloat = 52
+    /// The strip at the panel's floor an owned tier's light rises from, and how far above it the light fades away.
+    static let floorHeight: CGFloat = 132
+    static let floorRise: CGFloat = 190
     static let premiumActionGap: CGFloat = 14
     static let premiumActionHeight: CGFloat = 44
     static let premiumActionPadding: CGFloat = 11
     static let premiumPressedAlpha: CGFloat = 0.8
-    /// How strongly the tint draws the card's edge.
-    static let premiumEdge: CGFloat = 0.5
     static let premiumNameKern: CGFloat = 1.4
     /// How far the stage's light reaches below the stage, over the headline, before it has faded away.
     static let premiumBleed = UIEdgeInsets(top: premiumNameBand, left: 0, bottom: 64, right: 0)
@@ -134,11 +136,10 @@ enum MidgarSidebarStyle {
     static let premiumBody = UIColor.white.withAlphaComponent(0.74)
     static let premiumDetail = UIColor.white.withAlphaComponent(0.55)
 
-    /// The premium card's ground under the stage: a deep shade of the tint at the top, darkening to the card's black
-    /// under the action, so the card reads as lit from the stage in every appearance.
-    static func premiumGround(_ tint: MidgarColor?) -> [UIColor] {
-        let deep = (tint ?? theme.accent).shaded(0.72).uiColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
-        return [deep, deep.withAlphaComponent(0.35), premiumGround.withAlphaComponent(0)]
+    /// The crown's ground: a deep shade of the tint behind the head, and the stage's black the hero lights below it.
+    static func crownGround(_ tint: MidgarColor?) -> (deep: UIColor, ground: UIColor) {
+        let deep = (tint ?? theme.accent).shaded(0.58).uiColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+        return (deep, premiumGround)
     }
 
     static var theme: MidgarTheme { MidgarTheme.current }

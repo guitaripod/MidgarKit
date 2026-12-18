@@ -8,11 +8,24 @@ public struct MidgarSidebarContent: Hashable, Sendable {
     public var header: MidgarSidebarHeader?
     public var sections: [MidgarSidebarSection]
     public var footer: MidgarSidebarFooter?
+    /// The look of the tier the person owns, glowing at the panel's floor behind the foot without taking any of the list's
+    /// room. It shows only while no ``MidgarSidebarItem/Kind/premium(_:)`` item is listed, since one of those is fused
+    /// into the panel's top instead, wherever its section lists it.
+    public var floor: MidgarHeroLook?
 
-    public init(header: MidgarSidebarHeader? = nil, sections: [MidgarSidebarSection] = [], footer: MidgarSidebarFooter? = nil) {
+    public init(
+        header: MidgarSidebarHeader? = nil, sections: [MidgarSidebarSection] = [], footer: MidgarSidebarFooter? = nil,
+        floor: MidgarHeroLook? = nil
+    ) {
         self.header = header
         self.sections = sections
         self.footer = footer
+        self.floor = floor
+    }
+
+    /// The tier fused into the panel's top: the first premium item listed, taken out of its section.
+    public var crown: MidgarSidebarItem? {
+        sections.lazy.flatMap(\.items).first { if case .premium = $0.kind { true } else { false } }
     }
 
     /// Each section as its title (or an empty string) followed by its item ids. Two contents of the same structure show
@@ -84,7 +97,9 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         /// Something worth having that the person does not have yet, with the action that gets it.
         case offer(MidgarSidebarOffer)
         /// The app's top tier, sold on the stage its paywall opens on: a moving hero, the tier's name, a headline, a line
-        /// on what it holds and an action across the card. One per sidebar, for someone who does not have it.
+        /// on what it holds and an action across the panel, fused into the panel's top behind the head wherever its
+        /// section lists it. One per sidebar, for someone who does not have it; someone who does gets the content's
+        /// ``MidgarSidebarContent/floor`` instead.
         case premium(MidgarSidebarPremium)
         /// A line of pictures to pick up from: the albums played last, the films half watched, the people written to.
         case shelf(MidgarSidebarShelf)
