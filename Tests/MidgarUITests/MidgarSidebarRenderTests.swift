@@ -1,5 +1,6 @@
 #if os(iOS) && DEBUG
 import Testing
+import MidgarStage
 import UIKit
 @testable import MidgarUI
 
@@ -66,7 +67,7 @@ import UIKit
         #expect(abs((head.2 ?? 0) - grown(.headline, MidgarSidebarStyle.avatarDiameter)) < 0.5, "the avatar is \(head.2 ?? 0) wide")
         let (sideBySide, standardHead, standardRides) = try await withOpenPanel(look: MidgarSidebarLook(textSize: .extraExtraExtraLarge)) { _, overlay in
             (
-                Self.views(MidgarSidebarCardCell.self, in: overlay).map(\.isStacked),
+                Self.views(MidgarSidebarCardCell.self, in: overlay).filter { !($0 is MidgarSidebarPremiumCell) }.map(\.isStacked),
                 Self.views(MidgarSidebarHeaderButton.self, in: overlay).first?.isStacked,
                 overlay.panel.headRides
             )
@@ -299,6 +300,37 @@ import UIKit
         }
         #expect(open.count >= 2 && open.allSatisfy { $0 }, "\(open)")
         #expect(shut.allSatisfy { !$0 }, "\(shut)")
+    }
+
+    /// The premium stage draws only while the panel shows and its card is in the list's view, and holds its frame once
+    /// the panel is shut or the card scrolled away; VoiceOver reads it as its action and the tier, then what it holds.
+    @Test func premiumStageDrawsOnlyWhileItCanBeSeen() async throws {
+        let (open, shut, scrolled, spoken) = try await withOpenPanel(atEnd: true) { _, overlay in
+            let card = try #require(Self.views(MidgarSidebarPremiumCell.self, in: overlay).first)
+            let open = card.heroDraws
+            let spoken = MidgarSidebar.spokenElements(in: overlay)
+            overlay.place = 0
+            let shut = card.heroDraws
+            overlay.place = 1
+            let list = try #require(Self.views(MidgarSidebarList.self, in: overlay).first)
+            list.contentOffset.y = -list.adjustedContentInset.top
+            list.layoutIfNeeded()
+            return (open, shut, card.heroDraws, spoken)
+        }
+        #expect(open)
+        #expect(!shut)
+        #expect(!scrolled)
+        #expect(spoken.contains { $0.hasPrefix("See Pro, Crucible Pro, Every film, skipped to the good part.") }, "\(spoken)")
+    }
+
+    @Test func premiumSpeaksItsActionAndTier() {
+        let premium = MidgarSidebarPremium(
+            name: "Founding Member", symbol: "flame.fill", title: "Make Embr Yours", body: "Themes and icons.", action: "Try It On",
+            detail: "$9.99 once", look: MidgarHeroLook(palette: [MidgarHeroColor(hex: 0xFF6A1A)])
+        )
+        #expect(premium.spokenLabel == "Try It On, Founding Member")
+        #expect(premium.spokenValue == "Make Embr Yours. Themes and icons.. $9.99 once")
+        #expect(MidgarSidebarItem(id: "member", kind: .premium(premium)).title == "Make Embr Yours")
     }
 
     /// The middle of the list, where the shelf, the tiled rows and the rows of media sit, light and dark.

@@ -1,11 +1,12 @@
 #if canImport(UIKit) && os(iOS)
 import MidgarCore
+import MidgarStage
 import UIKit
 
 /// The panel of the sidebar: its head, then the content as a list of the system's sidebar kind on the panel's own
 /// glass. The head stands still above the list, and at the accessibility text sizes rides at the list's top instead,
 /// scrolling away with it, so a head grown with the text never keeps most of the panel from the list. A section with a title folds under it, and which are folded is kept across launches; a lead, a status or an
-/// offer is a card; an item that needs a purchase shows a lock; the foot is the app's mark and version.
+/// offer is a card, the premium tier a card with the paywall's stage running in it; an item that needs a purchase shows a lock; the foot is the app's mark and version.
 @available(iOS 17.0, *)
 @MainActor
 final class MidgarSidebarPanel: UIView {
@@ -37,10 +38,14 @@ final class MidgarSidebarPanel: UIView {
         didSet {
             guard isShowing != oldValue else { return }
             for mark in liveMarks.allObjects { mark.settle() }
+            for cell in stages.allObjects { cell.panelShows = isShowing }
         }
     }
 
     private let liveMarks = NSHashTable<MidgarSidebarLiveMark>.weakObjects()
+    private let stages = NSHashTable<MidgarSidebarPremiumCell>.weakObjects()
+    /// The pictures the premium stage hangs, whole, as the app handed them over; kept while the card lists them.
+    private var stagePictures: [MidgarSidebarArt: CGImage] = [:]
 
     /// Whether the panel is filled with Liquid Glass where the system has it. Render tests turn it off, because a layer
     /// render draws nothing once glass is in the tree.
@@ -271,6 +276,7 @@ final class MidgarSidebarPanel: UIView {
         let status = UICollectionView.CellRegistration<MidgarSidebarStatusCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
         let offer = UICollectionView.CellRegistration<MidgarSidebarOfferCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
         let shelf = UICollectionView.CellRegistration<MidgarSidebarShelfCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
+        let premium = UICollectionView.CellRegistration<MidgarSidebarPremiumCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
         let footer = UICollectionView.CellRegistration<MidgarSidebarFooterCell, Entry> { [weak self] cell, _, _ in
             guard let self, let footer = content.footer else { return }
             cell.show(footer, pictures: pictures)
@@ -289,6 +295,7 @@ final class MidgarSidebarPanel: UIView {
                 case .status: return collectionView.dequeueConfiguredReusableCell(using: status, for: indexPath, item: id)
                 case .offer: return collectionView.dequeueConfiguredReusableCell(using: offer, for: indexPath, item: id)
                 case .shelf: return collectionView.dequeueConfiguredReusableCell(using: shelf, for: indexPath, item: id)
+                case .premium: return collectionView.dequeueConfiguredReusableCell(using: premium, for: indexPath, item: id)
                 case .row, nil: return collectionView.dequeueConfiguredReusableCell(using: row, for: indexPath, item: id)
                 }
             case .footer:
@@ -315,6 +322,13 @@ final class MidgarSidebarPanel: UIView {
             cell.show(status, lockedLabel: locked)
         case (let cell as MidgarSidebarOfferCell, .offer(let offer)):
             cell.show(offer, lockedLabel: locked)
+        case (let cell as MidgarSidebarPremiumCell, .premium(let premium)):
+            if !stages.contains(cell) {
+                stages.add(cell)
+                cell.panelShows = isShowing
+                cell.cards = { [weak self] premium in await self?.stageCards(premium) ?? [] }
+            }
+            cell.show(premium, lockedLabel: locked)
         case (let cell as MidgarSidebarShelfCell, .shelf(let shelf)):
             cell.onPick = { [weak self] item in self?.follow(item) }
             cell.show(shelf, pictures: pictures) { [weak self] title in self?.lockedLabel(title) ?? title }
@@ -415,6 +429,33 @@ final class MidgarSidebarPanel: UIView {
         let listed = content.allArt
         pictures.keep(only: listed)
         askedRows = askedRows.filter { listed.contains($0.art) }
+        let staged = Set(content.allItems.flatMap { item -> [MidgarSidebarArt] in
+            if case .premium(let premium) = item.kind { return premium.cards.map(\.art) }
+            return []
+        })
+        stagePictures = stagePictures.filter { staged.contains($0.key) }
+    }
+
+    /// The cards the premium stage hangs: each of its pictures the app hands over, asked for once while it is listed, or
+    /// the tier's symbol in its tint while none has come.
+    private func stageCards(_ premium: MidgarSidebarPremium) async -> [MidgarHeroCard] {
+        var cards: [MidgarHeroCard] = []
+        for card in premium.cards {
+            if stagePictures[card.art] == nil, let images, let image = await images(card.art)?.cgImage {
+                stagePictures[card.art] = image
+            }
+            guard let image = stagePictures[card.art] else { continue }
+            cards.append(MidgarHeroCard(id: card.art.key, image: image, corner: card.isCutout ? 0 : 0.07, isCutout: card.isCutout))
+        }
+        if cards.isEmpty, let symbol = MidgarHeroCard.symbol(premium.symbol, color: MidgarSidebarStyle.tinted(premium.tint)) {
+            cards.append(symbol)
+        }
+        return cards
+    }
+
+    /// The panel came to rest open: a premium stage in view swells once.
+    func cameToRest() {
+        for cell in stages.allObjects { cell.welcome() }
     }
 
     private func lockedLabel(_ title: String) -> String {
@@ -563,6 +604,14 @@ final class MidgarSidebarList: UICollectionView {
 
 @available(iOS 17.0, *)
 extension MidgarSidebarPanel: UICollectionViewDelegate {
+    func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+        (cell as? MidgarSidebarPremiumCell)?.isDisplayed = true
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didEndDisplaying cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+        (cell as? MidgarSidebarPremiumCell)?.isDisplayed = false
+    }
+
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         switch dataSource.itemIdentifier(for: indexPath) {
         case .item(let id): if case .shelf = items[id]?.kind { false } else { true }

@@ -103,6 +103,31 @@ enum MidgarSidebarStyle {
     static let lockGap: CGFloat = 6
     static let capsulePadding = UIEdgeInsets(top: 6, left: 14, bottom: 6, right: 14)
 
+    static let premiumStageHeight: CGFloat = 150
+    static let premiumRadius: CGFloat = 22
+    static let premiumPadding: CGFloat = 14
+    static let premiumActionGap: CGFloat = 14
+    static let premiumActionHeight: CGFloat = 44
+    static let premiumActionPadding: CGFloat = 11
+    static let premiumPressedAlpha: CGFloat = 0.8
+    /// How strongly the tint draws the card's edge.
+    static let premiumEdge: CGFloat = 0.5
+    static let premiumNameKern: CGFloat = 1.4
+    /// How far the stage's light reaches below the stage, over the headline, before it has faded away.
+    static let premiumBleed = UIEdgeInsets(top: 0, left: 0, bottom: 64, right: 0)
+    static let premiumWelcomeEvery = Duration.seconds(60)
+    static let premiumGround = UIColor(white: 0.06, alpha: 1)
+    static let premiumNameColor = UIColor.white.withAlphaComponent(0.92)
+    static let premiumBody = UIColor.white.withAlphaComponent(0.74)
+    static let premiumDetail = UIColor.white.withAlphaComponent(0.55)
+
+    /// The premium card's ground under the stage: a deep shade of the tint at the top, darkening to the card's black
+    /// under the action, so the card reads as lit from the stage in every appearance.
+    static func premiumGround(_ tint: MidgarColor?) -> [UIColor] {
+        let deep = (tint ?? theme.accent).shaded(0.72).uiColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+        return [deep, deep.withAlphaComponent(0.35), premiumGround.withAlphaComponent(0)]
+    }
+
     static var theme: MidgarTheme { MidgarTheme.current }
     static var accent: UIColor { theme.uiAccent }
     static var label: UIColor { theme.uiLabel }
@@ -180,6 +205,9 @@ enum MidgarSidebarStyle {
     static var cardTitle: UIFont { font(.subheadline, 15, .semibold) }
     static var cardDetail: UIFont { font(.caption1, 12, .regular) }
     static var capsule: UIFont { font(.footnote, 13, .semibold) }
+    static var premiumName: UIFont { font(.caption1, 12, .bold) }
+    static var premiumTitle: UIFont { font(.title3, 22, .bold) }
+    static var premiumAction: UIFont { font(.subheadline, 15, .semibold) }
     static var footer: UIFont { font(.footnote, 13, .regular) }
     static var chevron: UIFont { font(.footnote, 13, .semibold) }
     static var lock: UIFont { font(.caption1, 12, .semibold) }
@@ -190,6 +218,11 @@ enum MidgarSidebarStyle {
         let base = UIFont.systemFont(ofSize: size, weight: weight)
         let descriptor = base.fontDescriptor.withDesign(theme.fontDesign.descriptorDesign) ?? base.fontDescriptor
         return UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(descriptor: descriptor, size: size))
+    }
+
+    /// Black or white, whichever reads better on `tint`, or on the accent, in the dark appearance the premium card has.
+    static func premiumOnTint(_ tint: MidgarColor?) -> UIColor {
+        readable(on: tint ?? theme.accent).uiColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
     }
 
     /// Black or white, whichever reads better on `color` in each appearance.

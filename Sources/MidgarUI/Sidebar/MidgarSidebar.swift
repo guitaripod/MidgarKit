@@ -316,6 +316,7 @@ public final class MidgarSidebar: NSObject {
         if open {
             takeKeyboard(overlay)
             UIAccessibility.post(notification: .screenChanged, argument: overlay.panel.firstElement)
+            overlay.panel.cameToRest()
             delegate?.sidebarDidOpen(self)
         } else {
             isShown = false

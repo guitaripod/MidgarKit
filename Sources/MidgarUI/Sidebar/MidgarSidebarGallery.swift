@@ -1,4 +1,5 @@
 #if canImport(UIKit) && os(iOS) && DEBUG
+import MidgarStage
 import SwiftUI
 import UIKit
 
@@ -51,6 +52,15 @@ enum MidgarSidebarGallery {
                 .row("people.ana", title: "Ana Ahlberg", symbol: "person.fill", art: MidgarSidebarArt("face", shape: .circle), subtitle: "Watching Severance", isLive: true),
                 .row("people.jon", title: "Jon", symbol: "person.fill", art: MidgarSidebarArt("missing", shape: .circle), subtitle: "3 films shared"),
                 .row("people.album", title: "OK Computer", symbol: "music.note", art: MidgarSidebarArt("cover", shape: .cover), subtitle: "Radiohead"),
+            ]),
+            MidgarSidebarSection(id: "pro", items: [
+                MidgarSidebarItem(id: "pro", kind: .premium(MidgarSidebarPremium(
+                    name: "Crucible Pro", symbol: "sparkles.tv.fill", title: "Every film, skipped to the good part",
+                    body: "Recaps before you press play, What to Watch picked from your library, and every server you own.",
+                    action: "See Pro", detail: "$39.99 a year, or $79.99 once",
+                    look: MidgarHeroLook(atmosphere: .aurora, palette: [MidgarHeroColor(hex: 0xE5A00D), MidgarHeroColor(hex: 0xFF5A36)], motes: .embers),
+                    tint: MidgarColor(hex: 0xE5A00D)
+                ))),
             ]),
             MidgarSidebarSection(id: "server", title: "Crucible Server", items: [
                 MidgarSidebarItem(id: "server", kind: .status(MidgarSidebarStatus(symbol: "server.rack", health: .good, title: "arch", status: "Ready · Pennyroyal", tallies: ["1,284 episodes matched", "37 recaps written"]))),

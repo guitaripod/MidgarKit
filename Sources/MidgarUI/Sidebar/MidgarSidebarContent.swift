@@ -1,4 +1,5 @@
 import Foundation
+import MidgarStage
 
 /// What a Midgar sidebar lists, from top to bottom: who or what the app is about, then sections of items, then a foot.
 /// The app builds it; the sidebar draws it. Every item's `id` is where it goes, in the app's own words, and is unique
@@ -82,6 +83,9 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         case status(MidgarSidebarStatus)
         /// Something worth having that the person does not have yet, with the action that gets it.
         case offer(MidgarSidebarOffer)
+        /// The app's top tier, sold on the stage its paywall opens on: a moving hero, the tier's name, a headline, a line
+        /// on what it holds and an action across the card. One per sidebar, for someone who does not have it.
+        case premium(MidgarSidebarPremium)
         /// A line of pictures to pick up from: the albums played last, the films half watched, the people written to.
         case shelf(MidgarSidebarShelf)
     }
@@ -133,6 +137,7 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         case .lead(let lead): lead.title
         case .status(let status): status.title
         case .offer(let offer): offer.title
+        case .premium(let premium): premium.title
         case .shelf(let shelf): shelf.title
         }
     }
@@ -142,7 +147,7 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         switch kind {
         case .row(let row): row.art
         case .lead(let lead): lead.art
-        case .status, .offer, .shelf: nil
+        case .status, .offer, .premium, .shelf: nil
         }
     }
 }
@@ -318,6 +323,58 @@ public struct MidgarSidebarOffer: Hashable, Sendable {
         self.action = action
         self.spokenLabel = spokenLabel ?? action
         self.spokenValue = spokenValue ?? "\(title). \(body)"
+    }
+}
+
+/// A card that sells the app's top tier on a stage: the hero every Midgar paywall opens on (`MidgarHeroView`), lit by
+/// `look` and hanging `cards`, with the tier's name and mark over it, then a headline, a line on what it holds, an
+/// action across the card and the price under it. The card is dark in every appearance, as a stage is.
+public struct MidgarSidebarPremium: Hashable, Sendable {
+    /// A picture the stage hangs, asked for by its key like every picture in the sidebar and handed over whole.
+    public struct Card: Hashable, Sendable {
+        public var art: MidgarSidebarArt
+        /// True for a picture with a shape of its own on a clear ground, such as a flame or a figure: it hangs without a
+        /// card's edge and corners.
+        public var isCutout: Bool
+
+        public init(_ art: MidgarSidebarArt, isCutout: Bool = false) {
+            self.art = art
+            self.isCutout = isCutout
+        }
+    }
+
+    /// The tier's name over the stage: "Founding Member", "Crucible Pro".
+    public var name: String
+    /// The SF Symbol before the name, and the card the stage hangs while none of `cards` has a picture.
+    public var symbol: String
+    public var title: String
+    public var body: String
+    /// The action's word: "Try It On", "See Pro".
+    public var action: String
+    /// The line under the action, such as the price: "$9.99 once, yours for good".
+    public var detail: String?
+    public var look: MidgarHeroLook
+    public var cards: [Card]
+    /// The colour of the name's mark, the card's edge and the action: nil draws them in the accent.
+    public var tint: MidgarColor?
+    public var spokenLabel: String
+    public var spokenValue: String
+
+    public init(
+        name: String, symbol: String, title: String, body: String, action: String, detail: String? = nil, look: MidgarHeroLook,
+        cards: [Card] = [], tint: MidgarColor? = nil, spokenLabel: String? = nil, spokenValue: String? = nil
+    ) {
+        self.name = name
+        self.symbol = symbol
+        self.title = title
+        self.body = body
+        self.action = action
+        self.detail = detail
+        self.look = look
+        self.cards = cards
+        self.tint = tint
+        self.spokenLabel = spokenLabel ?? "\(action), \(name)"
+        self.spokenValue = spokenValue ?? ([title, body] + (detail.map { [$0] } ?? [])).joined(separator: ". ")
     }
 }
 
