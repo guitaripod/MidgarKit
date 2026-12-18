@@ -148,8 +148,8 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
     override func fitTextSize() {
         fit(titleLabel, lines: 2)
         fit(bodyLabel, lines: 3)
-        fit(captionLabel, lines: 2)
-        fit(captionSizer, lines: 2)
+        fit(captionLabel, lines: 3)
+        fit(captionSizer, lines: 3)
         fit(detailLabel, lines: 1)
         fit(actionLabel, lines: 1)
         fit(nameLabel, lines: 1)
