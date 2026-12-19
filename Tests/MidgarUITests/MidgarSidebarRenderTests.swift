@@ -381,6 +381,29 @@ import UIKit
         #expect(bare.1 == height)
     }
 
+    /// A spectrum floor asks the app for the music only while it draws, and a floor in any other light never asks.
+    @Test func aSpectrumFloorListensOnlyWhileItShows() async throws {
+        var content = Self.withoutPremium
+        content.floor = MidgarHeroLook(atmosphere: .spectrum, palette: [MidgarHeroColor(hex: 0xE5A00D)], motes: .none)
+        let (open, shut) = try await withOpenPanel(content: content) { _, overlay in
+            let floor = try #require(Self.views(MidgarSidebarFloor.self, in: overlay).first)
+            overlay.panel.floorSound = { MidgarHeroSound(bands: [0.8, 0.6], level: 0.6) }
+            let open = floor.listens
+            overlay.place = 0
+            return (open, floor.listens)
+        }
+        var aurora = Self.withoutPremium
+        aurora.floor = MidgarHeroLook(atmosphere: .aurora, palette: [MidgarHeroColor(hex: 0xE5A00D)], motes: .none)
+        let deaf = try await withOpenPanel(content: aurora) { _, overlay in
+            let floor = try #require(Self.views(MidgarSidebarFloor.self, in: overlay).first)
+            overlay.panel.floorSound = { MidgarHeroSound(bands: [0.8], level: 0.6) }
+            return floor.listens
+        }
+        #expect(open)
+        #expect(!shut)
+        #expect(!deaf)
+    }
+
     /// The gallery as someone who owns its tier sees it.
     private static var withoutPremium: MidgarSidebarContent {
         var content = MidgarSidebarGallery.content

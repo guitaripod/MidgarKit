@@ -217,14 +217,20 @@ final class MidgarSidebarCrown: UIView {
 
 /// The tier the person owns, glowing at the floor of the panel: the paywall's light and motes rising from the bottom
 /// edge behind the foot and fading out a little way up, over the list and taking none of its room. It draws only while
-/// the panel shows.
+/// the panel shows. A spectrum look plays the music the app hears, asking for it only while it draws.
 @available(iOS 17.0, *)
 @MainActor
 final class MidgarSidebarFloor: UIView {
     private var hero: MidgarHeroView?
     private let wash = CAGradientLayer()
+    private var listening: CADisplayLink?
 
     var panelShows = false {
+        didSet { placeHero() }
+    }
+
+    /// Where a spectrum floor hears the music.
+    var listen: (() -> MidgarHeroSound?)? {
         didSet { placeHero() }
     }
 
@@ -248,6 +254,7 @@ final class MidgarSidebarFloor: UIView {
             paintWash(look)
             if let hero {
                 hero.look = look
+                if look.atmosphere != .spectrum { hero.sound = .silence }
             } else {
                 let hero = MidgarHeroView(label: "Sidebar floor", look: look)
                 hero.reachesTop = false
@@ -285,11 +292,55 @@ final class MidgarSidebarFloor: UIView {
     }
 
     private func placeHero() {
-        hero?.isOutOfSight = !(panelShows && !isHidden)
+        let draws = panelShows && !isHidden
+        hero?.isOutOfSight = !draws
+        let listens = draws && listen != nil && hero?.look.atmosphere == .spectrum && !UIAccessibility.isReduceMotionEnabled
+        listens ? startListening() : stopListening()
     }
+
+    private func startListening() {
+        guard listening == nil else { return }
+        let link = CADisplayLink(target: MidgarSidebarFloorEar(self), selector: #selector(MidgarSidebarFloorEar.hear(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: Self.hearingRate, maximum: Self.hearingRate, preferred: Self.hearingRate)
+        link.add(to: .main, forMode: .common)
+        listening = link
+        hear()
+    }
+
+    private func stopListening() {
+        guard let link = listening else { return }
+        link.invalidate()
+        listening = nil
+        hero?.sound = .silence
+    }
+
+    fileprivate func hear() {
+        hero?.sound = listen?() ?? .silence
+    }
+
+    /// How many times a second a spectrum floor asks for the music. The light eases between answers at the display's
+    /// rate.
+    private static let hearingRate: Float = 30
 
     #if DEBUG
     var heroDraws: Bool { hero.map { !$0.isOutOfSight } ?? false }
+    var listens: Bool { listening != nil }
     #endif
+}
+
+/// Holds the floor for its display link without keeping it alive, since a display link keeps its target.
+@available(iOS 17.0, *)
+@MainActor
+private final class MidgarSidebarFloorEar: NSObject {
+    private weak var floor: MidgarSidebarFloor?
+
+    init(_ floor: MidgarSidebarFloor) {
+        self.floor = floor
+    }
+
+    @objc func hear(_ link: CADisplayLink) {
+        guard let floor else { return link.invalidate() }
+        floor.hear()
+    }
 }
 #endif

@@ -33,6 +33,12 @@ final class MidgarSidebarPanel: UIView {
         didSet { pictures.source = images }
     }
 
+    /// The music a spectrum floor draws: the app, through the sidebar's delegate.
+    var floorSound: (() -> MidgarHeroSound?)? {
+        get { floor.listen }
+        set { floor.listen = newValue }
+    }
+
     /// Every picture the panel shows, made once for its place and kept while listed.
     let pictures = MidgarSidebarPictures()
 

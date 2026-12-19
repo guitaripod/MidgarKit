@@ -1,5 +1,6 @@
 #if canImport(UIKit) && os(iOS)
 import MidgarCore
+import MidgarStage
 import UIKit
 
 /// The iPad's sidebar on an iPhone: a panel of glass that a swipe to the right pulls over the first screen of the app's
@@ -372,6 +373,10 @@ public final class MidgarSidebar: NSObject {
         overlay.panel.onLocked = { [weak self] item in self?.handOver { $0.sidebar($1, didSelectLocked: item) } }
         overlay.panel.onHeader = { [weak self] in self?.handOver { $0.sidebarDidSelectHeader($1) } }
         overlay.panel.onFooter = { [weak self] in self?.handOver { $0.sidebarDidSelectFooter($1) } }
+        overlay.panel.floorSound = { [weak self] in
+            guard let self else { return nil }
+            return delegate?.sidebarFloorSound(self)
+        }
         overlay.panel.images = { [weak self] art in
             guard let self, let delegate else { return nil }
             return await delegate.sidebar(self, imageFor: art)

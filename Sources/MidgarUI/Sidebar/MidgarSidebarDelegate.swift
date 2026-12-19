@@ -1,4 +1,5 @@
 #if canImport(UIKit) && os(iOS)
+import MidgarStage
 import UIKit
 
 /// What an app tells its sidebar and hears back from it. The sidebar asks for its content only while it is at rest,
@@ -34,6 +35,9 @@ public protocol MidgarSidebarDelegate: AnyObject {
     func sidebarDidClose(_ sidebar: MidgarSidebar)
     /// The picture for `art`, when the sidebar shows something that has one.
     func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage?
+    /// The music that plays, for a floor lit by a ``MidgarHeroLook/Atmosphere/spectrum`` look. Asked thirty times a
+    /// second while that floor draws and never otherwise, so the app can do the listening only then; nil is silence.
+    func sidebarFloorSound(_ sidebar: MidgarSidebar) -> MidgarHeroSound?
 }
 
 @available(iOS 17.0, *)
@@ -45,6 +49,7 @@ extension MidgarSidebarDelegate {
     public func sidebarDidOpen(_ sidebar: MidgarSidebar) {}
     public func sidebarDidClose(_ sidebar: MidgarSidebar) {}
     public func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage? { nil }
+    public func sidebarFloorSound(_ sidebar: MidgarSidebar) -> MidgarHeroSound? { nil }
 }
 
 @available(iOS 17.0, *)
