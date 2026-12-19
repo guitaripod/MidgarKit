@@ -314,10 +314,10 @@ import UIKit
             let head = try #require(Self.views(MidgarSidebarHeaderButton.self, in: overlay).first)
             let first = list.visibleCells.min { $0.frame.minY < $1.frame.minY }
             let cardBottom = card.convert(card.bounds, to: crown).maxY
-            let open = (crown.heroDraws, crown.groundDepth, cardBottom, first === card, head.overrideUserInterfaceStyle)
+            let open = (crown.heroDraws, crown.groundDepth, cardBottom, first === card, head.overrideUserInterfaceStyle, crown.liftsStatusBar)
             let spoken = MidgarSidebar.spokenElements(in: overlay)
             overlay.place = 0
-            let shut = crown.heroDraws
+            let shut = crown.heroDraws || crown.liftsStatusBar
             overlay.place = 1
             overlay.panel.debugScrollToEnd(animated: false)
             let headBottom = head.convert(head.bounds, to: crown).maxY
@@ -328,6 +328,7 @@ import UIKit
         #expect(abs(open.1 - open.2) < 1, "ground \(open.1), card \(open.2)")
         #expect(open.3)
         #expect(open.4 == .dark)
+        #expect(open.5, "the clock turns light over the crown's ground")
         #expect(!shut)
         #expect(!scrolled)
         #expect(foldedDepth > headBottom && foldedDepth < headBottom + MidgarSidebarStyle.premiumCrownFade + 1, "\(foldedDepth) under \(headBottom)")

@@ -26,8 +26,13 @@ final class MidgarSidebarCrown: UIView {
 
     /// Whether the panel is out, even in part.
     var panelShows = false {
-        didSet { placeHero() }
+        didSet {
+            placeHero()
+            liftStatusBar()
+        }
     }
+
+    private let statusBar = MidgarStatusBarLift()
 
     /// When the hero last swelled for an opening panel, so a panel opened again and again stays calm.
     private static var lastWelcome: ContinuousClock.Instant?
@@ -64,6 +69,7 @@ final class MidgarSidebarCrown: UIView {
             shown = nil
             loading?.cancel()
             placeHero()
+            liftStatusBar()
             return
         }
         let hero = hero ?? makeHero(premium.look)
@@ -73,6 +79,7 @@ final class MidgarSidebarCrown: UIView {
         shown = premium
         if repaint { paintGround() }
         placeHero()
+        liftStatusBar()
         guard changed, let cards else { return }
         loading?.cancel()
         loading = Task { [weak self, weak hero] in
@@ -81,6 +88,21 @@ final class MidgarSidebarCrown: UIView {
             hero.show(hung)
         }
     }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        liftStatusBar()
+    }
+
+    /// The clock and icons turn light while the panel shows the crown's dark ground under them.
+    private func liftStatusBar() {
+        statusBar.set(panelShows && shown != nil, over: window)
+    }
+
+    #if DEBUG
+    /// Whether the status bar is lit over the crown now, for tests.
+    var liftsStatusBar: Bool { statusBar.isLifted }
+    #endif
 
     private func makeHero(_ look: MidgarHeroLook) -> MidgarHeroView {
         let hero = MidgarHeroView(label: "Sidebar crown", look: look)
@@ -127,20 +149,19 @@ final class MidgarSidebarCrown: UIView {
         place(placement)
     }
 
-    /// The ground: the tier's deep tint behind the head, the stage's black from there down to the action, then clear.
-    /// In the light appearance it rises out of the glass under the status bar, so the dark clock stays readable.
+    /// The ground: the tier's deep tint from the panel's very top behind the status bar and the head, the stage's black
+    /// from there down to the action, then clear. The status bar turns light over it in either appearance.
     private func paintGround() {
         guard let placement = placed, let premium = shown else { return }
         let fade = MidgarSidebarStyle.premiumCrownFade
         let bottom = max(placement.bar + fade, placement.card.maxY)
         let height = max(bottom, 1)
         let colors = MidgarSidebarStyle.crownGround(premium.tint)
-        let dark = traitCollection.userInterfaceStyle == .dark
         let floor = height - fade
         let lit = placement.card.minY + MidgarSidebarStyle.premiumStageHeight * 0.6
         let base = Self.mix(colors.deep, colors.ground, by: min(max((lit - placement.bar) / (lit - placement.card.minY), 0), 1))
         var stops: [(CGFloat, UIColor)] = [
-            (0, dark ? colors.deep : colors.deep.withAlphaComponent(0)),
+            (0, colors.deep),
             (placement.statusBar, colors.deep),
             (max(placement.bar, lit), base),
             (floor, base),
