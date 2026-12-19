@@ -306,6 +306,13 @@ import UIKit
     /// the crown's ground runs from the panel's top edge to below its action, and the head stands on it in the dark
     /// appearance. The hero draws only while the panel shows and some of it is in sight below the head; scrolled away,
     /// the ground folds into the bar behind the head. VoiceOver reads it as its action and the tier, then what it holds.
+    /// A test bundle has no icon, so the avatar falls back to the name's initials there; an app's own bundle names its
+    /// icon in its Info.plist, which the avatar reads, alternate icons included.
+    @Test func theAvatarIsTheAppsIconWhenTheBundleHasOne() {
+        #expect(MidgarSidebarAvatar.appIcon(bundle: Bundle(for: MidgarSidebarAvatar.self), alternate: nil) == nil)
+        #expect(MidgarSidebarAvatar.initials(of: "Solar Beam") == "SB")
+    }
+
     @Test func premiumIsFusedIntoThePanelsTop() async throws {
         let result = try await withOpenPanel { _, overlay in
             let card = try #require(Self.views(MidgarSidebarPremiumCell.self, in: overlay).first)

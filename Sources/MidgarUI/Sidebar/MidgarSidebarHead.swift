@@ -89,7 +89,8 @@ final class MidgarSidebarHeaderButton: MidgarTapControl {
     }
 }
 
-/// A round picture, or the initials of a name on the accent's gradient while there is none.
+/// A round picture, or the app's own icon while there is none, or the initials of a name on the accent's gradient where
+/// the app has no icon to read.
 @available(iOS 17.0, *)
 @MainActor
 final class MidgarSidebarAvatar: UIView {
@@ -156,13 +157,36 @@ final class MidgarSidebarAvatar: UIView {
         initials.text = letters.isEmpty ? "?" : letters
         self.art = art
         self.pictures = pictures
+        showIcon()
         loadPicture()
+    }
+
+    /// The icon the app wears now, an alternate one a person picked included, standing in for a missing picture.
+    private func showIcon() {
+        let icon = art == nil ? Self.appIcon() : nil
+        picture.image = icon
+        picture.isHidden = icon == nil
+        initials.isHidden = icon != nil
+    }
+
+    /// The app's current icon as the system stores it in the bundle, or nil for an app whose catalog keeps none.
+    static func appIcon(bundle: Bundle = .main, alternate: String? = UIApplication.shared.alternateIconName) -> UIImage? {
+        let icons = bundle.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
+        let entry = alternate.flatMap { (icons?["CFBundleAlternateIcons"] as? [String: Any])?[$0] as? [String: Any] }
+            ?? icons?["CFBundlePrimaryIcon"] as? [String: Any]
+        let files = (entry?["CFBundleIconFiles"] as? [String]) ?? []
+        let named = entry?["CFBundleIconName"] as? String
+        for name in files.reversed() + [named, alternate].compactMap({ $0 }) {
+            if let image = UIImage(named: name, in: bundle, with: nil) { return image }
+        }
+        return nil
     }
 
     /// Shows the avatar's picture, made round at the circle's size, over the initials once it has come.
     private func loadPicture() {
         let side = side
         let slot = art.map { MidgarSidebarPictures.Slot(art: $0, size: CGSize(width: side, height: side), radius: side / 2, scale: traitCollection.displayScale) }
+        guard slot != nil else { return load.show(nil, from: pictures) { _ in } }
         load.show(slot, from: pictures) { [weak self] image in
             self?.picture.image = image
             self?.picture.isHidden = image == nil
