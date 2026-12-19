@@ -67,6 +67,14 @@ public final class MidgarHeroView: UIView {
         didSet { feed?.scene.setEnergy(energy) }
     }
 
+    /// The music that plays, for a ``MidgarHeroLook/Atmosphere/spectrum`` light. Its level stands in for ``energy``.
+    public var sound = MidgarHeroSound.silence {
+        didSet {
+            guard sound != oldValue else { return }
+            feed?.scene.listen(sound)
+        }
+    }
+
     /// True while the hero is in a window but cannot be seen, as when it has scrolled away. It holds its last
     /// frame and draws nothing until it is seen again.
     public var isOutOfSight = false {

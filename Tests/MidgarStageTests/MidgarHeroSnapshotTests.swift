@@ -13,7 +13,8 @@ import UniformTypeIdentifiers
 /// atmosphere, motes and arrangement as `glow,dust,fan`, `MIDGAR_HERO_PALETTE` the colours as hex values joined
 /// by commas, `MIDGAR_HERO_SURFACE` the surface as hex (dark unless it is bright), `MIDGAR_HERO_MOMENTS` the
 /// seconds to draw, `MIDGAR_HERO_SIZE` the frame in points as `390x230`, `MIDGAR_HERO_RISE` how many points of page
-/// lie above the hero for its light to rise through, and `MIDGAR_HERO_BAR` a title to write there:
+/// lie above the hero for its light to rise through, `MIDGAR_HERO_BAR` a title to write there and `MIDGAR_HERO_SOUND` a
+/// level and bands for a spectrum as `0.7:0.9,0.8,…`:
 /// `MIDGAR_SNAPSHOT_DIR=/tmp/hero MIDGAR_HERO_CARDS=covers swift test --filter MidgarHeroSnapshotTests`.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["MIDGAR_SNAPSHOT_DIR"] != nil))
 struct MidgarHeroSnapshotTests {
@@ -25,7 +26,7 @@ struct MidgarHeroSnapshotTests {
 
     private var look: MidgarHeroLook {
         let parts = (environment["MIDGAR_HERO_LOOK"] ?? "glow,dust,spotlight").split(separator: ",").map(String.init)
-        let atmospheres: [String: MidgarHeroLook.Atmosphere] = ["glow": .glow, "aurora": .aurora, "nebula": .nebula, "sun": .sun, "waves": .waves]
+        let atmospheres: [String: MidgarHeroLook.Atmosphere] = ["glow": .glow, "aurora": .aurora, "nebula": .nebula, "sun": .sun, "waves": .waves, "spectrum": .spectrum]
         let motes: [String: MidgarHeroLook.Motes] = ["none": .none, "dust": .dust, "stars": .stars, "embers": .embers, "snow": .snow]
         let arrangements: [String: MidgarHeroLook.Arrangement] = [
             "spotlight": .spotlight, "fan": .fan, "orbit": .orbit, "wall": .wall(columns: 3), "wall4": .wall(columns: 4),
@@ -70,6 +71,13 @@ struct MidgarHeroSnapshotTests {
         CTLineDraw(line, page)
     }
 
+    private var sound: MidgarHeroSound {
+        guard let text = environment["MIDGAR_HERO_SOUND"] else { return .silence }
+        let parts = text.split(separator: ":")
+        let bands = parts.count > 1 ? parts[1].split(separator: ",").compactMap { Float($0) } : []
+        return MidgarHeroSound(bands: bands, level: Double(parts.first ?? "") ?? 0)
+    }
+
     @Test func writesTheHeroMomentByMoment() throws {
         let directory = URL(fileURLWithPath: try #require(environment["MIDGAR_SNAPSHOT_DIR"]))
         let device = try #require(MTLCreateSystemDefaultDevice())
@@ -103,7 +111,7 @@ struct MidgarHeroSnapshotTests {
                 look: look,
                 moment: MidgarHeroMoment(
                     time: moment, cardShapes: pictures.map(\.shape), cardsShownAt: pictures.isEmpty ? nil : 0.05,
-                    pulsedAt: pulseAt, celebratedAt: celebrateAt
+                    pulsedAt: pulseAt, celebratedAt: celebrateAt, energy: sound.level, spectrum: sound.bands
                 ),
                 aspect: placement.aspect
             )

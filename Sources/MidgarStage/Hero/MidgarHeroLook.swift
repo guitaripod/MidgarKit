@@ -40,6 +40,9 @@ public struct MidgarHeroLook: Sendable, Hashable {
         case sun
         /// Ribbons that cross each other like waves.
         case waves
+        /// The music that plays as bars of its spectrum, mirrored with the lows in the middle, rising and falling
+        /// with the sound and resting as a low ripple when nothing plays (``MidgarHeroSound``).
+        case spectrum
     }
 
     /// What drifts through the light.
@@ -111,4 +114,20 @@ public struct MidgarHeroLook: Sendable, Hashable {
         let base = chosen.isEmpty ? [MidgarHeroColor(hex: 0xFFFFFF)] : chosen
         return (0..<4).map { base[$0 % base.count] }
     }
+}
+
+/// The music a hero listens to at one moment, for the ``MidgarHeroLook/Atmosphere/spectrum`` light: its bands from
+/// the lows up and its loudness, each from 0 to 1.
+public struct MidgarHeroSound: Sendable, Equatable {
+    /// Up to ``mostBands`` bands, evenly spaced in pitch from the lows up. Fewer leave the highs silent.
+    public var bands: [Float]
+    public var level: Double
+
+    public init(bands: [Float], level: Double) {
+        self.bands = Array(bands.prefix(Self.mostBands)).map { min(max($0, 0), 1) }
+        self.level = min(max(level, 0), 1)
+    }
+
+    public static let mostBands = 24
+    public static let silence = MidgarHeroSound(bands: [], level: 0)
 }

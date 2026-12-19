@@ -18,6 +18,8 @@ struct MidgarHeroUniforms {
     var fades = SIMD4<Float>()
     var reach = SIMD4<Float>()
     var palette: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) = (SIMD4(), SIMD4(), SIMD4(), SIMD4())
+    var spectrum: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) =
+        (SIMD4(), SIMD4(), SIMD4(), SIMD4(), SIMD4(), SIMD4())
 }
 
 /// Mirrors `HeroCard` in Shaders/Hero.metal byte for byte.
@@ -128,6 +130,9 @@ public final class MidgarHeroRenderer: @unchecked Sendable {
 
     /// The share of the surface's pixels, along each edge, the light is drawn at.
     static let lightScale = 1.0 / 3.0
+    /// The share a spectrum's light is drawn at: its bars are sharp, so finer than the soft lights, yet a quarter of
+    /// the pixels of the whole surface.
+    static let spectrumLightScale = 0.5
     static let lightFormat = MTLPixelFormat.rgba16Float
     /// The light is redrawn at most this often: it flows slowly, and the cards move over it at the display's rate.
     static let lightInterval = 1.0 / 31.0
@@ -279,7 +284,7 @@ public final class MidgarHeroRenderer: @unchecked Sendable {
             frame, look: look, placement: placement, onDark: onDark, energy: energy, tilt: tilt,
             pixelsPerPoint: pixelsPerPoint, width: target.width, height: target.height, front: front
         )
-        drawLight(&uniforms, front: front, frame: frame, width: target.width, height: target.height, into: buffer)
+        drawLight(&uniforms, look: look, front: front, frame: frame, width: target.width, height: target.height, into: buffer)
         drawSurface(&uniforms, frame: frame, look: look, pictures: pictures, placement: placement, into: buffer, target: target)
         return buffer
     }
@@ -310,15 +315,29 @@ public final class MidgarHeroRenderer: @unchecked Sendable {
         uniforms.reach = SIMD4(Float(1 + (placement.rise ?? 0)), placement.rise == nil ? 0 : 1, 0, 0)
         let colours = look.colours(onDark: onDark).map { SIMD4(Float($0.red), Float($0.green), Float($0.blue), 1) }
         uniforms.palette = (colours[0], colours[1], colours[2], colours[3])
+        uniforms.spectrum = Self.packed(frame.spectrum)
         return uniforms
     }
 
-    /// Draws the light into its own small texture, unless the one from a moment ago still holds.
-    private func drawLight(_ uniforms: inout MidgarHeroUniforms, front: MidgarHeroPicture?, frame: MidgarHeroFrame, width: Int, height: Int, into buffer: MTLCommandBuffer) {
-        let lightWidth = max(Int((Double(width) * Self.lightScale).rounded()), 16)
-        let lightHeight = max(Int((Double(height) * Self.lightScale).rounded()), 16)
+    /// The music's bands as the shader reads them, four to a vector, silent past the last one handed over.
+    static func packed(_ bands: [Float]) -> (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) {
+        let band = { (index: Int) -> Float in index < bands.count ? min(max(bands[index], 0), 1) : 0 }
+        let vector = { (first: Int) in SIMD4(band(first), band(first + 1), band(first + 2), band(first + 3)) }
+        return (vector(0), vector(4), vector(8), vector(12), vector(16), vector(20))
+    }
+
+    /// Draws the light into its own texture, unless the one from a moment ago still holds. A spectrum's bars are
+    /// sharp and follow the music, so its light is drawn finer and every frame.
+    private func drawLight(
+        _ uniforms: inout MidgarHeroUniforms, look: MidgarHeroLook, front: MidgarHeroPicture?, frame: MidgarHeroFrame, width: Int, height: Int,
+        into buffer: MTLCommandBuffer
+    ) {
+        let isSpectrum = look.atmosphere == .spectrum
+        let scale = isSpectrum ? Self.spectrumLightScale : Self.lightScale
+        let lightWidth = max(Int((Double(width) * scale).rounded()), 16)
+        let lightHeight = max(Int((Double(height) * scale).rounded()), 16)
         let isFresh = light?.width == lightWidth && light?.height == lightHeight
-        let eventful = frame.pulseAge != nil || frame.celebrateAge != nil
+        let eventful = frame.pulseAge != nil || frame.celebrateAge != nil || isSpectrum
         if isFresh, !eventful, let drawn = lightDrawnAt, abs(frame.lightTime - drawn) < Self.lightInterval {
             return
         }

@@ -80,6 +80,8 @@ public struct MidgarHeroMoment: Sendable, Equatable {
     public var tiltMovedAt: Double?
     /// How lively the light is, from 0 to 1, such as the level of the music that plays.
     public var energy: Double
+    /// The bands of the music that plays, from the lows up, each from 0 to 1, for a light that draws them.
+    public var spectrum: [Float]
     /// Whether nothing may move, as under Reduce Motion: the stage shows its settled picture.
     public var isStill: Bool
     /// Whether the stage should spend as little as it can, as in Low Power Mode.
@@ -90,7 +92,7 @@ public struct MidgarHeroMoment: Sendable, Equatable {
     public init(
         time: Double, cardShapes: [Double] = [], cardsShownAt: Double? = nil, pulsedAt: Double? = nil,
         celebratedAt: Double? = nil, tiltX: Double = 0, tiltY: Double = 0, tiltMovedAt: Double? = nil,
-        energy: Double = 0, isStill: Bool = false, savesPower: Bool = false, turn: MidgarHeroTurn? = nil
+        energy: Double = 0, spectrum: [Float] = [], isStill: Bool = false, savesPower: Bool = false, turn: MidgarHeroTurn? = nil
     ) {
         self.time = time
         self.cardShapes = cardShapes
@@ -101,6 +103,7 @@ public struct MidgarHeroMoment: Sendable, Equatable {
         self.tiltY = tiltY
         self.tiltMovedAt = tiltMovedAt
         self.energy = energy
+        self.spectrum = spectrum
         self.isStill = isStill
         self.savesPower = savesPower
         self.turn = turn
@@ -133,6 +136,8 @@ public struct MidgarHeroFrame: Sendable, Equatable {
     public var celebrateAge: Double?
     /// The clock the light and the motes are drawn at.
     public var lightTime: Double
+    /// The music's bands the light draws, from the lows up. Empty where nothing may move.
+    public var spectrum: [Float]
     public var pace: MidgarStagePace
 }
 
@@ -178,10 +183,12 @@ public enum MidgarHeroDirector {
             pulseAge: pulseAge,
             celebrateAge: celebrateAge,
             lightTime: time,
+            spectrum: moment.isStill ? [] : moment.spectrum,
             pace: pace(
                 isStill: moment.isStill, savesPower: moment.savesPower,
                 busy: entering || pulseAge != nil || celebrateAge != nil || tilting,
                 drifts: hanging.moves || moment.time < fadeIn || moment.energy > quietEnergy
+                    || moment.spectrum.contains { Double($0) > quietEnergy }
             )
         )
     }

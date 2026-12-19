@@ -49,6 +49,9 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
         var drawnTilt = SIMD2<Float>(0, 0)
         var tiltMovedAt: Double?
         var energy = 0.0
+        /// The music's bands as the app last heard them, and as the light draws them, easing from frame to frame.
+        var heardBands: [Float] = []
+        var drawnBands: [Float] = []
         var isStill = false
         var savesPower = false
         /// The stage's time at which the hero's own clock read zero.
@@ -130,6 +133,15 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
         lock.withLock { state.energy = min(max(energy, 0), 1) }
     }
 
+    /// The music that plays, for a ``MidgarHeroLook/Atmosphere/spectrum`` light: its level becomes the energy, and
+    /// the light eases to its bands over the next frames.
+    public func listen(_ sound: MidgarHeroSound) {
+        lock.withLock {
+            state.energy = sound.level
+            state.heardBands = sound.bands
+        }
+    }
+
     public func setStill(_ isStill: Bool, savesPower: Bool) {
         lock.withLock {
             state.isStill = isStill
@@ -197,6 +209,7 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
     /// Dates what the main thread asked for since the last frame on the hero's own clock. Called with the lock
     /// held.
     private func settle(at time: Double) {
+        easeBands(over: time - state.lastTime)
         state.lastTime = time
         if let arriving = state.arrivingPictures {
             state.arrivingPictures = nil
@@ -224,6 +237,29 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
         state.drawnTilt += (state.tilt - state.drawnTilt) * Self.leanFollow
     }
 
+    /// Moves the drawn bands toward the ones last heard, `step` seconds after the frame before, so bands that arrive
+    /// a few times a second still flow at the display's rate. Called with the lock held.
+    private func easeBands(over step: Double) {
+        let heard = state.heardBands
+        guard heard != state.drawnBands else { return }
+        let share = Float(1 - exp(-max(step, 0) / Self.bandsFollow))
+        let count = max(heard.count, state.drawnBands.count)
+        var drawn = [Float](repeating: 0, count: count)
+        for band in 0..<count {
+            let from = band < state.drawnBands.count ? state.drawnBands[band] : 0
+            let to = band < heard.count ? heard[band] : 0
+            let next = from + (to - from) * share
+            drawn[band] = abs(to - next) < Self.bandsSettled ? to : next
+        }
+        while let last = drawn.last, last == 0, drawn.count > heard.count { drawn.removeLast() }
+        state.drawnBands = drawn
+    }
+
+    /// How quickly the drawn bands follow the heard ones, as a time constant in seconds.
+    private static let bandsFollow = 0.045
+    /// How near a drawn band has to come to the heard one to land on it.
+    private static let bandsSettled: Float = 0.002
+
     /// The turn of the hand that answers `asked` at `time`. Called with the lock held.
     private func turn(_ asked: FrontAsked, at time: Double) -> MidgarHeroTurn? {
         let count = state.pictures.count
@@ -248,7 +284,8 @@ public final class MidgarHeroScene: MidgarStageScene, @unchecked Sendable {
                 time: time, cardShapes: state.pictures.map(\.shape), cardsShownAt: state.cardsShownAt,
                 pulsedAt: state.pulsedAt, celebratedAt: state.celebratedAt,
                 tiltX: Double(state.drawnTilt.x), tiltY: Double(state.drawnTilt.y), tiltMovedAt: state.tiltMovedAt,
-                energy: state.energy, isStill: state.isStill, savesPower: state.savesPower, turn: state.turn
+                energy: state.energy, spectrum: state.drawnBands, isStill: state.isStill, savesPower: state.savesPower,
+                turn: state.turn
             ),
             aspect: state.placement.aspect
         )

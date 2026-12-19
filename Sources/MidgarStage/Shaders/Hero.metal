@@ -11,6 +11,7 @@ struct HeroUniforms {
     float4 fades;
     float4 reach;
     float4 palette[4];
+    float4 spectrum[6];
 };
 
 struct HeroCard {
@@ -283,6 +284,74 @@ static float4 heroWaves(float2 p, float2 risen, float t, constant HeroUniforms &
     return float4(colour, clamp(intensity * 0.82, 0.0, 1.0));
 }
 
+constant int heroSpectrumBands = 24;
+constant int heroSpectrumBars = 48;
+
+static float heroBand(constant HeroUniforms &u, int band) {
+    int clamped = clamp(band, 0, heroSpectrumBands - 1);
+    return u.spectrum[clamped >> 2][clamped & 3];
+}
+
+static float heroBarValue(constant HeroUniforms &u, int bar, float t, float quiet) {
+    int band = bar < heroSpectrumBands ? heroSpectrumBands - 1 - bar : bar - heroSpectrumBands;
+    float fromMiddle = abs(float(bar) - (float(heroSpectrumBars) - 1.0) * 0.5) / float(heroSpectrumBands);
+    float ripple = 0.5 + 0.5 * sin(t * 1.7 - fromMiddle * 7.5);
+    float resting = mix(0.05, 0.15, ripple) * (1.0 - fromMiddle * 0.55);
+    return max(max(heroBand(u, band), 0.05), resting * quiet);
+}
+
+static float4 heroSpectrum(float2 p, float t, constant HeroUniforms &u) {
+    float span = u.content.w * 0.88;
+    float slot = 2.0 * span / float(heroSpectrumBars);
+    float halfWidth = slot * (1.0 - 0.44) * 0.5;
+    float baseline = -0.08;
+    float tallest = 0.86;
+    float energy = u.clock.z;
+    float quiet = 1.0 - smoothstep(0.02, 0.3, energy);
+    float column = (p.x + span) / slot;
+    int nearest = int(floor(column));
+    float aa = max(fwidth(p.x), 0.0004) * 0.9;
+    float core = 0.0;
+    float halo = 0.0;
+    float3 colour = float3(0.0);
+    float weight = 0.0;
+    float envelope = 0.0;
+    float envelopeWeight = 0.0;
+    for (int k = -2; k <= 2; k++) {
+        int bar = nearest + k;
+        if (bar < 0 || bar >= heroSpectrumBars) {
+            continue;
+        }
+        float value = heroBarValue(u, bar, t, quiet);
+        float centre = -span + (float(bar) + 0.5) * slot;
+        float halfHeight = max(value * tallest, halfWidth);
+        float2 q = float2(p.x - centre, p.y - baseline);
+        float d = heroBoxDistance(q, float2(halfWidth, halfHeight), halfWidth);
+        float reflection = q.y < 0.0 ? mix(1.0, 0.4, smoothstep(0.0, tallest, -q.y)) : 1.0;
+        float body = (1.0 - smoothstep(-aa, aa, d)) * reflection;
+        float glow = exp(-max(d, 0.0) * mix(26.0, 18.0, energy)) * (0.22 + 0.38 * value) * reflection;
+        float3 hue = heroRamp(u, abs(centre) / span);
+        float tip = smoothstep(0.3, 1.0, abs(q.y) / max(halfHeight, 0.001));
+        hue = mix(hue, heroLit(hue), 0.3 + 0.5 * tip * value);
+        float share = max(body, glow);
+        colour += hue * share;
+        weight += share;
+        core = max(core, body);
+        halo = max(halo, glow);
+        float near = exp(-pow((column - float(bar) - 0.5) / 1.6, 2.0));
+        envelope += value * near;
+        envelopeWeight += near;
+    }
+    envelope /= max(envelopeWeight, 0.001);
+    float across = clamp(abs(p.x) / span, 0.0, 1.0);
+    float rise = p.y - baseline;
+    float bloom = exp(-pow(rise / (0.18 + 0.75 * envelope), 2.0)) * envelope * (0.08 + 0.2 * energy) * (1.0 - smoothstep(0.75, 1.08, across));
+    float3 bloomColour = heroRamp(u, across);
+    colour = (colour + bloomColour * bloom) / max(weight + bloom, 0.001);
+    float intensity = clamp(core + halo * (1.0 - core) * 0.8 + bloom * (1.0 - core), 0.0, 1.0);
+    return float4(colour, intensity);
+}
+
 vertex HeroVaryings hero_screen_vertex(uint vertexID [[vertex_id]]) {
     float2 positions[3] = { float2(-1.0, -1.0), float2(3.0, -1.0), float2(-1.0, 3.0) };
     HeroVaryings out;
@@ -327,12 +396,15 @@ fragment float4 hero_light_fragment(
     } else if (kind == 4) {
         light = heroWaves(p, risen, t, u);
         tint = light.rgb;
+    } else if (kind == 5) {
+        light = heroSpectrum(p, t, u);
+        tint = light.rgb;
     } else {
         light = heroGlow(p, outside, t, u, picture, pictureSampler, tint);
     }
 
-    float hazes[5] = { 0.62, 0.2, 0.34, 0.3, 0.34 };
-    float haze = heroHaze(p, t, u) * hazes[clamp(kind, 0, 4)] * (1.0 + 0.3 * u.clock.z);
+    float hazes[6] = { 0.62, 0.2, 0.34, 0.3, 0.34, 0.3 };
+    float haze = heroHaze(p, t, u) * hazes[clamp(kind, 0, 5)] * (1.0 + 0.3 * u.clock.z);
     float intensity = 1.0 - (1.0 - light.a) * (1.0 - haze);
     float3 colour = (light.rgb * light.a + tint * haze * (1.0 - light.a)) / max(intensity, 0.001);
     if (kind != 0 && hasCard) {
@@ -360,8 +432,12 @@ fragment float4 hero_light_fragment(
         intensity = clamp(intensity * (1.0 + 0.5 * bloom) + wave * 0.55, 0.0, 1.0);
     }
 
-    intensity *= heroThinning(in.uv, u);
-    if (u.style.y < 0.5) {
+    float thinning = heroThinning(in.uv, u);
+    intensity *= kind == 5 ? sqrt(thinning) : thinning;
+    if (u.style.y < 0.5 && kind == 5) {
+        colour = heroSaturated(colour, 1.3);
+        intensity *= 0.94;
+    } else if (u.style.y < 0.5) {
         colour = heroSaturated(colour, 1.5);
         intensity = pow(intensity, 1.35) * 0.62;
     }

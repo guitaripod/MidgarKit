@@ -121,6 +121,19 @@ struct MidgarHeroRendererTests {
         }
     }
 
+    /// A spectrum draws the music it hears: loud lows stand tall in the middle, where silence leaves a low ripple, and
+    /// the highs stay low at the sides.
+    @Test func aSpectrumStandsTallWhereTheMusicIsLoud() throws {
+        let look = MidgarHeroLook(atmosphere: .spectrum, palette: [MidgarHeroColor(hex: 0xFF8A3D), MidgarHeroColor(hex: 0x5856D6)], motes: .none)
+        let lows = (0..<MidgarHeroSound.mostBands).map { Float($0 < 6 ? 0.95 : 0.05) }
+        let quiet = try render(look, moment: MidgarHeroMoment(time: 4), pictures: { _ in [] })
+        let loud = try render(look, moment: MidgarHeroMoment(time: 4, energy: 0.8, spectrum: lows), pictures: { _ in [] })
+        let high = 0.6
+        #expect(loud.alpha(atX: 0, y: high) > 120, "loud lows stand no taller than the middle of the frame")
+        #expect(quiet.alpha(atX: 0, y: high) < 40, "silence stands as tall as music")
+        #expect(loud.alpha(atX: 1.4, y: high) < 40, "quiet highs at the side stand tall")
+    }
+
     @Test func aCelebrationIsBrighterThanTheStageAtRest() throws {
         let look = MidgarHeroLook(palette: [MidgarHeroColor(hex: 0xFF8A3D)], motes: .none)
         let rest = try draw(look, moment: MidgarHeroMoment(time: 4))
