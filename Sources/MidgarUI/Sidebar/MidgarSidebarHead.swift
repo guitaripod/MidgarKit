@@ -166,8 +166,12 @@ final class MidgarSidebarAvatar: UIView {
         let icon = art == nil ? Self.appIcon() : nil
         picture.image = icon
         picture.isHidden = icon == nil
+        picture.transform = icon == nil ? .identity : CGAffineTransform(scaleX: Self.iconBleed, y: Self.iconBleed)
         initials.isHidden = icon != nil
     }
+
+    /// How far the icon is drawn past the circle, so the light rim an icon file carries at its edge falls outside it.
+    static let iconBleed: CGFloat = 1.12
 
     /// The app's current icon as the system stores it in the bundle, or nil for an app whose catalog keeps none.
     static func appIcon(bundle: Bundle = .main, alternate: String? = UIApplication.shared.alternateIconName) -> UIImage? {
@@ -188,6 +192,7 @@ final class MidgarSidebarAvatar: UIView {
         let slot = art.map { MidgarSidebarPictures.Slot(art: $0, size: CGSize(width: side, height: side), radius: side / 2, scale: traitCollection.displayScale) }
         guard slot != nil else { return load.show(nil, from: pictures) { _ in } }
         load.show(slot, from: pictures) { [weak self] image in
+            self?.picture.transform = .identity
             self?.picture.image = image
             self?.picture.isHidden = image == nil
         }
