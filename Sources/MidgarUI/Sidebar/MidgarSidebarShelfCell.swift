@@ -108,6 +108,8 @@ final class MidgarSidebarShelfTile: MidgarTapControl {
     private var shape = MidgarSidebarArt.Shape.cover
     private var load = MidgarSidebarPictureLoad()
     private var drawnSize: CGSize = .zero
+    private var liveView: UIView?
+    private var liveArt: MidgarSidebarArt?
 
     init() {
         super.init(frame: .zero)
@@ -175,6 +177,7 @@ final class MidgarSidebarShelfTile: MidgarTapControl {
             isEnabled = false
             isAccessibilityElement = false
             load.show(nil, from: nil) { [weak self] _ in self?.picture.image = nil }
+            standLive(nil, pictures: nil)
             return
         }
         alpha = 1
@@ -193,7 +196,33 @@ final class MidgarSidebarShelfTile: MidgarTapControl {
         accessibilityValue = value.isEmpty ? nil : value
         accessibilityUserInputLabels = [row.title]
         self.pictures = pictures
+        standLive(row.art, pictures: pictures)
         drawnSize = .zero
+        setNeedsLayout()
+    }
+
+    /// Puts the app's moving picture for `art` in the place, under its rounded corners, or takes the one there away
+    /// when the place shows other art or none; the still picture stays behind it, out of sight.
+    private func standLive(_ art: MidgarSidebarArt?, pictures: MidgarSidebarPictures?) {
+        guard art != liveArt || (art != nil && liveView == nil && pictures?.live != nil) else { return }
+        liveView?.removeFromSuperview()
+        liveView = nil
+        liveArt = art
+        picture.alpha = 1
+        guard let art, let view = pictures?.live?(art) else { return }
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.isUserInteractionEnabled = false
+        view.clipsToBounds = true
+        view.layer.cornerCurve = .continuous
+        insertSubview(view, aboveSubview: picture)
+        NSLayoutConstraint.activate([
+            view.topAnchor.constraint(equalTo: picture.topAnchor),
+            view.leadingAnchor.constraint(equalTo: picture.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: picture.trailingAnchor),
+            view.bottomAnchor.constraint(equalTo: picture.bottomAnchor),
+        ])
+        liveView = view
+        picture.alpha = 0
         setNeedsLayout()
     }
 
@@ -206,6 +235,7 @@ final class MidgarSidebarShelfTile: MidgarTapControl {
         guard size.width > 0, size.height > 0, size != drawnSize, let item, case .row(let row) = item.kind else { return }
         drawnSize = size
         let radius = MidgarSidebarStyle.artRadius(shape, side: min(size.width, size.height))
+        liveView?.layer.cornerRadius = radius
         let placeholder = MidgarSidebarMarks.placeholder(row.symbol, size: size, radius: radius, traits: traitCollection)
         let slot = row.art.map { MidgarSidebarPictures.Slot(art: $0, size: size, radius: radius, scale: traitCollection.displayScale) }
         load.show(slot, from: pictures) { [weak self] image in

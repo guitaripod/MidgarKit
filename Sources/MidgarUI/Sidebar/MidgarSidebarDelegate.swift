@@ -35,6 +35,10 @@ public protocol MidgarSidebarDelegate: AnyObject {
     func sidebarDidClose(_ sidebar: MidgarSidebar)
     /// The picture for `art`, when the sidebar shows something that has one.
     func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage?
+    /// A view that stands in a shelf's place instead of the picture for `art`, for a picture that moves: it fills the
+    /// place, under the place's own rounded corners, for as long as the place shows that art, and the picture stays
+    /// out of sight behind it. Asked once each time a place starts showing an art; nil keeps the picture.
+    func sidebar(_ sidebar: MidgarSidebar, liveViewFor art: MidgarSidebarArt) -> UIView?
     /// The music that plays, for a floor lit by a ``MidgarHeroLook/Atmosphere/spectrum`` look. Asked thirty times a
     /// second while that floor draws and never otherwise, so the app can do the listening only then; nil is silence.
     func sidebarFloorSound(_ sidebar: MidgarSidebar) -> MidgarHeroSound?
@@ -49,6 +53,7 @@ extension MidgarSidebarDelegate {
     public func sidebarDidOpen(_ sidebar: MidgarSidebar) {}
     public func sidebarDidClose(_ sidebar: MidgarSidebar) {}
     public func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage? { nil }
+    public func sidebar(_ sidebar: MidgarSidebar, liveViewFor art: MidgarSidebarArt) -> UIView? { nil }
     public func sidebarFloorSound(_ sidebar: MidgarSidebar) -> MidgarHeroSound? { nil }
 }
 

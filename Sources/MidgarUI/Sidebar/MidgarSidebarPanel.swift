@@ -33,6 +33,11 @@ final class MidgarSidebarPanel: UIView {
         didSet { pictures.source = images }
     }
 
+    /// Where a shelf's moving pictures come from: the app, through the sidebar's delegate.
+    var liveViews: ((MidgarSidebarArt) -> UIView?)? {
+        didSet { pictures.live = liveViews }
+    }
+
     /// The music a spectrum floor draws: the app, through the sidebar's delegate.
     var floorSound: (() -> MidgarHeroSound?)? {
         get { floor.listen }

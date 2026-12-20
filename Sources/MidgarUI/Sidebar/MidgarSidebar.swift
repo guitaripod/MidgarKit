@@ -381,6 +381,10 @@ public final class MidgarSidebar: NSObject {
             guard let self, let delegate else { return nil }
             return await delegate.sidebar(self, imageFor: art)
         }
+        overlay.panel.liveViews = { [weak self] art in
+            guard let self, let delegate else { return nil }
+            return delegate.sidebar(self, liveViewFor: art)
+        }
         host?.view.addSubview(overlay)
         self.overlay = overlay
         refresh(overlay.panel)
