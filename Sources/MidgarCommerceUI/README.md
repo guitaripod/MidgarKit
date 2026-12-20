@@ -51,7 +51,7 @@ UIKit apps use `MidgarPaywallViewController(plans:store:completion:)`.
 
 ## Languages
 
-The string catalog carries English and de, es, fr, it, ja, ko, pl, pt-BR, zh-Hans and zh-Hant, the languages Solar Beam ships, so a paywall in any of them is fully translated. The comparison line takes the plural form of its number of years (Polish has rok, lata and lat), and a half year reads as a fraction. Other languages fall back to English. Add a locale to the catalog before an app ships it.
+The string catalog carries English and ar, da, de, el, es, fi, fr, he, hi, id, is, it, ja, ko, nb, nl, pl, pt-BR, ru, sv, th, tr, vi, zh-Hans and zh-Hant, every language a Midgar app with a plan paywall ships (Psybeam's 26 since 2026-12-20), so a paywall in any of them is fully translated. The comparison line takes the plural form of its number of years in each language's plural categories (Polish has rok, lata and lat; Arabic all six), and a half year reads as a fraction. Other languages fall back to English. Add a locale to the catalog before an app ships it.
 
 ## Parts
 

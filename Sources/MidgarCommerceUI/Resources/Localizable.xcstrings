@@ -11,10 +11,28 @@
             "value": "%@ years of %@ costs %@. %@ is %@ and never renews."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ سنوات بخطة %@ تكلّف %@. أما %@ فيكلّف %@ ولا يتجدد أبدًا."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ år med %@ koster %@. %@ koster %@ og fornyes aldrig."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ Jahre mit %@ kosten %@. %@ kostet %@ und verlängert sich nie."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ χρόνια με το %@ κοστίζουν %@. Το %@ κοστίζει %@ και δεν ανανεώνεται ποτέ."
           }
         },
         "es": {
@@ -23,10 +41,40 @@
             "value": "%@ años de %@ cuestan %@. %@ cuesta %@ y nunca se renueva."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vuotta (%@) maksaa %@. %@ on %@ eikä uusiudu koskaan."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ ans avec %@ coûtent %@. %@ coûte %@ et ne se renouvelle jamais."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ שנים של %@ עולות %@. %@ עולה %@ ואינו מתחדש לעולם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ वर्षों के %@ की कीमत %@ है। %@ की कीमत %@ है और यह कभी नवीनीकृत नहीं होता।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tahun dengan %@ berharga %@. %@ berharga %@ dan tidak pernah diperpanjang."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ár af %@ kosta %@. %@ kostar %@ og endurnýjast aldrei."
           }
         },
         "it": {
@@ -47,6 +95,18 @@
             "value": "%@년 치 %@은(는) %@입니다. %@은(는) %@이며 자동 갱신되지 않습니다."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ år med %@ koster %@. %@ er %@ og fornyes aldri."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ jaar met %@ kost %@. %@ kost %@ en wordt nooit verlengd."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -59,6 +119,36 @@
             "value": "%@ anos de %@ custam %@. %@ custa %@ e nunca é renovado."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ лет с %@ стоят %@. %@ стоит %@ и никогда не продлевается."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ år med %@ kostar %@. %@ kostar %@ och förnyas aldrig."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ปีกับ %@ มีค่าใช้จ่าย %@ ส่วน %@ มีราคา %@ และไม่ต่ออายุ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yıl %@ ile %@ tutar. %@ %@ ve asla yenilenmez."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ năm với %@ có giá %@. %@ có giá %@ và không bao giờ tự gia hạn."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -69,36 +159,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 年的 %@ 費用為 %@。%@ 為 %@，永不續訂。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ år med %@ koster %@. %@ koster %@ og fornyes aldrig."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ vuotta (%@) maksaa %@. %@ on %@ eikä uusiudu koskaan."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ár af %@ kosta %@. %@ kostar %@ og endurnýjast aldrei."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ år med %@ koster %@. %@ er %@ og fornyes aldri."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ år med %@ kostar %@. %@ kostar %@ och förnyas aldrig."
           }
         }
       }
@@ -135,6 +195,86 @@
             }
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg سنة من خطة %2$@ تكلّف %3$@. أما %4$@ فيكلّف %5$@ ولا يتجدد أبدًا."
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "سنة واحدة من خطة %2$@ تكلّف %3$@. أما %4$@ فيكلّف %5$@ ولا يتجدد أبدًا."
+                    }
+                  },
+                  "two": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "سنتان من خطة %2$@ تكلّفان %3$@. أما %4$@ فيكلّف %5$@ ولا يتجدد أبدًا."
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg سنوات من خطة %2$@ تكلّف %3$@. أما %4$@ فيكلّف %5$@ ولا يتجدد أبدًا."
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg سنة من خطة %2$@ تكلّف %3$@. أما %4$@ فيكلّف %5$@ ولا يتجدد أبدًا."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg سنة من خطة %2$@ تكلّف %3$@. أما %4$@ فيكلّف %5$@ ولا يتجدد أبدًا."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg år med %2$@ koster %3$@. %4$@ koster %5$@ og fornyes aldrig."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg år med %2$@ koster %3$@. %4$@ koster %5$@ og fornyes aldrig."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -156,6 +296,34 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg Jahre mit %2$@ kosten %3$@. %4$@ kostet %5$@ und verlängert sich nie."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Ένας χρόνος με το %2$@ κοστίζει %3$@. Το %4$@ κοστίζει %5$@ και δεν ανανεώνεται ποτέ."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg χρόνια με το %2$@ κοστίζουν %3$@. Το %4$@ κοστίζει %5$@ και δεν ανανεώνεται ποτέ."
                     }
                   }
                 }
@@ -191,6 +359,34 @@
             }
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg vuosi (%2$@) maksaa %3$@. %4$@ on %5$@ eikä uusiudu koskaan."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg vuotta (%2$@) maksaa %3$@. %4$@ on %5$@ eikä uusiudu koskaan."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
@@ -219,6 +415,118 @@
             }
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "שנה אחת של %2$@ עולה %3$@. %4$@ עולה %5$@ ואינו מתחדש לעולם."
+                    }
+                  },
+                  "two": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "שנתיים של %2$@ עולות %3$@. %4$@ עולה %5$@ ואינו מתחדש לעולם."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg שנים של %2$@ עולות %3$@. %4$@ עולה %5$@ ואינו מתחדש לעולם."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 वर्ष के %2$@ की कीमत %3$@ है। %4$@ की कीमत %5$@ है और यह कभी नवीनीकृत नहीं होता।"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg वर्षों के %2$@ की कीमत %3$@ है। %4$@ की कीमत %5$@ है और यह कभी नवीनीकृत नहीं होता।"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg tahun dengan %2$@ berharga %3$@. %4$@ berharga %5$@ dan tidak pernah diperpanjang."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg ár af %2$@ kostar %3$@. %4$@ kostar %5$@ og endurnýjast aldrei."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg ár af %2$@ kosta %3$@. %4$@ kostar %5$@ og endurnýjast aldrei."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "it": {
           "stringUnit": {
             "state": "translated",
@@ -240,34 +548,6 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg anni con %2$@ costano %3$@. %4$@ costa %5$@ e non si rinnova mai."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@years@"
-          },
-          "substitutions": {
-            "years": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg ano de %2$@ custa %3$@. %4$@ custa %5$@ e nunca é renovado."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg anos de %2$@ custam %3$@. %4$@ custa %5$@ e nunca é renovado."
                     }
                   }
                 }
@@ -319,7 +599,7 @@
             }
           }
         },
-        "zh-Hans": {
+        "nb": {
           "stringUnit": {
             "state": "translated",
             "value": "%#@years@"
@@ -330,10 +610,16 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg år med %2$@ koster %3$@. %4$@ er %5$@ og fornyes aldri."
+                    }
+                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg 年的 %2$@ 费用为 %3$@。%4$@ 为 %5$@，永不续订。"
+                      "value": "%arg år med %2$@ koster %3$@. %4$@ er %5$@ og fornyes aldri."
                     }
                   }
                 }
@@ -341,7 +627,7 @@
             }
           }
         },
-        "zh-Hant": {
+        "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "%#@years@"
@@ -352,10 +638,16 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 jaar met %2$@ kost %3$@. %4$@ kost %5$@ en wordt nooit verlengd."
+                    }
+                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg 年的 %2$@ 費用為 %3$@。%4$@ 為 %5$@，永不續訂。"
+                      "value": "%arg jaar met %2$@ kost %3$@. %4$@ kost %5$@ en wordt nooit verlengd."
                     }
                   }
                 }
@@ -403,7 +695,7 @@
             }
           }
         },
-        "da": {
+        "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "%#@years@"
@@ -417,13 +709,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg år med %2$@ koster %3$@. %4$@ koster %5$@ og fornyes aldrig."
+                      "value": "%arg ano de %2$@ custa %3$@. %4$@ custa %5$@ e nunca é renovado."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg år med %2$@ koster %3$@. %4$@ koster %5$@ og fornyes aldrig."
+                      "value": "%arg anos de %2$@ custam %3$@. %4$@ custa %5$@ e nunca é renovado."
                     }
                   }
                 }
@@ -431,7 +723,7 @@
             }
           }
         },
-        "fi": {
+        "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "%#@years@"
@@ -445,69 +737,25 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg vuosi (%2$@) maksaa %3$@. %4$@ on %5$@ eikä uusiudu koskaan."
+                      "value": "%arg год с %2$@ стоит %3$@. %4$@ стоит %5$@ и никогда не продлевается."
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg года с %2$@ стоят %3$@. %4$@ стоит %5$@ и никогда не продлевается."
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg лет с %2$@ стоят %3$@. %4$@ стоит %5$@ и никогда не продлевается."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg vuotta (%2$@) maksaa %3$@. %4$@ on %5$@ eikä uusiudu koskaan."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@years@"
-          },
-          "substitutions": {
-            "years": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg ár af %2$@ kostar %3$@. %4$@ kostar %5$@ og endurnýjast aldrei."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg ár af %2$@ kosta %3$@. %4$@ kostar %5$@ og endurnýjast aldrei."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@years@"
-          },
-          "substitutions": {
-            "years": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg år med %2$@ koster %3$@. %4$@ er %5$@ og fornyes aldri."
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg år med %2$@ koster %3$@. %4$@ er %5$@ og fornyes aldri."
+                      "value": "%arg года с %2$@ стоят %3$@. %4$@ стоит %5$@ и никогда не продлевается."
                     }
                   }
                 }
@@ -542,6 +790,122 @@
               }
             }
           }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg ปีกับ %2$@ มีค่าใช้จ่าย %3$@ ส่วน %4$@ มีราคา %5$@ และไม่ต่ออายุ"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "1 yıl %2$@ ile %3$@ tutar. %4$@ %5$@ ve asla yenilenmez."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg yıl %2$@ ile %3$@ tutar. %4$@ %5$@ ve asla yenilenmez."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg năm với %2$@ có giá %3$@. %4$@ có giá %5$@ và không bao giờ tự gia hạn."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg 年的 %2$@ 费用为 %3$@。%4$@ 为 %5$@，永不续订。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@years@"
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg 年的 %2$@ 費用為 %3$@。%4$@ 為 %5$@，永不續訂。"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -555,10 +919,28 @@
             "value": "%@ · cancel anytime"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · يمكن الإلغاء في أي وقت"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · annuller når som helst"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ · jederzeit kündbar"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · ακύρωση ανά πάσα στιγμή"
           }
         },
         "es": {
@@ -567,10 +949,40 @@
             "value": "%@ · cancela cuando quieras"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · voit perua milloin tahansa"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ · résiliable à tout moment"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · ביטול בכל עת"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · कभी भी रद्द करें"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · batalkan kapan saja"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · hætta við hvenær sem er"
           }
         },
         "it": {
@@ -591,6 +1003,18 @@
             "value": "%@ · 언제든 해지 가능"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · si opp når som helst"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · altijd opzegbaar"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -603,6 +1027,36 @@
             "value": "%@ · cancele quando quiser"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · отмена в любое время"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · avbryt när som helst"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · ยกเลิกได้ทุกเมื่อ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · istediğiniz zaman iptal edin"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · hủy bất cứ lúc nào"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -613,36 +1067,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · 隨時可取消"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · annuller når som helst"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · voit perua milloin tahansa"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · hætta við hvenær sem er"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · si opp når som helst"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · avbryt när som helst"
           }
         }
       }
@@ -657,10 +1081,28 @@
             "value": "Close"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إغلاق"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luk"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Schließen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κλείσιμο"
           }
         },
         "es": {
@@ -669,10 +1111,40 @@
             "value": "Cerrar"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sulje"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Fermer"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגור"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बंद करें"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutup"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loka"
           }
         },
         "it": {
@@ -693,6 +1165,18 @@
             "value": "닫기"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lukk"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sluit"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -705,6 +1189,36 @@
             "value": "Fechar"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stäng"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิด"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đóng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -715,36 +1229,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "關閉"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Luk"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sulje"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loka"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lukk"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stäng"
           }
         }
       }
@@ -759,10 +1243,28 @@
             "value": "Continue"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متابعة"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortsæt"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Weiter"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Συνέχεια"
           }
         },
         "es": {
@@ -771,10 +1273,40 @@
             "value": "Continuar"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jatka"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Continuer"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשך"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जारी रखें"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lanjutkan"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halda áfram"
           }
         },
         "it": {
@@ -795,6 +1327,18 @@
             "value": "계속"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortsett"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doorgaan"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -807,6 +1351,36 @@
             "value": "Continuar"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortsätt"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ดำเนินการต่อ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devam"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiếp tục"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -817,36 +1391,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "繼續"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fortsæt"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jatka"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Halda áfram"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fortsett"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fortsätt"
           }
         }
       }
@@ -861,10 +1405,28 @@
             "value": "Everything unlocks, free."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل شيء مفتوح مجانًا."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alt låses op gratis."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Alles ist kostenlos freigeschaltet."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Όλα ξεκλειδώνουν, δωρεάν."
           }
         },
         "es": {
@@ -873,10 +1435,40 @@
             "value": "Todo se desbloquea, gratis."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaikki avautuu, ilmaiseksi."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Tout se débloque, gratuitement."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הכול נפתח, בחינם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सब कुछ मुफ़्त में अनलॉक हो जाता है।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semuanya terbuka, gratis."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt opnast, ókeypis."
           }
         },
         "it": {
@@ -897,6 +1489,18 @@
             "value": "모든 기능이 무료로 잠금 해제됩니다."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alt låses opp, gratis."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles ontgrendeld, gratis."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -909,6 +1513,36 @@
             "value": "Tudo é liberado, de graça."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всё открыто, бесплатно."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt låses upp gratis."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปลดล็อกทุกอย่าง ฟรี"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her şeyin kilidi açılır, ücretsiz."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở khóa tất cả, miễn phí."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -919,36 +1553,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "所有功能免費解鎖。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alt låses op gratis."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kaikki avautuu, ilmaiseksi."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allt opnast, ókeypis."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alt låses opp, gratis."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allt låses upp gratis."
           }
         }
       }
@@ -963,10 +1567,28 @@
             "value": "Family Sharing included"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تشمل مشاركة العائلة"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Familiedeling inkluderet"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Familienfreigabe inklusive"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Με Οικογενειακή κοινή χρήση"
           }
         },
         "es": {
@@ -975,10 +1597,40 @@
             "value": "Compartir en familia incluido"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perhejako sisältyy"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Partage familial inclus"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כולל שיתוף משפחתי"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पारिवारिक साझाकरण शामिल है"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termasuk Berbagi Keluarga"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fjölskyldudeiling innifalin"
           }
         },
         "it": {
@@ -999,6 +1651,18 @@
             "value": "가족 공유 포함"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Familiedeling inkludert"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gezinsdelen inbegrepen"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1011,6 +1675,36 @@
             "value": "Compartilhamento familiar incluído"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включён семейный доступ"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Familjedelning ingår"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รวมการแชร์กับครอบครัว"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aile Paylaşımı dahil"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bao gồm Chia sẻ trong gia đình"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1021,36 +1715,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "包含家人共享"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Familiedeling inkluderet"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Perhejako sisältyy"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fjölskyldudeiling innifalin"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Familiedeling inkludert"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Familjedelning ingår"
           }
         }
       }
@@ -1065,10 +1729,28 @@
             "value": "How your free trial works"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كيف تعمل التجربة المجانية"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sådan fungerer din gratis prøveperiode"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "So funktioniert deine Gratis-Testphase"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πώς λειτουργεί η δωρεάν δοκιμή"
           }
         },
         "es": {
@@ -1077,10 +1759,40 @@
             "value": "Cómo funciona tu prueba gratis"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näin ilmainen kokeilusi toimii"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Comment fonctionne votre essai gratuit"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איך פועלת תקופת הניסיון החינמית"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपका निःशुल्क ट्रायल कैसे काम करता है"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cara kerja uji coba gratis Anda"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvernig ókeypis prufutími virkar"
           }
         },
         "it": {
@@ -1101,6 +1813,18 @@
             "value": "무료 체험 진행 방식"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slik fungerer din gratis prøveperiode"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zo werkt je gratis proefperiode"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1113,6 +1837,36 @@
             "value": "Como funciona o seu teste grátis"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как работает бесплатный пробный период"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Så fungerar din gratis provperiod"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ระยะทดลองใช้ฟรีทำงานอย่างไร"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ücretsiz deneme sürümü nasıl çalışır"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cách dùng thử miễn phí hoạt động"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1123,36 +1877,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "免費試用的運作方式"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sådan fungerer din gratis prøveperiode"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Näin ilmainen kokeilusi toimii"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hvernig ókeypis prufutími virkar"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slik fungerer din gratis prøveperiode"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Så fungerar din gratis provperiod"
           }
         }
       }
@@ -1167,10 +1891,28 @@
             "value": "Just %@ a month"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ شهريًا فقط"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun %@ pr. måned"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nur %@ pro Monat"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μόλις %@ το μήνα"
           }
         },
         "es": {
@@ -1179,10 +1921,40 @@
             "value": "Solo %@ al mes"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vain %@ kuukaudessa"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Seulement %@ par mois"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק %@ לחודש"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बस %@ प्रति माह"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hanya %@ sebulan"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aðeins %@ á mánuði"
           }
         },
         "it": {
@@ -1203,6 +1975,18 @@
             "value": "월 %@"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bare %@ i måneden"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slechts %@ per maand"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1215,6 +1999,36 @@
             "value": "Apenas %@ por mês"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всего %@ в месяц"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara %@ i månaden"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพียง %@ ต่อเดือน"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayda yalnızca %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ %@ mỗi tháng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1225,36 +2039,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "換算每月僅 %@"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kun %@ pr. måned"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vain %@ kuukaudessa"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aðeins %@ á mánuði"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bare %@ i måneden"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bara %@ i månaden"
           }
         }
       }
@@ -1269,10 +2053,28 @@
             "value": "Just %@ a month, billed yearly"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ شهريًا فقط، ويُدفع سنويًا"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun %@ pr. måned, faktureret årligt"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nur %@ pro Monat, jährlich abgerechnet"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μόλις %@ το μήνα, με χρέωση ετησίως"
           }
         },
         "es": {
@@ -1281,10 +2083,40 @@
             "value": "Solo %@ al mes, facturado anualmente"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vain %@ kuukaudessa, laskutetaan vuosittain"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Seulement %@ par mois, facturé annuellement"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק %@ לחודש, מחויב מדי שנה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बस %@ प्रति माह, सालाना बिल"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hanya %@ sebulan, ditagih setahun sekali"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aðeins %@ á mánuði, innheimt árlega"
           }
         },
         "it": {
@@ -1305,6 +2137,18 @@
             "value": "월 %@ 수준, 연간 결제"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bare %@ i måneden, fakturert årlig"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slechts %@ per maand, jaarlijks gefactureerd"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1317,6 +2161,36 @@
             "value": "Apenas %@ por mês, cobrado anualmente"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всего %@ в месяц, оплата за год"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara %@ i månaden, faktureras årligen"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพียง %@ ต่อเดือน เรียกเก็บเงินเป็นรายปี"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayda yalnızca %@, yıllık faturalandırılır"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ %@ mỗi tháng, thanh toán hằng năm"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1327,36 +2201,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "換算每月僅 %@，按年付費"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kun %@ pr. måned, faktureret årligt"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vain %@ kuukaudessa, laskutetaan vuosittain"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aðeins %@ á mánuði, innheimt árlega"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bare %@ i måneden, fakturert årlig"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bara %@ i månaden, faktureras årligen"
           }
         }
       }
@@ -1371,10 +2215,28 @@
             "value": "Loading plans"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ تحميل الخطط"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indlæser abonnementer"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Pläne werden geladen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Φόρτωση προγραμμάτων"
           }
         },
         "es": {
@@ -1383,10 +2245,40 @@
             "value": "Cargando planes"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladataan tilausvaihtoehtoja"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Chargement des offres"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טוען תוכניות"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्लान लोड हो रहे हैं"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memuat paket"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hleður áskriftarleiðir"
           }
         },
         "it": {
@@ -1407,6 +2299,18 @@
             "value": "플랜 불러오는 중"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laster inn abonnementer"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonnementen laden"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1419,6 +2323,36 @@
             "value": "Carregando planos"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка тарифов"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läser in abonnemang"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังโหลดแผน"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planlar yükleniyor"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải các gói"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1429,36 +2363,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在載入方案"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indlæser abonnementer"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ladataan tilausvaihtoehtoja"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hleður áskriftarleiðir"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Laster inn abonnementer"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Läser in abonnemang"
           }
         }
       }
@@ -1473,10 +2377,28 @@
             "value": "No purchases to restore"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد مشتريات لاستعادتها"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen køb at gendanne"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Keine Käufe zum Wiederherstellen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν υπάρχουν αγορές για επαναφορά"
           }
         },
         "es": {
@@ -1485,10 +2407,40 @@
             "value": "No hay compras que restaurar"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palautettavia ostoja ei ole"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Aucun achat à restaurer"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין רכישות לשחזור"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पुनर्स्थापित करने के लिए कोई खरीदारी नहीं है"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidak ada pembelian untuk dipulihkan"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engin kaup til að endurheimta"
           }
         },
         "it": {
@@ -1509,6 +2461,18 @@
             "value": "복원할 구입 항목이 없습니다"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen kjøp å gjenopprette"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen aankopen om te herstellen"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1521,6 +2485,36 @@
             "value": "Nenhuma compra para restaurar"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет покупок для восстановления"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga köp att återställa"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีการซื้อให้คืนค่า"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri yüklenecek satın alım yok"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có giao dịch mua nào để khôi phục"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1531,36 +2525,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "沒有可回復的購買項目"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingen køb at gendanne"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Palautettavia ostoja ei ole"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engin kaup til að endurheimta"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingen kjøp å gjenopprette"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inga köp att återställa"
           }
         }
       }
@@ -1575,7 +2539,25 @@
             "value": "OK"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حسنًا"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
         "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "el": {
           "stringUnit": {
             "state": "translated",
             "value": "OK"
@@ -1587,10 +2569,40 @@
             "value": "OK"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אישור"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ठीक है"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Í lagi"
           }
         },
         "it": {
@@ -1611,6 +2623,18 @@
             "value": "확인"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1618,6 +2642,36 @@
           }
         },
         "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamam"
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "OK"
@@ -1634,36 +2688,6 @@
             "state": "translated",
             "value": "好"
           }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OK"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OK"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Í lagi"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OK"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OK"
-          }
         }
       }
     },
@@ -1677,10 +2701,28 @@
             "value": "One-time purchase of %@. No renewal."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شراء لمرة واحدة بقيمة %@. بدون تجديد."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engangskøb for %@. Ingen fornyelse."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Einmaliger Kauf für %@. Keine Verlängerung."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αγορά μίας φοράς: %@. Χωρίς ανανέωση."
           }
         },
         "es": {
@@ -1689,10 +2731,40 @@
             "value": "Compra única de %@. Sin renovación."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kertaluonteinen osto hintaan %@. Ei uusiudu."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Achat unique de %@. Aucun renouvellement."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רכישה חד-פעמית של %@. ללא חידוש."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ की एकमुश्त खरीदारी। कोई नवीनीकरण नहीं।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pembelian sekali bayar %@. Tanpa perpanjangan."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einskiptiskaup á %@. Engin endurnýjun."
           }
         },
         "it": {
@@ -1713,6 +2785,18 @@
             "value": "%@ 일회성 구매입니다. 자동 갱신되지 않습니다."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engangskjøp for %@. Ingen fornyelse."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eenmalige aankoop van %@. Geen verlenging."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1725,6 +2809,36 @@
             "value": "Compra única de %@. Sem renovação."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разовая покупка за %@. Без продления."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engångsköp för %@. Ingen förnyelse."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ซื้อครั้งเดียว %@ ไม่ต่ออายุอัตโนมัติ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tek seferlik satın alım. Yenileme yok."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mua một lần %@. Không gia hạn."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1735,36 +2849,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "一次性購買，價格 %@，無需續訂。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engangskøb for %@. Ingen fornyelse."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kertaluonteinen osto hintaan %@. Ei uusiudu."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einskiptiskaup á %@. Engin endurnýjun."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engangskjøp for %@. Ingen fornyelse."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engångsköp för %@. Ingen förnyelse."
           }
         }
       }
@@ -1779,10 +2863,28 @@
             "value": "Pay once. Keep it forever."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ادفع مرة واحدة واحتفظ به للأبد."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betal én gang. Behold den for altid."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Einmal zahlen. Für immer behalten."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πληρώνετε μία φορά. Το κρατάτε για πάντα."
           }
         },
         "es": {
@@ -1791,10 +2893,40 @@
             "value": "Paga una vez. Es tuyo para siempre."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maksa kerran. Säilytä ikuisesti."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Payez une fois. C'est à vous pour toujours."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משלמים פעם אחת. שומרים לתמיד."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक बार भुगतान करें, हमेशा के लिए रखें।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bayar sekali. Simpan selamanya."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Greiddu einu sinni. Haltu því að eilífu."
           }
         },
         "it": {
@@ -1815,6 +2947,18 @@
             "value": "한 번만 구입하면 평생 사용합니다."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betal én gang. Behold den for alltid."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eén keer betalen. Voor altijd van jou."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1827,6 +2971,36 @@
             "value": "Pague uma vez. É seu para sempre."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Один платёж. Навсегда."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betala en gång. Behåll för alltid."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จ่ายครั้งเดียว เก็บไว้ตลอดไป"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir kez ödeyin, sonsuza dek sizin olsun."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thanh toán một lần. Giữ mãi mãi."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1837,36 +3011,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "一次付費，永久使用。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Betal én gang. Behold den for altid."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maksa kerran. Säilytä ikuisesti."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Greiddu einu sinni. Haltu því að eilífu."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Betal én gang. Behold den for alltid."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Betala en gång. Behåll för alltid."
           }
         }
       }
@@ -1881,10 +3025,28 @@
             "value": "Plans unavailable"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخطط غير متاحة"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonnementer er ikke tilgængelige"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Pläne nicht verfügbar"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τα προγράμματα δεν είναι διαθέσιμα"
           }
         },
         "es": {
@@ -1893,10 +3055,40 @@
             "value": "Planes no disponibles"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilausvaihtoehdot eivät ole saatavilla"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Offres indisponibles"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התוכניות אינן זמינות"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्लान उपलब्ध नहीं हैं"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paket tidak tersedia"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Áskriftarleiðir ekki tiltækar"
           }
         },
         "it": {
@@ -1917,6 +3109,18 @@
             "value": "플랜을 이용할 수 없습니다"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonnementer er ikke tilgjengelige"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonnementen niet beschikbaar"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1929,6 +3133,36 @@
             "value": "Planos indisponíveis"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тарифы недоступны"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonnemangen är inte tillgängliga"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีแผนให้ใช้งาน"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planlar kullanılamıyor"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các gói hiện không khả dụng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1939,36 +3173,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "方案暫時無法使用"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abonnementer er ikke tilgængelige"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tilausvaihtoehdot eivät ole saatavilla"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Áskriftarleiðir ekki tiltækar"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abonnementer er ikke tilgjengelige"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abonnemangen är inte tillgängliga"
           }
         }
       }
@@ -1983,10 +3187,28 @@
             "value": "Privacy Policy"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سياسة الخصوصية"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privatlivspolitik"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Datenschutzrichtlinie"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πολιτική απορρήτου"
           }
         },
         "es": {
@@ -1995,10 +3217,40 @@
             "value": "Política de privacidad"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tietosuojakäytäntö"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Politique de confidentialité"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מדיניות פרטיות"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गोपनीयता नीति"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kebijakan Privasi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persónuverndarstefna"
           }
         },
         "it": {
@@ -2019,6 +3271,18 @@
             "value": "개인정보 처리방침"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personvernerklæring"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacybeleid"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2031,6 +3295,36 @@
             "value": "Política de Privacidade"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Политика конфиденциальности"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integritetspolicy"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "นโยบายความเป็นส่วนตัว"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizlilik Politikası"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chính sách quyền riêng tư"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2041,36 +3335,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "隱私權政策"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Privatlivspolitik"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tietosuojakäytäntö"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Persónuverndarstefna"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Personvernerklæring"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Integritetspolicy"
           }
         }
       }
@@ -2085,10 +3349,28 @@
             "value": "Purchased"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم الشراء"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Købt"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Gekauft"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αγοράστηκε"
           }
         },
         "es": {
@@ -2097,10 +3379,40 @@
             "value": "Comprado"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostettu"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Acheté"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נרכש"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "खरीदा गया"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dibeli"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keypt"
           }
         },
         "it": {
@@ -2121,6 +3433,18 @@
             "value": "구입 완료"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kjøpt"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gekocht"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2133,6 +3457,36 @@
             "value": "Comprado"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Куплено"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Köpt"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ซื้อแล้ว"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satın alındı"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã mua"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2143,36 +3497,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已購買"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Købt"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ostettu"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keypt"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kjøpt"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Köpt"
           }
         }
       }
@@ -2187,10 +3511,28 @@
             "value": "Purchases are not available right now."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المشتريات غير متاحة حاليًا."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Køb er ikke tilgængelige lige nu."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Käufe sind derzeit nicht verfügbar."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Οι αγορές δεν είναι διαθέσιμες αυτή τη στιγμή."
           }
         },
         "es": {
@@ -2199,10 +3541,40 @@
             "value": "Las compras no están disponibles en este momento."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostot eivät ole tällä hetkellä saatavilla."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Les achats ne sont pas disponibles pour le moment."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רכישות אינן זמינות כרגע."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अभी खरीदारी उपलब्ध नहीं है।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pembelian tidak tersedia saat ini."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaup eru ekki tiltæk eins og er."
           }
         },
         "it": {
@@ -2223,6 +3595,18 @@
             "value": "현재 구입할 수 없습니다."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kjøp er ikke tilgjengelige akkurat nå."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aankopen zijn momenteel niet beschikbaar."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2235,6 +3619,36 @@
             "value": "As compras não estão disponíveis no momento."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Покупки сейчас недоступны."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Köp är inte tillgängliga just nu."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ขณะนี้ไม่สามารถซื้อได้"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satın alımlar şu anda kullanılamıyor."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện không thể thực hiện giao dịch mua."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2245,36 +3659,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "目前無法購買。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Køb er ikke tilgængelige lige nu."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ostot eivät ole tällä hetkellä saatavilla."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kaup eru ekki tiltæk eins og er."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kjøp er ikke tilgjengelige akkurat nå."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Köp är inte tillgängliga just nu."
           }
         }
       }
@@ -2289,10 +3673,28 @@
             "value": "Purchases could not be restored. Please try again."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت استعادة المشتريات. يُرجى المحاولة مرة أخرى."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Køb kunne ikke gendannes. Prøv igen."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Käufe konnten nicht wiederhergestellt werden. Bitte versuche es erneut."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν ήταν δυνατή η επαναφορά των αγορών. Δοκιμάστε ξανά."
           }
         },
         "es": {
@@ -2301,10 +3703,40 @@
             "value": "No se pudieron restaurar las compras. Inténtalo de nuevo."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostoja ei voitu palauttaa. Yritä uudelleen."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Les achats n'ont pas pu être restaurés. Veuillez réessayer."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן היה לשחזר את הרכישות. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "खरीदारियाँ पुनर्स्थापित नहीं हो सकीं। कृपया फिर से प्रयास करें।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pembelian tidak dapat dipulihkan. Silakan coba lagi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekki tókst að endurheimta kaup. Reyndu aftur."
           }
         },
         "it": {
@@ -2325,6 +3757,18 @@
             "value": "구입 항목을 복원하지 못했습니다. 다시 시도해 주세요."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kjøpene kunne ikke gjenopprettes. Prøv igjen."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aankopen konden niet worden hersteld. Probeer het opnieuw."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2337,6 +3781,36 @@
             "value": "Não foi possível restaurar as compras. Tente novamente."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось восстановить покупки. Повторите попытку."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Köpen kunde inte återställas. Försök igen."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถคืนค่าการซื้อได้ โปรดลองอีกครั้ง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satın alımlar geri yüklenemedi. Lütfen tekrar deneyin."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể khôi phục giao dịch mua. Vui lòng thử lại."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2347,36 +3821,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法回復購買項目，請再試一次。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Køb kunne ikke gendannes. Prøv igen."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ostoja ei voitu palauttaa. Yritä uudelleen."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ekki tókst að endurheimta kaup. Reyndu aftur."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kjøpene kunne ikke gjenopprettes. Prøv igjen."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Köpen kunde inte återställas. Försök igen."
           }
         }
       }
@@ -2391,10 +3835,28 @@
             "value": "Purchases restored"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت استعادة المشتريات"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Køb gendannet"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Käufe wiederhergestellt"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Οι αγορές επαναφέρθηκαν"
           }
         },
         "es": {
@@ -2403,10 +3865,40 @@
             "value": "Compras restauradas"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostot palautettiin"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Achats restaurés"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הרכישות שוחזרו"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "खरीदारियाँ पुनर्स्थापित हो गईं"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pembelian dipulihkan"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaup endurheimt"
           }
         },
         "it": {
@@ -2427,6 +3919,18 @@
             "value": "구입 항목을 복원했습니다"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kjøp gjenopprettet"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aankopen hersteld"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2439,6 +3943,36 @@
             "value": "Compras restauradas"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Покупки восстановлены"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Köp återställda"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คืนค่าการซื้อแล้ว"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satın alımlar geri yüklendi"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã khôi phục giao dịch mua"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2449,36 +3983,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已回復購買項目"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Køb gendannet"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ostot palautettiin"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kaup endurheimt"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kjøp gjenopprettet"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Köp återställda"
           }
         }
       }
@@ -2493,10 +3997,28 @@
             "value": "Purchasing"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ الشراء"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Køber…"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Kauf wird abgeschlossen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Γίνεται αγορά"
           }
         },
         "es": {
@@ -2505,10 +4027,40 @@
             "value": "Comprando"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostetaan"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Achat en cours"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתבצעת רכישה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "खरीदारी हो रही है"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memproses pembelian"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaupir…"
           }
         },
         "it": {
@@ -2529,6 +4081,18 @@
             "value": "구입 진행 중"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kjøper…"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aankoop wordt verwerkt"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2541,6 +4105,36 @@
             "value": "Comprando"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выполняется покупка"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Köper…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังดำเนินการซื้อ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satın alınıyor"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang thực hiện giao dịch mua"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2551,36 +4145,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在購買"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Køber…"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ostetaan"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kaupir…"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kjøper…"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Köper…"
           }
         }
       }
@@ -2595,10 +4159,28 @@
             "value": "Restore Purchases"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعادة المشتريات"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gendan køb"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Käufe wiederherstellen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Επαναφορά αγορών"
           }
         },
         "es": {
@@ -2607,10 +4189,40 @@
             "value": "Restaurar compras"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palauta ostot"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Restaurer les achats"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שחזור רכישות"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "खरीदारियाँ पुनर्स्थापित करें"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulihkan Pembelian"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endurheimta kaup"
           }
         },
         "it": {
@@ -2631,6 +4243,18 @@
             "value": "구입 복원"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gjenopprett kjøp"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aankopen herstellen"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2643,6 +4267,36 @@
             "value": "Restaurar compras"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить покупки"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återställ köp"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คืนค่าการซื้อ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satın Alımları Geri Yükle"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục giao dịch mua"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2653,36 +4307,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "回復購買項目"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gendan køb"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Palauta ostot"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Endurheimta kaup"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gjenopprett kjøp"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Återställ köp"
           }
         }
       }
@@ -2697,10 +4321,28 @@
             "value": "Restoring purchases"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ استعادة المشتريات"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gendanner køb"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Käufe werden wiederhergestellt"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Γίνεται επαναφορά αγορών"
           }
         },
         "es": {
@@ -2709,10 +4351,40 @@
             "value": "Restaurando compras"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostoja palautetaan"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Restauration des achats"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משחזר רכישות"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "खरीदारियाँ पुनर्स्थापित की जा रही हैं"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memulihkan pembelian"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endurheimtir kaup…"
           }
         },
         "it": {
@@ -2733,6 +4405,18 @@
             "value": "구입 항목 복원 중"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gjenoppretter kjøp…"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aankopen worden hersteld"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2745,6 +4429,36 @@
             "value": "Restaurando compras"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление покупок"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återställer köp"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังคืนค่าการซื้อ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satın alımlar geri yükleniyor"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang khôi phục giao dịch mua"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2755,36 +4469,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在回復購買項目"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gendanner køb"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ostoja palautetaan"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Endurheimtir kaup…"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gjenoppretter kjøp…"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Återställer köp"
           }
         }
       }
@@ -2799,10 +4483,28 @@
             "value": "Save %@"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وفّر %@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spar %@"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ sparen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εξοικονομήστε %@"
           }
         },
         "es": {
@@ -2811,10 +4513,40 @@
             "value": "Ahorra %@"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Säästä %@"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Économisez %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חסכו %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ बचाएँ"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hemat %@"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparnaður %@"
           }
         },
         "it": {
@@ -2835,6 +4567,18 @@
             "value": "%@ 절약"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spar %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bespaar %@"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2847,6 +4591,36 @@
             "value": "Economize %@"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экономия %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spara %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ประหยัด %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tasarruf edin"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiết kiệm %@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2857,36 +4631,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "省 %@"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spar %@"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Säästä %@"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sparnaður %@"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spar %@"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spara %@"
           }
         }
       }
@@ -2901,10 +4645,28 @@
             "value": "Something went wrong"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدث خطأ ما"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noget gik galt"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Etwas ist schiefgelaufen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κάτι πήγε στραβά"
           }
         },
         "es": {
@@ -2913,10 +4675,40 @@
             "value": "Algo ha salido mal"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jotain meni pieleen"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Une erreur s'est produite"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משהו השתבש"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुछ गलत हो गया"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terjadi kesalahan"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eitthvað fór úrskeiðis"
           }
         },
         "it": {
@@ -2937,6 +4729,18 @@
             "value": "문제가 발생했습니다"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noe gikk galt"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er ging iets mis"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2949,6 +4753,36 @@
             "value": "Algo deu errado"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что-то пошло не так"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Något gick fel"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เกิดข้อผิดพลาดบางอย่าง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir sorun oluştu"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xảy ra lỗi"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2959,36 +4793,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "發生錯誤"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noget gik galt"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jotain meni pieleen"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eitthvað fór úrskeiðis"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noe gikk galt"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Något gick fel"
           }
         }
       }
@@ -3003,10 +4807,28 @@
             "value": "Subscriptions renew automatically at the price shown unless cancelled at least 24 hours before the end of the current period. Manage or cancel any time in your Apple Account settings."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تتجدد الاشتراكات تلقائيًا بالسعر المعروض ما لم تُلغَ قبل 24 ساعة على الأقل من نهاية الفترة الحالية. يمكنك الإدارة أو الإلغاء في أي وقت من إعدادات حساب Apple."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonnementer fornyes automatisk til den viste pris, medmindre de annulleres mindst 24 timer før slutningen af den aktuelle periode. Administrer eller annuller når som helst i dine indstillinger for Apple-konto."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Abonnements verlängern sich automatisch zum angezeigten Preis, sofern sie nicht mindestens 24 Stunden vor Ablauf des aktuellen Zeitraums gekündigt werden. Du kannst sie jederzeit in den Einstellungen deines Apple-Accounts verwalten oder kündigen."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Οι συνδρομές ανανεώνονται αυτόματα στην τιμή που εμφανίζεται, εκτός αν ακυρωθούν τουλάχιστον 24 ώρες πριν από το τέλος της τρέχουσας περιόδου. Μπορείτε να τις διαχειριστείτε ή να τις ακυρώσετε ανά πάσα στιγμή από τις ρυθμίσεις του Λογαριασμού Apple."
           }
         },
         "es": {
@@ -3015,10 +4837,40 @@
             "value": "Las suscripciones se renuevan automáticamente al precio indicado, a menos que se cancelen al menos 24 horas antes del final del periodo actual. Puedes gestionarlas o cancelarlas en cualquier momento desde los ajustes de tu cuenta de Apple."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilaukset uusiutuvat automaattisesti näytettyyn hintaan, ellei niitä peruta vähintään 24 tuntia ennen nykyisen jakson päättymistä. Voit hallita tai perua tilauksen milloin tahansa Apple-tilisi asetuksista."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Les abonnements se renouvellent automatiquement au prix affiché, sauf annulation au moins 24 heures avant la fin de la période en cours. Vous pouvez gérer ou annuler votre abonnement à tout moment dans les réglages de votre compte Apple."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המנויים מתחדשים אוטומטית במחיר המוצג, אלא אם בוטלו לפחות 24 שעות לפני סוף התקופה הנוכחית. ניתן לנהל או לבטל בכל עת בהגדרות חשבון Apple."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सदस्यताएँ दिखाई गई कीमत पर अपने-आप नवीनीकृत होती हैं, जब तक कि वर्तमान अवधि के समाप्त होने से कम से कम 24 घंटे पहले रद्द न की जाएँ। किसी भी समय अपने Apple खाते की सेटिंग में प्रबंधित या रद्द करें।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langganan diperpanjang otomatis dengan harga yang ditampilkan kecuali dibatalkan setidaknya 24 jam sebelum akhir periode berjalan. Kelola atau batalkan kapan saja di pengaturan Apple Account Anda."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Áskriftir endurnýjast sjálfkrafa á sýnda verðinu nema þeim sé sagt upp að minnsta kosti 24 klukkustundum fyrir lok yfirstandandi tímabils. Stjórnaðu eða segðu upp áskriftinni hvenær sem er í stillingum Apple-aðgangsins þíns."
           }
         },
         "it": {
@@ -3039,6 +4891,18 @@
             "value": "구독은 현재 기간이 끝나기 최소 24시간 전에 해지하지 않으면 표시된 가격으로 자동 갱신됩니다. 언제든지 Apple 계정 설정에서 관리하거나 해지할 수 있습니다."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonnementer fornyes automatisk til den viste prisen, med mindre de sies opp minst 24 timer før utløpet av nåværende periode. Du kan administrere eller si opp når som helst i innstillingene for Apple-kontoen din."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonnementen worden automatisch verlengd tegen de getoonde prijs, tenzij ze minstens 24 uur voor het einde van de huidige periode worden opgezegd. Beheer of zeg ze op wanneer je wilt in je Apple-account."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -3051,6 +4915,36 @@
             "value": "As assinaturas são renovadas automaticamente pelo preço exibido, a menos que sejam canceladas pelo menos 24 horas antes do fim do período atual. Gerencie ou cancele a qualquer momento nos ajustes da sua Conta Apple."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписки продлеваются автоматически по указанной цене, если их не отменить не позднее чем за 24 часа до окончания текущего периода. Управлять подписками и отменять их можно в любое время в настройках Apple ID."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prenumerationer förnyas automatiskt till det visade priset, om de inte avbryts minst 24 timmar före slutet av den aktuella perioden. Hantera eller avbryt när som helst i inställningarna för ditt Apple-konto."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การสมัครสมาชิกจะต่ออายุอัตโนมัติในราคาที่แสดง เว้นแต่จะยกเลิกอย่างน้อย 24 ชั่วโมงก่อนสิ้นสุดรอบปัจจุบัน จัดการหรือยกเลิกได้ทุกเมื่อในการตั้งค่าบัญชี Apple"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonelikler, mevcut dönemin bitiminden en az 24 saat önce iptal edilmediği sürece gösterilen fiyattan otomatik olarak yenilenir. Apple Hesabı ayarlarınızdan istediğiniz zaman yönetebilir veya iptal edebilirsiniz."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói đăng ký tự động gia hạn với giá hiển thị trừ khi bị hủy ít nhất 24 giờ trước khi kết thúc kỳ hiện tại. Bạn có thể quản lý hoặc hủy bất cứ lúc nào trong cài đặt Tài khoản Apple."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3061,36 +4955,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "訂閱會按所示價格自動續訂，除非在目前週期結束前至少 24 小時取消。你可以隨時在 Apple 帳戶設定中管理或取消訂閱。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abonnementer fornyes automatisk til den viste pris, medmindre de annulleres mindst 24 timer før slutningen af den aktuelle periode. Administrer eller annuller når som helst i dine indstillinger for Apple-konto."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tilaukset uusiutuvat automaattisesti näytettyyn hintaan, ellei niitä peruta vähintään 24 tuntia ennen nykyisen jakson päättymistä. Voit hallita tai perua tilauksen milloin tahansa Apple-tilisi asetuksista."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Áskriftir endurnýjast sjálfkrafa á sýnda verðinu nema þeim sé sagt upp að minnsta kosti 24 klukkustundum fyrir lok yfirstandandi tímabils. Stjórnaðu eða segðu upp áskriftinni hvenær sem er í stillingum Apple-aðgangsins þíns."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abonnementer fornyes automatisk til den viste prisen, med mindre de sies opp minst 24 timer før utløpet av nåværende periode. Du kan administrere eller si opp når som helst i innstillingene for Apple-kontoen din."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prenumerationer förnyas automatiskt till det visade priset, om de inte avbryts minst 24 timmar före slutet av den aktuella perioden. Hantera eller avbryt när som helst i inställningarna för ditt Apple-konto."
           }
         }
       }
@@ -3105,10 +4969,28 @@
             "value": "Terms of Use"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شروط الاستخدام"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brugsvilkår"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nutzungsbedingungen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Όροι χρήσης"
           }
         },
         "es": {
@@ -3117,10 +4999,40 @@
             "value": "Condiciones de uso"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käyttöehdot"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Conditions d'utilisation"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תנאי שימוש"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उपयोग की शर्तें"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ketentuan Penggunaan"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notkunarskilmálar"
           }
         },
         "it": {
@@ -3141,6 +5053,18 @@
             "value": "이용 약관"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruksvilkår"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebruiksvoorwaarden"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -3153,6 +5077,36 @@
             "value": "Termos de uso"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Условия использования"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Användarvillkor"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อกำหนดการใช้งาน"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanım Koşulları"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều khoản sử dụng"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3163,36 +5117,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用條款"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brugsvilkår"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Käyttöehdot"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notkunarskilmálar"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bruksvilkår"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Användarvillkor"
           }
         }
       }
@@ -3207,10 +5131,28 @@
             "value": "The App Store could not verify this purchase, so it was not applied. Please try again."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر على App Store التحقق من هذه العملية، لذلك لم يتم تطبيقها. يُرجى المحاولة مرة أخرى."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store kunne ikke bekræfte dette køb, så det blev ikke gennemført. Prøv igen."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Der App Store konnte diesen Kauf nicht überprüfen, daher wurde er nicht angewendet. Bitte versuche es erneut."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το App Store δεν μπόρεσε να επαληθεύσει αυτή την αγορά, οπότε δεν εφαρμόστηκε. Δοκιμάστε ξανά."
           }
         },
         "es": {
@@ -3219,10 +5161,40 @@
             "value": "La App Store no pudo verificar esta compra, así que no se ha aplicado. Inténtalo de nuevo."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store ei voinut vahvistaa tätä ostoa, joten sitä ei otettu käyttöön. Yritä uudelleen."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "L'App Store n'a pas pu vérifier cet achat, il n'a donc pas été appliqué. Veuillez réessayer."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-App Store לא הצליח לאמת את הרכישה, ולכן לא הוחלה. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store इस खरीदारी की पुष्टि नहीं कर सका, इसलिए यह लागू नहीं हुई। कृपया फिर से प्रयास करें।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store tidak dapat memverifikasi pembelian ini, sehingga tidak diterapkan. Silakan coba lagi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store gat ekki staðfest þessi kaup og þau voru því ekki virkjuð. Reyndu aftur."
           }
         },
         "it": {
@@ -3243,6 +5215,18 @@
             "value": "App Store에서 이 구입 항목을 확인하지 못해 적용되지 않았습니다. 다시 시도해 주세요."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store kunne ikke bekrefte dette kjøpet, så det ble ikke tatt i bruk. Prøv igjen."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De App Store kon deze aankoop niet verifiëren, dus is hij niet toegepast. Probeer het opnieuw."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -3255,6 +5239,36 @@
             "value": "A App Store não conseguiu verificar esta compra, então ela não foi aplicada. Tente novamente."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store не смог подтвердить эту покупку, поэтому она не была применена. Повторите попытку."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store kunde inte verifiera köpet, så det har inte aktiverats. Försök igen."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store ไม่สามารถยืนยันการซื้อนี้ได้ จึงไม่ได้นำมาใช้ โปรดลองอีกครั้ง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store bu satın almayı doğrulayamadı, bu yüzden uygulanmadı. Lütfen tekrar deneyin."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store không thể xác minh giao dịch mua này nên chưa được áp dụng. Vui lòng thử lại."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3265,36 +5279,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "App Store 無法驗證此次購買，因此未生效。請再試一次。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Store kunne ikke bekræfte dette køb, så det blev ikke gennemført. Prøv igen."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Store ei voinut vahvistaa tätä ostoa, joten sitä ei otettu käyttöön. Yritä uudelleen."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Store gat ekki staðfest þessi kaup og þau voru því ekki virkjuð. Reyndu aftur."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Store kunne ikke bekrefte dette kjøpet, så det ble ikke tatt i bruk. Prøv igjen."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Store kunde inte verifiera köpet, så det har inte aktiverats. Försök igen."
           }
         }
       }
@@ -3309,10 +5293,28 @@
             "value": "The App Store did not return any plans. Check your connection and try again."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُرجع App Store أي خطط. تحقّق من اتصالك ثم حاول مرة أخرى."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store returnerede ingen abonnementer. Tjek din forbindelse, og prøv igen."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Der App Store hat keine Pläne zurückgegeben. Prüfe deine Verbindung und versuche es erneut."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το App Store δεν επέστρεψε κανένα πρόγραμμα. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά."
           }
         },
         "es": {
@@ -3321,10 +5323,40 @@
             "value": "La App Store no devolvió ningún plan. Comprueba tu conexión e inténtalo de nuevo."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store ei palauttanut yhtään tilausvaihtoehtoa. Tarkista yhteytesi ja yritä uudelleen."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "L'App Store n'a renvoyé aucune offre. Vérifiez votre connexion et réessayez."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-App Store לא החזיר תוכניות. בדקו את החיבור ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store ने कोई प्लान वापस नहीं भेजा। अपना कनेक्शन जाँचें और फिर से प्रयास करें।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store tidak mengembalikan paket apa pun. Periksa koneksi Anda lalu coba lagi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store fann engar áskriftarleiðir. Athugaðu tenginguna og reyndu aftur."
           }
         },
         "it": {
@@ -3345,6 +5377,18 @@
             "value": "App Store에서 플랜을 가져오지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store returnerte ingen abonnementer. Sjekk tilkoblingen og prøv igjen."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De App Store heeft geen abonnementen teruggestuurd. Controleer je verbinding en probeer het opnieuw."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -3357,6 +5401,36 @@
             "value": "A App Store não retornou nenhum plano. Verifique sua conexão e tente novamente."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store не вернул ни одного тарифа. Проверьте подключение и повторите попытку."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store returnerade inga abonnemang. Kontrollera din anslutning och försök igen."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store ไม่ได้ส่งแผนใด ๆ กลับมา ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store hiçbir plan döndürmedi. Bağlantınızı kontrol edip tekrar deneyin."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store không trả về gói nào. Kiểm tra kết nối và thử lại."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3367,36 +5441,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "App Store 未傳回任何方案。請檢查網路連線後再試一次。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Store returnerede ingen abonnementer. Tjek din forbindelse, og prøv igen."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Store ei palauttanut yhtään tilausvaihtoehtoa. Tarkista yhteytesi ja yritä uudelleen."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Store fann engar áskriftarleiðir. Athugaðu tenginguna og reyndu aftur."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Store returnerte ingen abonnementer. Sjekk tilkoblingen og prøv igjen."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Store returnerade inga abonnemang. Kontrollera din anslutning och försök igen."
           }
         }
       }
@@ -3411,10 +5455,28 @@
             "value": "The purchase could not be completed. Please try again."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر إتمام عملية الشراء. يُرجى المحاولة مرة أخرى."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Købet kunne ikke gennemføres. Prøv igen."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Der Kauf konnte nicht abgeschlossen werden. Bitte versuche es erneut."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η αγορά δεν μπόρεσε να ολοκληρωθεί. Δοκιμάστε ξανά."
           }
         },
         "es": {
@@ -3423,10 +5485,40 @@
             "value": "No se pudo completar la compra. Inténtalo de nuevo."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostoa ei voitu viedä loppuun. Yritä uudelleen."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "L'achat n'a pas pu être finalisé. Veuillez réessayer."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן היה להשלים את הרכישה. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "खरीदारी पूरी नहीं हो सकी। कृपया फिर से प्रयास करें।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pembelian tidak dapat diselesaikan. Silakan coba lagi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekki tókst að ljúka kaupinu. Reyndu aftur."
           }
         },
         "it": {
@@ -3447,6 +5539,18 @@
             "value": "구입을 완료하지 못했습니다. 다시 시도해 주세요."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kjøpet kunne ikke fullføres. Prøv igjen."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De aankoop kon niet worden voltooid. Probeer het opnieuw."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -3459,6 +5563,36 @@
             "value": "Não foi possível concluir a compra. Tente novamente."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось завершить покупку. Повторите попытку."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Köpet kunde inte slutföras. Försök igen."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถดำเนินการซื้อให้เสร็จได้ โปรดลองอีกครั้ง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satın alma tamamlanamadı. Lütfen tekrar deneyin."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể hoàn tất giao dịch mua. Vui lòng thử lại."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3469,36 +5603,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法完成購買，請再試一次。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Købet kunne ikke gennemføres. Prøv igen."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ostoa ei voitu viedä loppuun. Yritä uudelleen."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ekki tókst að ljúka kaupinu. Reyndu aftur."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kjøpet kunne ikke fullføres. Prøv igjen."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Köpet kunde inte slutföras. Försök igen."
           }
         }
       }
@@ -3513,10 +5617,28 @@
             "value": "Today"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اليوم"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I dag"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Heute"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σήμερα"
           }
         },
         "es": {
@@ -3525,10 +5647,40 @@
             "value": "Hoy"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tänään"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Aujourd'hui"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היום"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आज"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hari ini"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Í dag"
           }
         },
         "it": {
@@ -3549,6 +5701,18 @@
             "value": "오늘"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I dag"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vandaag"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -3561,6 +5725,36 @@
             "value": "Hoje"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сегодня"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idag"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วันนี้"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm nay"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3571,36 +5765,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "今日"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I dag"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tänään"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Í dag"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I dag"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Idag"
           }
         }
       }
@@ -3615,10 +5779,28 @@
             "value": "Try %@"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جرّب %@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prøv %@"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ testen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δοκιμάστε %@"
           }
         },
         "es": {
@@ -3627,10 +5809,40 @@
             "value": "Probar %@"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kokeile %@"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Essayer %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נסו את %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ आज़माएँ"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coba %@"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prófaðu %@"
           }
         },
         "it": {
@@ -3651,6 +5863,18 @@
             "value": "%@ 체험하기"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prøv %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probeer %@"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -3663,6 +5887,36 @@
             "value": "Experimente %@"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попробовать %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testa %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลอง %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ deneyin"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng thử %@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3673,36 +5927,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "試用 %@"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prøv %@"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kokeile %@"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prófaðu %@"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prøv %@"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Testa %@"
           }
         }
       }
@@ -3717,10 +5941,28 @@
             "value": "Try again"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حاول مرة أخرى"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prøv igen"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Erneut versuchen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δοκιμάστε ξανά"
           }
         },
         "es": {
@@ -3729,10 +5971,40 @@
             "value": "Reintentar"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yritä uudelleen"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Réessayer"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נסו שוב"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फिर से कोशिश करें"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coba lagi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reyna aftur"
           }
         },
         "it": {
@@ -3753,6 +6025,18 @@
             "value": "다시 시도"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prøv igjen"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probeer opnieuw"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -3765,6 +6049,36 @@
             "value": "Tente novamente"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Försök igen"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลองอีกครั้ง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekrar dene"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử lại"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3775,36 +6089,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "再試一次"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prøv igen"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yritä uudelleen"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reyna aftur"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prøv igjen"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Försök igen"
           }
         }
       }
@@ -3819,10 +6103,28 @@
             "value": "Waiting for approval. You will get access as soon as it is approved."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في انتظار الموافقة. ستحصل على الوصول فور الموافقة عليه."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Venter på godkendelse. Du får adgang, så snart den er godkendt."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Warten auf Genehmigung. Du erhältst Zugriff, sobald sie erteilt wurde."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αναμονή έγκρισης. Θα αποκτήσετε πρόσβαση μόλις εγκριθεί."
           }
         },
         "es": {
@@ -3831,10 +6133,40 @@
             "value": "Esperando aprobación. Tendrás acceso en cuanto se apruebe."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odottaa hyväksyntää. Saat käyttöoikeuden heti, kun se on hyväksytty."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "En attente d'approbation. Vous aurez accès dès qu'elle sera approuvée."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממתין לאישור. תקבלו גישה ברגע שהבקשה תאושר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अनुमोदन की प्रतीक्षा है। स्वीकृत होते ही आपको पहुँच मिल जाएगी।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menunggu persetujuan. Anda akan mendapat akses segera setelah disetujui."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bíður samþykkis. Þú færð aðgang um leið og kaupin hafa verið samþykkt."
           }
         },
         "it": {
@@ -3855,6 +6187,18 @@
             "value": "승인 대기 중입니다. 승인되는 즉시 이용할 수 있습니다."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Venter på godkjenning. Du får tilgang så snart det er godkjent."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wacht op goedkeuring. Je krijgt toegang zodra het is goedgekeurd."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -3867,6 +6211,36 @@
             "value": "Aguardando aprovação. Você terá acesso assim que for aprovada."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидание одобрения. Доступ появится сразу после одобрения."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Väntar på godkännande. Du får åtkomst så snart det har godkänts."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังรอการอนุมัติ คุณจะเข้าถึงได้ทันทีที่ได้รับการอนุมัติ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onay bekleniyor. Onaylanır onaylanmaz erişim kazanacaksınız."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chờ phê duyệt. Bạn sẽ được truy cập ngay khi được phê duyệt."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3877,36 +6251,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "等待核准。核准後即可使用。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Venter på godkendelse. Du får adgang, så snart den er godkendt."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odottaa hyväksyntää. Saat käyttöoikeuden heti, kun se on hyväksytty."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bíður samþykkis. Þú færð aðgang um leið og kaupin hafa verið samþykkt."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Venter på godkjenning. Du får tilgang så snart det er godkjent."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Väntar på godkännande. Du får åtkomst så snart det har godkänts."
           }
         }
       }
@@ -3921,10 +6265,28 @@
             "value": "We'll remind you that your trial is ending."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سنذكّرك بأن تجربتك المجانية على وشك الانتهاء."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vi minder dig om, at din prøveperiode er ved at udløbe."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Wir erinnern dich, dass deine Testphase endet."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Θα σας υπενθυμίσουμε ότι η δοκιμή σας λήγει."
           }
         },
         "es": {
@@ -3933,10 +6295,40 @@
             "value": "Te avisaremos de que tu prueba está a punto de terminar."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muistutamme sinua, että kokeilusi on päättymässä."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Nous vous rappellerons que votre essai touche à sa fin."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נזכיר לכם שתקופת הניסיון שלכם מסתיימת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हम आपको याद दिलाएँगे कि आपका ट्रायल समाप्त होने वाला है।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kami akan mengingatkan Anda bahwa uji coba Anda akan segera berakhir."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Við minnum þig á að ókeypis prufutími þinn er að ljúka."
           }
         },
         "it": {
@@ -3957,6 +6349,18 @@
             "value": "무료 체험이 곧 끝난다는 알림을 보내 드립니다."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vi minner deg om at prøveperioden din er i ferd med å utløpe."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We herinneren je eraan dat je proefperiode bijna afloopt."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -3969,6 +6373,36 @@
             "value": "Avisaremos que o seu teste está terminando."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы напомним, что пробный период скоро закончится."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vi påminner dig när din provperiod håller på att ta slut."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เราจะแจ้งเตือนคุณว่าระยะทดลองใช้กำลังจะสิ้นสุด"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deneme sürenizin sona ereceğini size hatırlatacağız."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chúng tôi sẽ nhắc bạn rằng thời gian dùng thử sắp kết thúc."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -3979,36 +6413,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "我們會提醒你試用即將結束。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vi minder dig om, at din prøveperiode er ved at udløbe."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muistutamme sinua, että kokeilusi on päättymässä."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Við minnum þig á að ókeypis prufutími þinn er að ljúka."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vi minner deg om at prøveperioden din er i ferd med å utløpe."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vi påminner dig när din provperiod håller på att ta slut."
           }
         }
       }
@@ -4023,10 +6427,28 @@
             "value": "Your plan continues at %@. Cancel before this day and you won't be charged."
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ستستمر خطتك بسعر %@. ألغِها قبل هذا اليوم فلن تُحاسب."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din plan fortsætter til %@. Annuller før denne dag, og du bliver ikke opkrævet."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Dein Plan läuft weiter für %@. Kündige vor diesem Tag, und es fällt keine Gebühr an."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το πρόγραμμά σας συνεχίζεται στις %@. Ακυρώστε πριν από αυτή την ημέρα και δεν θα χρεωθείτε."
           }
         },
         "es": {
@@ -4035,10 +6457,40 @@
             "value": "Tu plan continúa a %@. Cancela antes de este día y no se te cobrará."
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilauksesi jatkuu hintaan %@. Peru ennen tätä päivää, niin sinua ei veloiteta."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Votre abonnement continue à %@. Annulez avant ce jour et vous ne serez pas facturé."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התוכנית תמשיך ב-%@. בטלו לפני היום הזה ולא תחויבו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपका प्लान %@ पर जारी रहेगा। इस दिन से पहले रद्द करें और आपसे शुल्क नहीं लिया जाएगा।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paket Anda berlanjut seharga %@. Batalkan sebelum hari ini dan Anda tidak akan ditagih."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Áskriftin þín heldur áfram á %@. Segðu upp fyrir þennan dag og ekkert verður innheimt."
           }
         },
         "it": {
@@ -4059,6 +6511,18 @@
             "value": "%@에 플랜이 계속 이어집니다. 이 날 전에 해지하면 요금이 청구되지 않습니다."
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planen din fortsetter til %@. Si opp før denne dagen, så blir du ikke belastet."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je abonnement loopt door voor %@. Zeg op vóór deze dag en je wordt niet belast."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -4071,6 +6535,36 @@
             "value": "Seu plano continua por %@. Cancele antes deste dia e você não será cobrado."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тариф продолжится за %@. Отмените до этого дня, и с вас ничего не спишут."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din plan fortsätter för %@. Avbryt före den här dagen så debiteras du inte."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แผนของคุณจะดำเนินต่อในราคา %@ หากยกเลิกก่อนวันนี้ คุณจะไม่ถูกเรียกเก็บเงิน"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planınız %@ ücretle devam edecek. Bu günden önce iptal ederseniz ücret alınmaz."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói của bạn sẽ tiếp tục với giá %@. Hủy trước ngày này thì bạn sẽ không bị tính phí."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -4081,36 +6575,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的方案將以 %@ 繼續。在此日之前取消即不會扣款。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Din plan fortsætter til %@. Annuller før denne dag, og du bliver ikke opkrævet."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tilauksesi jatkuu hintaan %@. Peru ennen tätä päivää, niin sinua ei veloiteta."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Áskriftin þín heldur áfram á %@. Segðu upp fyrir þennan dag og ekkert verður innheimt."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planen din fortsetter til %@. Si opp før denne dagen, så blir du ikke belastet."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Din plan fortsätter för %@. Avbryt före den här dagen så debiteras du inte."
           }
         }
       }
@@ -4125,10 +6589,28 @@
             "value": "Best value"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أفضل قيمة"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedste værdi"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bestes Angebot"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Καλύτερη αξία"
           }
         },
         "es": {
@@ -4137,10 +6619,40 @@
             "value": "La mejor oferta"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paras arvo"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Meilleure offre"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הערך הטוב ביותר"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे बढ़िया कीमत"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nilai terbaik"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besta verðið"
           }
         },
         "it": {
@@ -4161,6 +6673,18 @@
             "value": "가장 알뜰한 선택"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best verdi"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beste waarde"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -4173,6 +6697,36 @@
             "value": "Melhor custo-benefício"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лучшее предложение"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bäst värde"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คุ้มค่าที่สุด"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En iyi değer"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giá trị tốt nhất"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -4183,36 +6737,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "最超值"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bedste værdi"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paras arvo"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Besta verðið"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Best verdi"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bäst värde"
           }
         }
       }
@@ -4227,10 +6751,28 @@
             "value": "Redeem Code"
           }
         },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استرداد الرمز"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indløs kode"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Code einlösen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εξαργύρωση κωδικού"
           }
         },
         "es": {
@@ -4239,10 +6781,40 @@
             "value": "Canjear código"
           }
         },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lunasta koodi"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Utiliser un code"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מימוש קוד"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड भुनाएँ"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tukarkan Kode"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Innleysa kóða"
           }
         },
         "it": {
@@ -4263,6 +6835,18 @@
             "value": "코드 사용"
           }
         },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Løs inn kode"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code inwisselen"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -4275,6 +6859,36 @@
             "value": "Resgatar código"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активировать код"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lös in kod"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แลกรหัส"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kod Kullan"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đổi mã"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -4285,36 +6899,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "兌換代碼"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indløs kode"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lunasta koodi"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Innleysa kóða"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Løs inn kode"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lös in kod"
           }
         }
       }
