@@ -27,7 +27,17 @@ import Testing
         "Your session has expired. Sign in and try again.",
         "Too many requests. Try again in a moment.",
         "The purchase could not be verified. If you were charged, contact support.",
-        "Credit packs are not available right now."
+        "Credit packs are not available right now.",
+        "%lld minutes",
+        "You need %lld more minutes to continue.",
+        "%lld minutes added",
+        "Loading minute packs",
+        "Minute packs unavailable",
+        "The App Store did not return any minute packs. Check your connection and try again.",
+        "Your minutes arrive as soon as it is confirmed. You do not need to buy again.",
+        "Waiting for approval. Your minutes arrive as soon as it is approved.",
+        "Minutes are unavailable right now. Nothing was charged.",
+        "Minute packs are not available right now."
     ]
 
     private func bundle(_ language: String) throws -> Bundle {
@@ -87,6 +97,38 @@ import Testing
         #expect(try counted("You need %lld more credits to continue.", 20, in: "en") == "You need 20 more credits to continue.")
         #expect(try counted("%lld credits added", 1, in: "en") == "1 credit added")
         #expect(try counted("%lld credits added", 700, in: "de") == "700 Credits hinzugefügt")
+    }
+
+    @Test func aStoreThatSellsMinutesCountsMinutesInTheFormTheNumberTakes() throws {
+        #expect(try counted("%lld minutes", 1, in: "en") == "1 minute")
+        #expect(try counted("%lld minutes", 45, in: "en") == "45 minutes")
+        #expect(try counted("%lld minutes added", 1, in: "en") == "1 minute added")
+        #expect(try counted("You need %lld more minutes to continue.", 1, in: "en") == "You need 1 more minute to continue.")
+        #expect(try counted("%lld minutes", 1, in: "de") == "1 Minute")
+        #expect(try counted("%lld minutes", 45, in: "fi") == "45 minuuttia")
+        #expect(try counted("%lld minutes", 1, in: "pl") == "1 minuta")
+        #expect(try counted("%lld minutes", 3, in: "pl") == "3 minuty")
+        #expect(try counted("%lld minutes", 5, in: "pl") == "5 minut")
+        #expect(try counted("%lld minutes", 22, in: "pl") == "22 minuty")
+        #expect(try counted("%lld minutes added", 1, in: "pl") == "Dodano 1 minutę")
+        #expect(try counted("%lld minutes", 45, in: "ja") == "45分")
+    }
+
+    @Test func everyUnitWordingDiffersFromTheCreditsOneInEveryLanguage() throws {
+        let pairs = [
+            ("Loading credit packs", "Loading minute packs"),
+            ("Credit packs unavailable", "Minute packs unavailable"),
+            ("Credits are unavailable right now. Nothing was charged.", "Minutes are unavailable right now. Nothing was charged."),
+            ("Credit packs are not available right now.", "Minute packs are not available right now."),
+        ]
+        for language in Self.languages {
+            let bundle = try bundle(language)
+            for (credits, minutes) in pairs {
+                let a = bundle.localizedString(forKey: credits, value: nil, table: nil)
+                let b = bundle.localizedString(forKey: minutes, value: nil, table: nil)
+                #expect(a != b, "\(language): \(minutes) reads like \(credits)")
+            }
+        }
     }
 
     @Test func theAllowanceLineKeepsBothNumbersInEveryLanguage() throws {

@@ -11,6 +11,8 @@ import SwiftUI
 ///
 /// With a `stage` the store opens on the app's moving hero (`MidgarHero`), the same one its paywall shows: it pulses when the person reaches for a pack and celebrates when the credits arrive. The hero takes a fifth of the store's height, so a half-height sheet still shows the balance and the first pack.
 ///
+/// An app whose credit buys a minute of a service passes `unit: .minutes`, so the balance, the packs and every message count minutes. An app whose allowances are bought rather than free (a plan's minutes) names their header with `allowancesTitle`.
+///
 /// UIKit hosts it in a `UIHostingController(rootView: MidgarCreditStoreView(credits: credits))`.
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
 public struct MidgarCreditStoreView: View {
@@ -19,6 +21,8 @@ public struct MidgarCreditStoreView: View {
     @State private var cards: [MidgarHeroCard] = []
     @State private var storeHeight: CGFloat = 0
     private let allowanceTitles: [String: String]
+    private let allowancesTitle: String?
+    private let unit: MidgarCreditUnit
     private let stage: MidgarPaywallStage?
 
     @Environment(\.midgarTheme) private var theme
@@ -28,17 +32,26 @@ public struct MidgarCreditStoreView: View {
     ///   - credits: The wallet. ``MidgarCredits`` conforms; previews pass a fake.
     ///   - shortfall: How many more credits the person needs, or nil. A banner says so and the smallest pack that covers it is marked.
     ///   - allowanceTitles: The names to show for the free allowances, by the id mako keys them with. An allowance without a name shows its id.
+    ///   - allowancesTitle: The header over the allowances, or nil for "Free allowances".
+    ///   - unit: What the app calls its credits: credits, or minutes.
     ///   - stage: The app's moving hero for the top of the store, or nil for a store without one.
     public init(
         credits: any MidgarCreditStoreSource, shortfall: Int? = nil, allowanceTitles: [String: String] = [:],
-        stage: MidgarPaywallStage? = nil
+        allowancesTitle: String? = nil, unit: MidgarCreditUnit = .credits, stage: MidgarPaywallStage? = nil
     ) {
-        self.init(model: MidgarCreditStoreModel(source: credits, shortfall: shortfall), allowanceTitles: allowanceTitles, stage: stage)
+        self.init(
+            model: MidgarCreditStoreModel(source: credits, shortfall: shortfall), allowanceTitles: allowanceTitles,
+            allowancesTitle: allowancesTitle, unit: unit, stage: stage)
     }
 
-    init(model: MidgarCreditStoreModel, allowanceTitles: [String: String] = [:], stage: MidgarPaywallStage? = nil) {
+    init(
+        model: MidgarCreditStoreModel, allowanceTitles: [String: String] = [:], allowancesTitle: String? = nil,
+        unit: MidgarCreditUnit = .credits, stage: MidgarPaywallStage? = nil
+    ) {
         _model = State(initialValue: model)
         self.allowanceTitles = allowanceTitles
+        self.allowancesTitle = allowancesTitle
+        self.unit = unit
         self.stage = stage
     }
 
@@ -49,16 +62,18 @@ public struct MidgarCreditStoreView: View {
                     hero(stage)
                 }
                 if let shortfall = model.shortfall {
-                    MidgarCreditNoticeRow(style: .warning, symbol: "exclamationmark.circle.fill", text: MidgarCreditsUIStrings.creditsShortfall(shortfall))
+                    MidgarCreditNoticeRow(style: .warning, symbol: "exclamationmark.circle.fill", text: MidgarCreditsUIStrings.creditsShortfall(shortfall, unit: unit))
                 }
                 MidgarCreditBalanceCard(
                     balance: model.balance,
                     isUnavailable: model.balanceUnavailable,
                     isLoading: model.phase == .loading && model.balance == nil,
-                    allowanceTitles: allowanceTitles
+                    allowanceTitles: allowanceTitles,
+                    allowancesTitle: allowancesTitle,
+                    unit: unit
                 )
                 ForEach(model.confirming) { _ in
-                    MidgarCreditConfirmingRow()
+                    MidgarCreditConfirmingRow(unit: unit)
                 }
                 notice
                 packs
@@ -109,11 +124,11 @@ public struct MidgarCreditStoreView: View {
     private var notice: some View {
         switch model.notice {
         case .credited(let count):
-            MidgarCreditNoticeRow(style: .success, symbol: "checkmark.circle.fill", text: MidgarCreditsUIStrings.creditsAdded(count))
+            MidgarCreditNoticeRow(style: .success, symbol: "checkmark.circle.fill", text: MidgarCreditsUIStrings.creditsAdded(count, unit: unit))
         case .awaitingApproval:
-            MidgarCreditNoticeRow(style: .info, symbol: "clock.fill", text: MidgarCreditsUIStrings.creditsAwaitingApproval)
+            MidgarCreditNoticeRow(style: .info, symbol: "clock.fill", text: MidgarCreditsUIStrings.creditsAwaitingApproval(unit: unit))
         case .failure(let failure):
-            MidgarCreditNoticeRow(style: .failure, symbol: "exclamationmark.triangle.fill", text: failure.message)
+            MidgarCreditNoticeRow(style: .failure, symbol: "exclamationmark.triangle.fill", text: failure.message(unit))
         case nil:
             EmptyView()
         }
@@ -124,7 +139,7 @@ public struct MidgarCreditStoreView: View {
         switch model.phase {
         case .loading:
             ProgressView()
-                .accessibilityLabel(MidgarCreditsUIStrings.creditsLoadingPacks)
+                .accessibilityLabel(MidgarCreditsUIStrings.creditsLoadingPacks(unit: unit))
                 .frame(maxWidth: .infinity, minHeight: 120)
         case .unavailable:
             unavailable
@@ -136,6 +151,7 @@ public struct MidgarCreditStoreView: View {
                         isBuying: model.buyingPackID == offer.pack.id,
                         isEnabled: !model.isBuying,
                         coversShortfall: model.coveringPackID == offer.pack.id,
+                        unit: unit,
                         buy: { Task { await model.buy(offer) } }
                     )
                 }
@@ -149,10 +165,10 @@ public struct MidgarCreditStoreView: View {
                 .font(.system(size: 40, weight: .light))
                 .foregroundStyle(theme.secondaryLabel.color)
                 .accessibilityHidden(true)
-            Text(MidgarCreditsUIStrings.creditsPacksUnavailableTitle)
+            Text(MidgarCreditsUIStrings.creditsPacksUnavailableTitle(unit: unit))
                 .midgarFont(.headline)
                 .foregroundStyle(theme.label.color)
-            Text(MidgarCreditsUIStrings.creditsPacksUnavailableDetail)
+            Text(MidgarCreditsUIStrings.creditsPacksUnavailableDetail(unit: unit))
                 .midgarFont(.subheadline)
                 .foregroundStyle(theme.secondaryLabel.color)
                 .multilineTextAlignment(.center)

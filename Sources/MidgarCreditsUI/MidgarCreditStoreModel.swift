@@ -37,12 +37,13 @@ enum MidgarCreditStoreFailure: Equatable {
         }
     }
 
-    var message: String {
+    /// What the store says about the failure, naming the app's credits as `unit` does.
+    func message(_ unit: MidgarCreditUnit) -> String {
         switch self {
         case .offline:
             return MidgarCreditsUIStrings.creditsOffline
         case .walletUnavailable:
-            return MidgarCreditsUIStrings.creditsWalletUnavailable
+            return MidgarCreditsUIStrings.creditsWalletUnavailable(unit: unit)
         case .signIn:
             return MidgarCreditsUIStrings.creditsSignIn
         case .rateLimited:
@@ -50,7 +51,7 @@ enum MidgarCreditStoreFailure: Equatable {
         case .rejected:
             return MidgarCreditsUIStrings.creditsRejected
         case .unavailable:
-            return MidgarCreditsUIStrings.creditsPacksNotAvailable
+            return MidgarCreditsUIStrings.creditsPacksNotAvailable(unit: unit)
         case .generic:
             return MidgarCreditsUIStrings.purchaseFailed
         }

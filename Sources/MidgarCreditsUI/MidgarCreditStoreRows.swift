@@ -10,6 +10,8 @@ struct MidgarCreditBalanceCard: View {
     let isUnavailable: Bool
     let isLoading: Bool
     let allowanceTitles: [String: String]
+    let allowancesTitle: String?
+    let unit: MidgarCreditUnit
 
     @Environment(\.midgarTheme) private var theme
 
@@ -24,7 +26,7 @@ struct MidgarCreditBalanceCard: View {
             .accessibilityElement(children: .combine)
             if let allowances = balance?.allowances, !allowances.isEmpty {
                 Divider()
-                Text(MidgarCreditsUIStrings.creditsAllowancesTitle)
+                Text(allowancesTitle ?? MidgarCreditsUIStrings.creditsAllowancesTitle)
                     .midgarFont(.subheadline)
                     .foregroundStyle(theme.secondaryLabel.color)
                 ForEach(allowances) { allowance in
@@ -40,14 +42,14 @@ struct MidgarCreditBalanceCard: View {
     @ViewBuilder
     private var balanceText: some View {
         if let balance {
-            Text(verbatim: MidgarCreditsUIStrings.creditsCount(balance.credits))
+            Text(verbatim: MidgarCreditsUIStrings.creditsCount(balance.credits, unit: unit))
                 .midgarFont(.largeTitle)
                 .monospacedDigit()
                 .foregroundStyle(theme.label.color)
                 .fixedSize(horizontal: false, vertical: true)
         } else if isLoading {
             ProgressView()
-                .accessibilityLabel(MidgarCreditsUIStrings.creditsLoadingPacks)
+                .accessibilityLabel(MidgarCreditsUIStrings.creditsLoadingPacks(unit: unit))
         } else if isUnavailable {
             Text(MidgarCreditsUIStrings.creditsBalanceUnavailable)
                 .midgarFont(.subheadline)
@@ -134,6 +136,7 @@ struct MidgarCreditOfferRow: View {
     let isBuying: Bool
     let isEnabled: Bool
     let coversShortfall: Bool
+    let unit: MidgarCreditUnit
     let buy: () -> Void
 
     @Environment(\.midgarTheme) private var theme
@@ -165,7 +168,7 @@ struct MidgarCreditOfferRow: View {
 
     private var titleBlock: some View {
         VStack(alignment: .leading, spacing: theme.spacing.xs) {
-            Text(verbatim: MidgarCreditsUIStrings.creditsCount(offer.pack.credits))
+            Text(verbatim: MidgarCreditsUIStrings.creditsCount(offer.pack.credits, unit: unit))
                 .midgarFont(.headline)
                 .foregroundStyle(theme.label.color)
                 .fixedSize(horizontal: false, vertical: true)
@@ -207,6 +210,8 @@ struct MidgarCreditOfferRow: View {
 /// A purchase that was paid for and not yet credited. It stays until the wallet credits it.
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
 struct MidgarCreditConfirmingRow: View {
+    let unit: MidgarCreditUnit
+
     @Environment(\.midgarTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -246,7 +251,7 @@ struct MidgarCreditConfirmingRow: View {
                 .midgarFont(.headline)
                 .foregroundStyle(theme.label.color)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(MidgarCreditsUIStrings.creditsConfirmingDetail)
+            Text(MidgarCreditsUIStrings.creditsConfirmingDetail(unit: unit))
                 .midgarFont(.subheadline)
                 .foregroundStyle(theme.secondaryLabel.color)
                 .fixedSize(horizontal: false, vertical: true)

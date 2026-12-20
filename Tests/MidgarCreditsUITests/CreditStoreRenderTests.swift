@@ -15,8 +15,11 @@ import MidgarCredits
 
     private let titles = ["chat.haiku": "Quick chat", "reading.v2": "Readings"]
 
-    private func check(_ name: String, size: CGSize, typeSize: DynamicTypeSize? = nil, _ model: MidgarCreditStoreModel) throws {
-        let view = MidgarCreditStoreView(model: model, allowanceTitles: titles)
+    private func check(
+        _ name: String, size: CGSize, typeSize: DynamicTypeSize? = nil, unit: MidgarCreditUnit = .credits,
+        allowancesTitle: String? = nil, _ model: MidgarCreditStoreModel
+    ) throws {
+        let view = MidgarCreditStoreView(model: model, allowanceTitles: titles, allowancesTitle: allowancesTitle, unit: unit)
         let light = try renderPaywallPart(view.environment(\.dynamicTypeSize, typeSize ?? .large), size: size, dark: false)
         let dark = try renderPaywallPart(view.environment(\.dynamicTypeSize, typeSize ?? .large), size: size, dark: true)
         try PaywallSnapshotSink.write(light, name: "\(platform)-credit-store-\(name)-light.png")
@@ -43,6 +46,11 @@ import MidgarCredits
     @Test func theStoreWithoutAllowancesShowsOnlyTheBalanceAndThePacks() async throws {
         let (model, _) = await loaded(FakeCreditSource(balance: CreditFixtures.balance(1)))
         try check("no-allowances", size: CGSize(width: 390, height: 600), model)
+    }
+
+    @Test func aStoreThatSellsMinutesCountsMinutesAndNamesItsPlan() async throws {
+        let (model, _) = await loaded(shortfall: 20)
+        try check("minutes", size: CGSize(width: 390, height: 900), unit: .minutes, allowancesTitle: "Your plan", model)
     }
 
     @Test func aShortfallIsBannerAndTheSmallestCoveringPackIsMarked() async throws {

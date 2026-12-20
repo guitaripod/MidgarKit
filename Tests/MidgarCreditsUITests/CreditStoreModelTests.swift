@@ -226,7 +226,8 @@ import MidgarCredits
         await model.buy(CreditFixtures.starter)
 
         #expect(model.notice == .failure(failure))
-        #expect(!failure.message.isEmpty)
+        #expect(!failure.message(.credits).isEmpty)
+        #expect(!failure.message(.minutes).isEmpty)
         #expect(model.buyingPackID == nil)
     }
 
@@ -245,7 +246,8 @@ import MidgarCredits
 
     @Test func everyFailureHasItsOwnMessage() {
         let all: [MidgarCreditStoreFailure] = [.offline, .walletUnavailable, .signIn, .rateLimited, .rejected, .unavailable, .generic]
-        #expect(Set(all.map(\.message)).count == all.count)
+        #expect(Set(all.map { $0.message(.credits) }).count == all.count)
+        #expect(Set(all.map { $0.message(.minutes) }).count == all.count)
     }
 
     @Test func onlyOnePurchaseRunsAtATimeAndTheRowKnowsWhichOne() async {
