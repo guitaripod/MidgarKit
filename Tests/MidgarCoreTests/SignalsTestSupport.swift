@@ -99,7 +99,9 @@ final class SignalsHarness: @unchecked Sendable {
         installDate: @escaping @Sendable () -> Date? = { nil },
         isTestInstall: @escaping @Sendable () async -> Bool = { false },
         policy: MidgarSignalsPolicy = .standard,
-        tokenProvider: (@Sendable () async throws -> String?)? = nil
+        tokenProvider: (@Sendable () async throws -> String?)? = nil,
+        appStore: MidgarAppStoreLookup = MidgarAppStoreLookup { nil },
+        crashReplyPresenter: MidgarCrashReplyPresenter.Present? = nil
     ) -> MidgarSignals {
         let configuration = MidgarHTTPConfiguration(
             baseURL: host.baseURL,
@@ -123,6 +125,8 @@ final class SignalsHarness: @unchecked Sendable {
             logger: { logs.record($0) },
             policy: policy,
             platform: platform,
+            appStore: appStore,
+            crashReplyPresenter: { crashReplyPresenter },
             now: { clock.now },
             sleep: { try await gate.sleep($0) }
         )

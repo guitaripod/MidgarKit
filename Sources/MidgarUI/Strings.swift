@@ -139,7 +139,11 @@ enum MidgarUIStrings {
     }
 
     static var closeSidebar: String {
-        String(localized: "Close", bundle: .module, comment: "VoiceOver label of the shade beside the open sidebar; a tap closes the sidebar")
+        close
+    }
+
+    static var close: String {
+        String(localized: "Close", bundle: .module, comment: "VoiceOver label of a control that closes something: the shade beside the open sidebar, the banner with the developer's reply to a crash report")
     }
 
     /// What VoiceOver says of an item that needs a purchase: "Movies, with Crucible Pro".
@@ -155,5 +159,48 @@ enum MidgarUIStrings {
     /// What VoiceOver says of an item that needs a purchase the app has not named: "Movies, locked".
     static func locked(_ title: String) -> String {
         String(localized: "\(title), locked", bundle: .module, comment: "VoiceOver label of a sidebar item that needs a purchase, e.g. Movies, locked")
+    }
+    static var crashReportReceived: String {
+        String(localized: "I got your crash report", bundle: .module, comment: "Title of a banner from the app's developer, speaking in the first person, after the app crashed and its anonymous crash report reached the developer")
+    }
+
+    static var freezeReportReceived: String {
+        String(localized: "I got your freeze report", bundle: .module, comment: "Title of a banner from the app's developer, speaking in the first person, after the app froze and its anonymous report reached the developer")
+    }
+
+    static var sorryCrashed: String {
+        String(localized: "Sorry the app crashed. I'm working on a fix.", bundle: .module, comment: "Message of the developer's banner after a crash report arrived; first person, the developer is fixing it")
+    }
+
+    static var sorryFroze: String {
+        String(localized: "Sorry the app froze. I'm working on a fix.", bundle: .module, comment: "Message of the developer's banner after a report of the app freezing arrived; first person, the developer is fixing it")
+    }
+
+    static var fixedInThisVersion: String {
+        String(localized: "Fixed in this version", bundle: .module, comment: "Title of the developer's banner when the version of the app the person now runs fixes the crash or freeze they reported")
+    }
+
+    static func fixedInVersion(_ version: String) -> String {
+        String(localized: "Fixed in version \(version)", bundle: .module, comment: "Title of the developer's banner when an update on the App Store fixes the crash or freeze the person reported; the placeholder is a version number such as 2.3.1")
+    }
+
+    static var crashFixedThanks: String {
+        String(localized: "The crash you ran into is fixed. Thanks for your patience.", bundle: .module, comment: "Message of the developer's banner when the version the person runs fixes the crash they reported")
+    }
+
+    static var freezeFixedThanks: String {
+        String(localized: "The freeze you ran into is fixed. Thanks for your patience.", bundle: .module, comment: "Message of the developer's banner when the version the person runs fixes the freeze they reported")
+    }
+
+    static var crashFixedUpdate: String {
+        String(localized: "The crash you ran into is fixed. Update to get the fix.", bundle: .module, comment: "Message of the developer's banner when an update on the App Store fixes the crash the person reported; a button beside it opens the App Store")
+    }
+
+    static var freezeFixedUpdate: String {
+        String(localized: "The freeze you ran into is fixed. Update to get the fix.", bundle: .module, comment: "Message of the developer's banner when an update on the App Store fixes the freeze the person reported; a button beside it opens the App Store")
+    }
+
+    static var update: String {
+        String(localized: "Update", bundle: .module, comment: "Button on the developer's crash reply banner that opens the app's App Store page to install the update with the fix")
     }
 }

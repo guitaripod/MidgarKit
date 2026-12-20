@@ -52,7 +52,7 @@ public actor MidgarSignals {
     private var isTestInstall: Bool?
     private var installSourceTask: Task<Bool, Never>?
     private let platform: String
-    private let appVersion: String?
+    private nonisolated let appVersion: String?
     let now: @Sendable () -> Date
     private let sleep: @Sendable (Duration) async throws -> Void
     private let logger: @Sendable (String) -> Void
@@ -79,6 +79,12 @@ public actor MidgarSignals {
     private var retainedObjects: [AnyObject] = []
     /// True once this instance subscribed to MetricKit, so a second call cannot subscribe it twice and report every payload twice.
     var isCollectingMetrics = false
+    /// True while a crash reply is being chosen or shown, so a return to the foreground in the meantime cannot show a second one.
+    var isOfferingCrashReply = false
+    /// Asks the App Store which version of this app it offers and where its page is.
+    let appStore: MidgarAppStoreLookup
+    /// Who shows crash replies: the presenter MidgarUI installs, or none.
+    let crashReplyPresenter: @Sendable () -> MidgarCrashReplyPresenter.Present?
 
     /// - Parameters:
     ///   - configuration: Where and as which app to send. Its token provider is ignored: signals requests never carry `Authorization`.
@@ -118,6 +124,8 @@ public actor MidgarSignals {
         logger: @escaping @Sendable (String) -> Void,
         policy: MidgarSignalsPolicy,
         platform: String,
+        appStore: MidgarAppStoreLookup = .live,
+        crashReplyPresenter: @escaping @Sendable () -> MidgarCrashReplyPresenter.Present? = { MidgarCrashReplyPresenter.current },
         now: @escaping @Sendable () -> Date,
         sleep: @escaping @Sendable (Duration) async throws -> Void
     ) {
@@ -133,6 +141,8 @@ public actor MidgarSignals {
         self.policy = policy
         self.isTestInstallProvider = isTestInstall
         self.platform = platform
+        self.appStore = appStore
+        self.crashReplyPresenter = crashReplyPresenter
         self.appVersion = appVersion
         self.now = now
         self.sleep = sleep
@@ -440,23 +450,43 @@ public actor MidgarSignals {
         }
     }
 
-    /// Sends crash cards to `POST /v1/signals/diagnostics` under the rules of an event batch: nothing from anything but an App Store install, nothing while usage counts are off or killed, never an `Authorization` header. True when the cards are done with (taken, refused for good, or not to be sent at all), false when they should be tried again later.
-    func deliverCards(_ cards: [MidgarCrashCard]) async -> Bool {
+    /// Sends crash cards to `POST /v1/signals/diagnostics` under the rules of an event batch: nothing from anything but an App Store install, nothing while usage counts are off or killed, never an `Authorization` header. The fingerprint the server gave each card, in the order sent (nil for a card it dropped, and every one nil from a server that names none), when the cards are done with (taken, refused for good, or not to be sent at all); nil when they should be tried again later.
+    func deliverCards(_ cards: [MidgarCrashCard]) async -> [String?]? {
+        let unnamed = [String?](repeating: nil, count: cards.count)
         await resolveInstallSource()
         guard !isSuppressed else {
-            return true
+            return unnamed
         }
+        let request = MidgarRequest(service: "signals", path: "diagnostics", method: .post, headers: describingHeaders, body: MidgarCrashCardBatch(cards: cards), neverRetries: true)
+        do {
+            let (data, _) = try await client.sendRaw(request)
+            return MidgarCrashReplies.faults(in: data, count: cards.count)
+        } catch {
+            return outcome(for: error).allowsNextBatch ? unnamed : nil
+        }
+    }
+
+    /// Asks `GET /v1/signals/diagnostics/status` which of these reported faults are fixed: each fixed one's fingerprint with the version that fixes it, or nil when the question could not be answered now.
+    func fetchFixes(_ fingerprints: [String]) async -> [String: String]? {
+        let request = MidgarRequest(service: "signals", path: "diagnostics/status", method: .get, query: [URLQueryItem(name: "f", value: fingerprints.joined(separator: ","))], headers: describingHeaders, neverRetries: true)
+        guard let (data, _) = try? await client.sendRaw(request) else {
+            return nil
+        }
+        return MidgarCrashReplies.fixes(in: data)
+    }
+
+    /// The version of the app this instance reports, as sent in `X-App-Version`.
+    nonisolated var currentAppVersion: String? {
+        appVersion
+    }
+
+    /// `X-Platform`, and `X-App-Version` when the app has one.
+    private var describingHeaders: [String: String] {
         var headers = ["X-Platform": platform]
         if let appVersion, !appVersion.isEmpty {
             headers["X-App-Version"] = appVersion
         }
-        let request = MidgarRequest(service: "signals", path: "diagnostics", method: .post, headers: headers, body: MidgarCrashCardBatch(cards: cards), neverRetries: true)
-        do {
-            _ = try await client.sendRaw(request)
-            return true
-        } catch {
-            return outcome(for: error).allowsNextBatch
-        }
+        return headers
     }
 
     /// Offline, timeouts and server errors keep the events, a 429 keeps them and waits, and every other refusal means the batch can never be accepted.

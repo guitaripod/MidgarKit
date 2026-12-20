@@ -5,13 +5,32 @@ struct MidgarCrashCardBatch: Encodable, Sendable {
     let cards: [MidgarCrashCard]
 }
 
-/// The crash cards waiting to be sent and the faults already taken today.
+/// The crash cards waiting to be sent, the faults already taken today, and the crashes and freezes the server took, which the app tells the person about.
 struct MidgarDiagnosticsState: Codable, Sendable, Equatable {
     var day = ""
     var taken: [String] = []
     var pending: [MidgarCrashCard] = []
     /// The UTC day the last crash card left, for the screen that tells the person what the app sends.
     var lastSent: String?
+    var reported: [MidgarReportedFault] = []
+    /// The UTC day the server was last asked which reported faults are fixed.
+    var fixesAsked: String?
+    /// The UTC day the App Store was last asked whether a fixing version is out.
+    var storeAsked: String?
+}
+
+extension MidgarDiagnosticsState {
+    /// Reads a file of any MidgarKit version: one written before crash replies has no `reported` and no asked days.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        day = try container.decodeIfPresent(String.self, forKey: .day) ?? ""
+        taken = try container.decodeIfPresent([String].self, forKey: .taken) ?? []
+        pending = try container.decodeIfPresent([MidgarCrashCard].self, forKey: .pending) ?? []
+        lastSent = try container.decodeIfPresent(String.self, forKey: .lastSent)
+        reported = try container.decodeIfPresent([MidgarReportedFault].self, forKey: .reported) ?? []
+        fixesAsked = try container.decodeIfPresent(String.self, forKey: .fixesAsked)
+        storeAsked = try container.decodeIfPresent(String.self, forKey: .storeAsked)
+    }
 }
 
 /// `<directory>/signals-diagnostics-<app>.json`, next to the event queue, so a card made while offline goes out after the next launch.
@@ -85,6 +104,7 @@ extension MidgarSignals {
         }
         diagnosticsStore.save(state)
         await sendPendingCards()
+        await offerCrashReply()
         return tookThrow
     }
 
@@ -101,11 +121,12 @@ extension MidgarSignals {
         }
         while !state.pending.isEmpty {
             let batch = Array(state.pending.prefix(Self.cardsPerRequest))
-            guard await deliverCards(batch) else {
+            guard let delivery = await deliverCards(batch) else {
                 break
             }
             state.pending.removeFirst(batch.count)
             state.lastSent = Self.dayKey(now())
+            state.reported = MidgarCrashReplies.noting(batch, faults: delivery, version: currentAppVersion, day: Self.dayKey(now()), in: state.reported)
             diagnosticsStore.save(isSuppressed ? MidgarDiagnosticsState() : state)
         }
     }
@@ -156,6 +177,7 @@ extension MidgarSignals {
         #if canImport(MetricKit) && (os(iOS) || os(macOS))
         startCollectingMetrics()
         #endif
+        await offerCrashReply()
     }
 
     /// The UTC calendar day of a moment, `YYYY-MM-DD`.
