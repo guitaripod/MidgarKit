@@ -152,7 +152,7 @@ import Testing
         await signals.note(.purchased)
         await signals.noteValue()
         signals.setEnabled(true)
-        #expect(await eventually { await signals.isEnabled })
+        #expect(await eventually { signals.isEnabled })
         harness.clock.advance(by: 2 * hour)
         await signals.send(.featureUse(feature: "player"))
 
