@@ -12,6 +12,7 @@ struct HeroUniforms {
     float4 reach;
     float4 palette[4];
     float4 spectrum[6];
+    float4 glints[8];
 };
 
 struct HeroCard {
@@ -352,6 +353,127 @@ static float4 heroSpectrum(float2 p, float t, constant HeroUniforms &u) {
     return float4(colour, intensity);
 }
 
+constant float2 heroGlyphFrom[12] = {
+    float2(0.0, 0.0), float2(0.08, 0.5), float2(0.0, 1.0), float2(0.0, 0.0),
+    float2(1.0, 0.0), float2(1.0, 0.3), float2(0.5, 0.0), float2(0.15, 0.22),
+    float2(0.58, 0.55), float2(0.0, 0.5), float2(1.0, 0.5), float2(0.5, 0.5)
+};
+constant float2 heroGlyphTo[12] = {
+    float2(1.0, 0.0), float2(0.92, 0.5), float2(1.0, 1.0), float2(0.0, 0.55),
+    float2(1.0, 0.55), float2(0.22, 1.0), float2(0.5, 1.0), float2(0.42, 0.42),
+    float2(0.95, 0.95), float2(0.0, 1.0), float2(1.0, 1.0), float2(0.1, 0.95)
+};
+constant uint heroGlyphMirrored = 0x80000000u;
+
+static float heroSegment(float2 p, float2 a, float2 b) {
+    float2 pa = p - a;
+    float2 ba = b - a;
+    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0);
+    return length(pa - ba * h);
+}
+
+static uint heroGlyphCode(uint seed) {
+    float3 a = heroSeed(seed);
+    float3 b = heroSeed(seed + 7919u);
+    uint code = (1u << uint(a.x * 11.99)) | (1u << uint(a.y * 11.99)) | (1u << uint(a.z * 11.99));
+    if (b.x < 0.55) {
+        code |= 1u << uint(b.y * 11.99);
+    }
+    return b.z < 0.5 ? code | heroGlyphMirrored : code;
+}
+
+static float heroGlyph(float2 p, float2 box, uint code) {
+    if ((code & heroGlyphMirrored) != 0u) {
+        p.x = box.x - p.x;
+    }
+    float d = 10000.0;
+    for (int k = 0; k < 12; k++) {
+        if (((code >> uint(k)) & 1u) != 0u) {
+            d = min(d, heroSegment(p, heroGlyphFrom[k] * box, heroGlyphTo[k] * box));
+        }
+    }
+    return d;
+}
+
+static float3 heroGlint(constant HeroUniforms &u, float x) {
+    int count = max(int(u.reach.w + 0.5), 1);
+    float scaled = fract(x) * float(count);
+    int index = min(int(scaled), count - 1);
+    float f = scaled - float(index);
+    return mix(u.glints[index].rgb, u.glints[(index + 1) % count].rgb, f);
+}
+
+static void heroRainLayer(
+    float2 pt, float t, constant HeroUniforms &u, float cell, float pace, float strength, uint salt,
+    thread float3 &colour, thread float &weight, thread float &intensity
+) {
+    float2 size = float2(cell * 0.72, cell);
+    float column = floor(pt.x / size.x);
+    float row = floor(pt.y / size.y);
+    float rows = max(u.viewport.y / max(u.viewport.w, 0.5) / size.y, 4.0);
+    float2 pad = size * float2(0.2, 0.15);
+    float2 box = size - pad * 2.0;
+    float2 inBox = pt - float2(column, row) * size - pad;
+    float aa = max(fwidth(pt.x), 0.05) * 0.75;
+    float stroke = max(cell * 0.085, 0.8);
+    float2 fromEdge = min(inBox + pad, box + pad - inBox);
+    float edge = smoothstep(0.0, 1.0, min(fromEdge.x / pad.x, fromEdge.y / pad.y));
+    uint lane = uint(column + 8192.0);
+    for (uint stream = 0u; stream < 2u; stream++) {
+        float3 s = heroSeed(lane * 3u + stream * 104729u + salt);
+        float3 m = heroSeed(lane * 5u + stream * 15485863u + salt + 31u);
+        float trail = mix(7.0, 20.0, s.y);
+        float period = rows * mix(0.75, 1.6, s.x) + trail;
+        float speed = mix(4.0, 9.5, s.z) * pace;
+        float head = floor(t * speed + m.x * period * 3.0);
+        float ahead = head - row;
+        float behind = ahead - period * floor(ahead / period);
+        if (behind >= trail) {
+            continue;
+        }
+        float fade = 1.0 - behind / trail;
+        bool isHead = behind < 0.5;
+        uint cellSeed = (lane * 73856093u) ^ (uint(row + 8192.0) * 19349663u) ^ (salt * 83492791u);
+        float3 c = heroSeed(cellSeed);
+        float flicker = mix(0.12, 2.6, c.x * c.x * c.x);
+        uint code = heroGlyphCode(cellSeed + uint(floor(t * flicker + c.y * 10.0)) * 2654435761u);
+        float d = heroGlyph(inBox, box, code);
+        float ink = 1.0 - smoothstep(stroke * 0.5 - aa, stroke * 0.5 + aa, d);
+        float halo = exp(-max(d - stroke * 0.5, 0.0) / (cell * 0.07)) * 0.32 * edge;
+        bool glints = m.y < u.reach.z;
+        float3 hue = glints
+            ? mix(heroGlint(u, m.z + row * 0.07 - t * 0.3), heroLit(heroGlint(u, m.z + row * 0.07 - t * 0.3)), 0.45)
+            : mix(heroRamp(u, m.z * 0.12), u.palette[2].rgb, (1.0 - fade) * 0.45);
+        if (isHead) {
+            hue = mix(heroLit(hue), float3(1.0), 0.6);
+        }
+        float tail = glints ? fade : fade * fade;
+        float value = (ink + halo * (1.0 - ink)) * strength * (isHead ? 1.0 : 0.88 * tail);
+        colour += hue * value;
+        weight += value;
+        intensity = max(intensity, value);
+    }
+}
+
+static float4 heroRain(float2 uv, float t, constant HeroUniforms &u) {
+    float2 pt = uv * u.viewport.xy / max(u.viewport.w, 0.5);
+    float3 colour = float3(0.0);
+    float weight = 0.0;
+    float intensity = 0.0;
+    heroRainLayer(pt + float2(3.0, 5.0), t, u, 9.0, 0.6, 0.4, 17u, colour, weight, intensity);
+    heroRainLayer(pt, t, u, 14.0, 1.0, 1.0, 0u, colour, weight, intensity);
+    return float4(colour / max(weight, 0.001), clamp(intensity, 0.0, 1.0));
+}
+
+static float heroRainThinning(float2 uv, constant HeroUniforms &u) {
+    float side = max(u.fades.z * 2.6, 0.0001);
+    float frameTop = clamp((1.0 - u.content.x - u.content.z) * 0.5, 0.0, 1.0);
+    float top = u.reach.y > 0.5
+        ? smoothstep(0.0, max(u.fades.x * 1.5, 0.0001), uv.y)
+        : smoothstep(frameTop * 0.25, max(frameTop, 0.0001), uv.y);
+    return smoothstep(0.0, side, min(uv.x, 1.0 - uv.x)) * top;
+}
+
 vertex HeroVaryings hero_screen_vertex(uint vertexID [[vertex_id]]) {
     float2 positions[3] = { float2(-1.0, -1.0), float2(3.0, -1.0), float2(-1.0, 3.0) };
     HeroVaryings out;
@@ -399,12 +521,15 @@ fragment float4 hero_light_fragment(
     } else if (kind == 5) {
         light = heroSpectrum(p, t, u);
         tint = light.rgb;
+    } else if (kind == 6) {
+        light = heroRain(in.uv, t, u);
+        tint = light.rgb;
     } else {
         light = heroGlow(p, outside, t, u, picture, pictureSampler, tint);
     }
 
-    float hazes[6] = { 0.62, 0.2, 0.34, 0.3, 0.34, 0.3 };
-    float haze = heroHaze(p, t, u) * hazes[clamp(kind, 0, 5)] * (1.0 + 0.3 * u.clock.z);
+    float hazes[7] = { 0.62, 0.2, 0.34, 0.3, 0.34, 0.3, 0.0 };
+    float haze = heroHaze(p, t, u) * hazes[clamp(kind, 0, 6)] * (1.0 + 0.3 * u.clock.z);
     float intensity = 1.0 - (1.0 - light.a) * (1.0 - haze);
     float3 colour = (light.rgb * light.a + tint * haze * (1.0 - light.a)) / max(intensity, 0.001);
     if (kind != 0 && hasCard) {
@@ -432,7 +557,7 @@ fragment float4 hero_light_fragment(
         intensity = clamp(intensity * (1.0 + 0.5 * bloom) + wave * 0.55, 0.0, 1.0);
     }
 
-    float thinning = heroThinning(in.uv, u);
+    float thinning = kind == 6 ? heroRainThinning(in.uv, u) : heroThinning(in.uv, u);
     intensity *= kind == 5 ? sqrt(thinning) : thinning;
     if (u.style.y < 0.5 && kind == 5) {
         colour = heroSaturated(colour, 1.3);

@@ -12,9 +12,10 @@ import UniformTypeIdentifiers
 /// give it. `MIDGAR_HERO_CARDS` is a folder of pictures to hang (sorted by name), `MIDGAR_HERO_LOOK` picks the
 /// atmosphere, motes and arrangement as `glow,dust,fan`, `MIDGAR_HERO_PALETTE` the colours as hex values joined
 /// by commas, `MIDGAR_HERO_SURFACE` the surface as hex (dark unless it is bright), `MIDGAR_HERO_MOMENTS` the
-/// seconds to draw, `MIDGAR_HERO_SIZE` the frame in points as `390x230`, `MIDGAR_HERO_RISE` how many points of page
+/// seconds to draw, `MIDGAR_HERO_SIZE` the frame in points as `390x230`, `MIDGAR_HERO_BLEED` the bleed in points as `top,sides,bottom`, `MIDGAR_HERO_RISE` how many points of page
 /// lie above the hero for its light to rise through, `MIDGAR_HERO_BAR` a title to write there and `MIDGAR_HERO_SOUND` a
-/// level and bands for a spectrum as `0.7:0.9,0.8,…`:
+/// level and bands for a spectrum as `0.7:0.9,0.8,…`, `MIDGAR_HERO_GLINTS` a rain's glints as hex values joined by commas
+/// and `MIDGAR_HERO_GLINT_SHARE` the share of its streams that fall in them:
 /// `MIDGAR_SNAPSHOT_DIR=/tmp/hero MIDGAR_HERO_CARDS=covers swift test --filter MidgarHeroSnapshotTests`.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["MIDGAR_SNAPSHOT_DIR"] != nil))
 struct MidgarHeroSnapshotTests {
@@ -26,7 +27,7 @@ struct MidgarHeroSnapshotTests {
 
     private var look: MidgarHeroLook {
         let parts = (environment["MIDGAR_HERO_LOOK"] ?? "glow,dust,spotlight").split(separator: ",").map(String.init)
-        let atmospheres: [String: MidgarHeroLook.Atmosphere] = ["glow": .glow, "aurora": .aurora, "nebula": .nebula, "sun": .sun, "waves": .waves, "spectrum": .spectrum]
+        let atmospheres: [String: MidgarHeroLook.Atmosphere] = ["glow": .glow, "aurora": .aurora, "nebula": .nebula, "sun": .sun, "waves": .waves, "spectrum": .spectrum, "rain": .rain]
         let motes: [String: MidgarHeroLook.Motes] = ["none": .none, "dust": .dust, "stars": .stars, "embers": .embers, "snow": .snow]
         let arrangements: [String: MidgarHeroLook.Arrangement] = [
             "spotlight": .spotlight, "fan": .fan, "orbit": .orbit, "wall": .wall(columns: 3), "wall4": .wall(columns: 4),
@@ -39,7 +40,9 @@ struct MidgarHeroSnapshotTests {
             moteCount: Int(environment["MIDGAR_HERO_MOTES"] ?? "") ?? 60,
             arrangement: parts.count > 2 ? arrangements[parts[2]] ?? .spotlight : .spotlight,
             lightFollowsCards: environment["MIDGAR_HERO_FOLLOW"] == "1",
-            cardHeight: Double(environment["MIDGAR_HERO_CARD_HEIGHT"] ?? "") ?? 0.66
+            cardHeight: Double(environment["MIDGAR_HERO_CARD_HEIGHT"] ?? "") ?? 0.66,
+            glints: (environment["MIDGAR_HERO_GLINTS"] ?? "").split(separator: ",").compactMap { hex(String($0)) }.map(MidgarHeroColor.init(hex:)),
+            glintShare: Double(environment["MIDGAR_HERO_GLINT_SHARE"] ?? "") ?? 0
         )
     }
 
@@ -86,7 +89,8 @@ struct MidgarHeroSnapshotTests {
         let size = (environment["MIDGAR_HERO_SIZE"] ?? "390x230").split(separator: "x").compactMap { Double($0) }
         let frameWidth = size.first ?? 390
         let frameHeight = size.count > 1 ? size[1] : 230
-        let bleed = (top: 28.0, side: 24.0, bottom: 44.0)
+        let bleeds = (environment["MIDGAR_HERO_BLEED"] ?? "28,24,44").split(separator: ",").compactMap { Double($0) }
+        let bleed = (top: bleeds.first ?? 28, side: bleeds.count > 1 ? bleeds[1] : 24, bottom: bleeds.count > 2 ? bleeds[2] : 44)
         let rise = Double(environment["MIDGAR_HERO_RISE"] ?? "")
         let surfaceWidth = frameWidth + bleed.side * 2
         let surfaceHeight = frameHeight + bleed.top + bleed.bottom + (rise ?? 0)

@@ -43,6 +43,10 @@ public struct MidgarHeroLook: Sendable, Hashable {
         /// The music that plays as bars of its spectrum, mirrored with the lows in the middle, rising and falling
         /// with the sound and resting as a low ripple when nothing plays (``MidgarHeroSound``).
         case spectrum
+        /// Streams of glyphs falling down columns like code on a terminal, each led by a white-hot glyph and
+        /// trailing off in the palette's first colours, a far layer dimmer and slower behind a near one. A share of
+        /// the streams can fall in ``glints`` instead.
+        case rain
     }
 
     /// What drifts through the light.
@@ -83,6 +87,11 @@ public struct MidgarHeroLook: Sendable, Hashable {
     public var lightFollowsCards: Bool
     /// The share of the stage's height the front card takes, from 0.2 to 0.95.
     public var cardHeight: Double
+    /// Up to ``mostGlints`` colours that a share of a ``Atmosphere/rain`` light's streams fall in, cycling down each
+    /// stream, so something the app wants seen, such as a power at work, shows in the light. Other lights ignore them.
+    public var glints: [MidgarHeroColor]
+    /// The share of the streams that fall in ``glints``, from 0 to 1. Nothing falls in them without any.
+    public var glintShare: Double
 
     public init(
         atmosphere: Atmosphere = .glow,
@@ -92,7 +101,9 @@ public struct MidgarHeroLook: Sendable, Hashable {
         moteCount: Int = 48,
         arrangement: Arrangement = .spotlight,
         lightFollowsCards: Bool = false,
-        cardHeight: Double = 0.66
+        cardHeight: Double = 0.66,
+        glints: [MidgarHeroColor] = [],
+        glintShare: Double = 0
     ) {
         self.atmosphere = atmosphere
         self.palette = palette
@@ -102,9 +113,12 @@ public struct MidgarHeroLook: Sendable, Hashable {
         self.arrangement = arrangement
         self.lightFollowsCards = lightFollowsCards
         self.cardHeight = min(max(cardHeight, 0.2), 0.95)
+        self.glints = Array(glints.prefix(Self.mostGlints))
+        self.glintShare = min(max(glintShare, 0), 1)
     }
 
     public static let mostMotes = 240
+    public static let mostGlints = 8
     /// The most cards a stage hangs. More are ignored.
     public static let mostCards = 12
 

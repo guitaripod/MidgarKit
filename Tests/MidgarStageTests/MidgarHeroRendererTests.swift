@@ -134,6 +134,26 @@ struct MidgarHeroRendererTests {
         #expect(loud.alpha(atX: 1.4, y: high) < 40, "quiet highs at the side stand tall")
     }
 
+    /// A rain falls in the palette until it is handed glints, and then a share of its streams falls in them: green rain
+    /// shows no red at all, and a third of its streams in red shows plenty.
+    @Test func aRainFallsInItsGlints() throws {
+        let green = MidgarHeroLook(atmosphere: .rain, palette: [MidgarHeroColor(hex: 0x30D158)], motes: .none)
+        var glinting = green
+        glinting.glints = [MidgarHeroColor(hex: 0xFF2020)]
+        glinting.glintShare = 0.34
+        let reddish: (Pixels) -> Int = { pixels in
+            stride(from: 0, to: pixels.bytes.count, by: 4).filter { index in
+                let red = Int(pixels.bytes[index]), green = Int(pixels.bytes[index + 1])
+                return red > 40 && red > green * 2
+            }.count
+        }
+        let plain = try draw(green)
+        let glinted = try draw(glinting)
+        #expect(reddish(plain) == 0, "a green rain shows red")
+        #expect(reddish(glinted) > 20, "a rain handed red glints shows none")
+        #expect(glinted.isPremultiplied)
+    }
+
     @Test func aCelebrationIsBrighterThanTheStageAtRest() throws {
         let look = MidgarHeroLook(palette: [MidgarHeroColor(hex: 0xFF8A3D)], motes: .none)
         let rest = try draw(look, moment: MidgarHeroMoment(time: 4))

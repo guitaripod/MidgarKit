@@ -20,6 +20,8 @@ struct MidgarHeroUniforms {
     var palette: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) = (SIMD4(), SIMD4(), SIMD4(), SIMD4())
     var spectrum: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) =
         (SIMD4(), SIMD4(), SIMD4(), SIMD4(), SIMD4(), SIMD4())
+    var glints: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) =
+        (SIMD4(), SIMD4(), SIMD4(), SIMD4(), SIMD4(), SIMD4(), SIMD4(), SIMD4())
 }
 
 /// Mirrors `HeroCard` in Shaders/Hero.metal byte for byte.
@@ -133,6 +135,9 @@ public final class MidgarHeroRenderer: @unchecked Sendable {
     /// The share a spectrum's light is drawn at: its bars are sharp, so finer than the soft lights, yet a quarter of
     /// the pixels of the whole surface.
     static let spectrumLightScale = 0.5
+    /// The share a rain's light is drawn at: its glyphs are strokes a point or so wide, which the soft lights' share
+    /// would blur into smudges.
+    static let rainLightScale = 2.0 / 3.0
     static let lightFormat = MTLPixelFormat.rgba16Float
     /// The light is redrawn at most this often: it flows slowly, and the cards move over it at the display's rate.
     static let lightInterval = 1.0 / 31.0
@@ -312,11 +317,25 @@ public final class MidgarHeroRenderer: @unchecked Sendable {
         uniforms.events = SIMD4(Float(frame.pulseAge ?? -1), Float(frame.celebrateAge ?? -1), tilt.x, tilt.y)
         let levels = Float((front?.texture.mipmapLevelCount ?? 1) - 1)
         uniforms.fades = SIMD4(Float(placement.fadeTop), Float(placement.fadeBottom), Float(placement.fadeSides), min(max(levels - log2(Self.lightSourceEdge), 0), levels))
-        uniforms.reach = SIMD4(Float(1 + (placement.rise ?? 0)), placement.rise == nil ? 0 : 1, 0, 0)
+        let glints = Array(look.glints.prefix(MidgarHeroLook.mostGlints))
+        let glintShare = glints.isEmpty ? 0 : Float(min(max(look.glintShare, 0), 1))
+        uniforms.reach = SIMD4(Float(1 + (placement.rise ?? 0)), placement.rise == nil ? 0 : 1, glintShare, Float(glints.count))
         let colours = look.colours(onDark: onDark).map { SIMD4(Float($0.red), Float($0.green), Float($0.blue), 1) }
         uniforms.palette = (colours[0], colours[1], colours[2], colours[3])
         uniforms.spectrum = Self.packed(frame.spectrum)
+        uniforms.glints = Self.packed(glints)
         return uniforms
+    }
+
+    /// The glints as the shader reads them, black past the last one handed over.
+    static func packed(_ glints: [MidgarHeroColor]) -> (
+        SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>
+    ) {
+        let glint = { (index: Int) -> SIMD4<Float> in
+            guard index < glints.count else { return SIMD4() }
+            return SIMD4(Float(glints[index].red), Float(glints[index].green), Float(glints[index].blue), 1)
+        }
+        return (glint(0), glint(1), glint(2), glint(3), glint(4), glint(5), glint(6), glint(7))
     }
 
     /// The music's bands as the shader reads them, four to a vector, silent past the last one handed over.
@@ -333,7 +352,7 @@ public final class MidgarHeroRenderer: @unchecked Sendable {
         into buffer: MTLCommandBuffer
     ) {
         let isSpectrum = look.atmosphere == .spectrum
-        let scale = isSpectrum ? Self.spectrumLightScale : Self.lightScale
+        let scale = isSpectrum ? Self.spectrumLightScale : look.atmosphere == .rain ? Self.rainLightScale : Self.lightScale
         let lightWidth = max(Int((Double(width) * scale).rounded()), 16)
         let lightHeight = max(Int((Double(height) * scale).rounded()), 16)
         let isFresh = light?.width == lightWidth && light?.height == lightHeight
