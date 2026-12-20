@@ -3,6 +3,38 @@ import MidgarCore
 import Testing
 @testable import MidgarUI
 
+@Suite @MainActor struct CrashReplyBannerWaitTests {
+    @Test func theWaitForTheFrontEndsOnTimeWhenTheAppNeverComesForward() async {
+        let started = ContinuousClock.now
+        let front = await MidgarCrashReplyBanner.waitForFront(after: Notification.Name("CrashReplyBannerWaitTests.never"), within: .milliseconds(200)) { false }
+        #expect(!front)
+        #expect(ContinuousClock.now - started < .seconds(2))
+    }
+
+    @Test func theWaitEndsWhenTheAppComesForward() async {
+        let name = Notification.Name("CrashReplyBannerWaitTests.front")
+        let isFront = FrontFlag()
+        let poster = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(100))
+            isFront.value = true
+            NotificationCenter.default.post(name: name, object: nil)
+        }
+        let started = ContinuousClock.now
+        let front = await MidgarCrashReplyBanner.waitForFront(after: name, within: .seconds(10)) { isFront.value }
+        await poster.value
+        #expect(front)
+        #expect(ContinuousClock.now - started < .seconds(5))
+    }
+
+    @Test func anAppAlreadyInFrontDoesNotWait() async {
+        #expect(await MidgarCrashReplyBanner.waitForFront(after: Notification.Name("CrashReplyBannerWaitTests.now"), within: .seconds(10)) { true })
+    }
+}
+
+@MainActor private final class FrontFlag {
+    var value = false
+}
+
 @Suite @MainActor struct CrashReplyBannerContentTests {
     private let store = URL(string: "https://apps.apple.com/app/id6787493695")!
 

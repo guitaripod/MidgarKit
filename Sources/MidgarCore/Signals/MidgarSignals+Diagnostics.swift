@@ -104,7 +104,7 @@ extension MidgarSignals {
         }
         diagnosticsStore.save(state)
         await sendPendingCards()
-        await offerCrashReply()
+        Task { await offerCrashReply() }
         return tookThrow
     }
 
@@ -127,6 +127,7 @@ extension MidgarSignals {
             state.pending.removeFirst(batch.count)
             state.lastSent = Self.dayKey(now())
             state.reported = MidgarCrashReplies.noting(batch, faults: delivery, version: currentAppVersion, day: Self.dayKey(now()), in: state.reported)
+            hasNoCrashReports = hasNoCrashReports && state.reported.isEmpty
             diagnosticsStore.save(isSuppressed ? MidgarDiagnosticsState() : state)
         }
     }

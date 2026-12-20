@@ -81,6 +81,8 @@ public actor MidgarSignals {
     var isCollectingMetrics = false
     /// True while a crash reply is being chosen or shown, so a return to the foreground in the meantime cannot show a second one.
     var isOfferingCrashReply = false
+    /// True once this run found no reported crash or freeze on disk and sent none since, so a return to the foreground reads no file at all.
+    var hasNoCrashReports = false
     /// Asks the App Store which version of this app it offers and where its page is.
     let appStore: MidgarAppStoreLookup
     /// Who shows crash replies: the presenter MidgarUI installs, or none.

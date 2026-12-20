@@ -2,13 +2,13 @@
 import UIKit
 
 extension MidgarCrashReplyBanner {
-    /// Shows the banner in a window of its own above the app once a scene is in front, and answers whether it was shown.
+    /// Shows the banner in a window of its own above the app once a scene is in front, and answers whether it was shown. A banner still on screen keeps the next one for a later time.
     static func present(_ content: MidgarCrashReplyContent) async -> Bool {
-        guard let scene = await activeScene() else {
+        guard !MidgarCrashReplyWindow.isShowing, let scene = await activeScene() else {
             return false
         }
         try? await Task.sleep(for: settleDelay)
-        guard scene.activationState == .foregroundActive else {
+        guard scene.activationState == .foregroundActive, !MidgarCrashReplyWindow.isShowing else {
             return false
         }
         let window = MidgarCrashReplyWindow(windowScene: scene, content: content)
@@ -18,19 +18,10 @@ extension MidgarCrashReplyBanner {
 
     /// The scene in front, waiting for one to come to the front for up to a minute.
     private static func activeScene() async -> UIWindowScene? {
-        if let scene = frontScene() {
-            return scene
+        guard await waitForFront(after: UIScene.didActivateNotification, isFront: { frontScene() != nil }) else {
+            return nil
         }
-        let deadline = ContinuousClock.now + activationWait
-        for await _ in NotificationCenter.default.notifications(named: UIScene.didActivateNotification) {
-            if let scene = frontScene() {
-                return scene
-            }
-            if ContinuousClock.now > deadline {
-                return nil
-            }
-        }
-        return nil
+        return frontScene()
     }
 
     private static func frontScene() -> UIWindowScene? {
@@ -42,6 +33,10 @@ extension MidgarCrashReplyBanner {
 @MainActor
 final class MidgarCrashReplyWindow: UIWindow {
     private static var shown: [MidgarCrashReplyWindow] = []
+
+    static var isShowing: Bool {
+        !shown.isEmpty
+    }
     private let banner: MidgarCrashReplyView
 
     init(windowScene: UIWindowScene, content: MidgarCrashReplyContent) {

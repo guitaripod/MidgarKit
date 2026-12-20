@@ -49,6 +49,28 @@ public enum MidgarCrashReplyBanner {
     static let settleDelay: Duration = .milliseconds(1_200)
     /// How long it waits for the app to come to the front at all before it gives up until the next time.
     static let activationWait: Duration = .seconds(60)
+
+    /// Whether the app is in front, waiting for `notification` until `wait` (``activationWait`` unless a test says otherwise) has passed. The wait ends on time even when the notification never comes, so a reply chosen for an app left in the background is dropped rather than shown long after.
+    static func waitForFront(after notification: Notification.Name, within wait: Duration = activationWait, isFront: @escaping @MainActor @Sendable () -> Bool) async -> Bool {
+        if isFront() {
+            return true
+        }
+        let watch = Task { @MainActor in
+            for await _ in NotificationCenter.default.notifications(named: notification) {
+                if isFront() {
+                    return true
+                }
+            }
+            return false
+        }
+        let deadline = Task {
+            try? await Task.sleep(for: wait)
+            watch.cancel()
+        }
+        let front = await watch.value
+        deadline.cancel()
+        return front
+    }
 }
 
 /// The words, the symbol and the action of one crash reply banner, whether it says the fault is fixed (its symbol then takes the theme's success colour), and how many seconds it stays.

@@ -3,7 +3,7 @@ import Foundation
 extension MidgarSignals {
     /// Tells the person about the crashes and freezes their device reported, when there is news: that a report arrived, that this version fixes it, or that an update does. It runs at launch and on every return to the foreground, and costs nothing while no report is open: the server is asked at most once a day and only while a reported fault is not known fixed, the App Store at most once a day and only while a fix is out of reach of the version the person runs. Nothing is asked or shown while no presenter is installed, usage counts are off, signals are killed, or this is not an App Store install.
     public func offerCrashReply() async {
-        guard let present = crashReplyPresenter(), !isOfferingCrashReply, hasAdopted, consent.isEnabled else {
+        guard !hasNoCrashReports, let present = crashReplyPresenter(), !isOfferingCrashReply, hasAdopted, consent.isEnabled else {
             return
         }
         isOfferingCrashReply = true
@@ -30,6 +30,7 @@ extension MidgarSignals {
             diagnosticsStore.save(state)
         }
         guard !state.reported.isEmpty else {
+            hasNoCrashReports = true
             return nil
         }
         if let received = MidgarCrashReplies.receivedReply(state.reported) {

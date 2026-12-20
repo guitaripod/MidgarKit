@@ -2,13 +2,13 @@
 import AppKit
 
 extension MidgarCrashReplyBanner {
-    /// Shows the banner at the top of the app's key window once the app is in front, and answers whether it was shown.
+    /// Shows the banner at the top of the app's key window once the app is in front, and answers whether it was shown. A banner still on screen keeps the next one for a later time.
     static func present(_ content: MidgarCrashReplyContent) async -> Bool {
-        guard await waitUntilActive() else {
+        guard MidgarCrashReplyNSView.showing == nil, await waitForFront(after: NSApplication.didBecomeActiveNotification, isFront: { NSApp.isActive }) else {
             return false
         }
         try? await Task.sleep(for: settleDelay)
-        guard NSApp.isActive, let window = NSApp.keyWindow ?? NSApp.mainWindow, let host = window.contentView else {
+        guard NSApp.isActive, MidgarCrashReplyNSView.showing == nil, let window = NSApp.keyWindow ?? NSApp.mainWindow, let host = window.contentView else {
             return false
         }
         let banner = MidgarCrashReplyNSView(content: content, theme: .current)
@@ -26,23 +26,6 @@ extension MidgarCrashReplyBanner {
         banner.present()
         return true
     }
-
-    /// Whether the app is in front, waiting for it to come to the front for up to a minute.
-    private static func waitUntilActive() async -> Bool {
-        if NSApp.isActive {
-            return true
-        }
-        let deadline = ContinuousClock.now + activationWait
-        for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) {
-            if NSApp.isActive {
-                return true
-            }
-            if ContinuousClock.now > deadline {
-                return false
-            }
-        }
-        return false
-    }
 }
 
 /// The banner on the Mac: a symbol, the title and the message on a popover material, an Update button when an update fixes the fault, and a close button. It leaves by itself after its lifetime (not while VoiceOver is on) or with the close button.
@@ -51,6 +34,8 @@ final class MidgarCrashReplyNSView: NSVisualEffectView {
     private let content: MidgarCrashReplyContent
     private let theme: MidgarTheme
     private var dismissTask: Task<Void, Never>?
+    /// The banner on screen, so a second reply waits for a later time instead of stacking on it.
+    static weak var showing: MidgarCrashReplyNSView?
 
     init(content: MidgarCrashReplyContent, theme: MidgarTheme) {
         self.content = content
@@ -72,6 +57,7 @@ final class MidgarCrashReplyNSView: NSVisualEffectView {
     }
 
     func present() {
+        Self.showing = self
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.3
             animator().alphaValue = 1

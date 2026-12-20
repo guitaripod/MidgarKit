@@ -180,6 +180,23 @@ private final class StoreStub: @unchecked Sendable {
         #expect(asked.headers["X-App-Version"] == "2.1")
     }
 
+    @Test func aCrashSentAfterAQuietCheckIsStillTold() async {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        let recorder = ReplyRecorder()
+        let signals = harness.makeSignals(crashReplyPresenter: recorder.present)
+        await signals.offerCrashReply()
+        #expect(recorder.replies.isEmpty)
+
+        MidgarDiagnosticsStore(fileURL: MidgarSignalsStore(directory: harness.directory, appID: harness.appID).sibling("diagnostics")).save(MidgarDiagnosticsState(day: "", taken: [], pending: [card(.hang)]))
+        harness.host.enqueue([.json(202, #"{"accepted":1,"dropped":0,"faults":["0123456789abcdef"]}"#)])
+        await signals.sendPendingCards()
+        await signals.offerCrashReply()
+
+        #expect(recorder.replies.map(\.news) == [.received])
+        #expect(recorder.replies.first?.fault == .hang)
+    }
+
     @Test func aReplyThatWasNotSeenIsOfferedAgain() async {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }
