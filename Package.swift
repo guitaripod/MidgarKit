@@ -1,5 +1,11 @@
 // swift-tools-version: 6.0
+import Foundation
 import PackageDescription
+
+let xtoolStrings: [PackageDescription.Resource] = ProcessInfo.processInfo.environment["LIBRA_XTOOL"] != nil
+    ? [.copy("Resources/Localizable.xcstrings")]
+    : [.process("Resources/Localizable.xcstrings")]
+
 
 let package = Package(
     name: "MidgarKit",
@@ -22,45 +28,44 @@ let package = Package(
     targets: [
         .target(
             name: "MidgarCore",
-            resources: [.process("Resources/Localizable.xcstrings")]
+            resources: xtoolStrings
         ),
         .target(
             name: "MidgarCommerce",
             dependencies: ["MidgarCore"],
             exclude: ["README.md"],
-            resources: [.process("Resources/Localizable.xcstrings")]
+            resources: xtoolStrings
         ),
         .target(
             name: "MidgarCredits",
             dependencies: ["MidgarCore", "MidgarCommerce"],
             exclude: ["README.md"],
-            resources: [.process("Resources/Localizable.xcstrings")]
+            resources: xtoolStrings
         ),
         .target(
             name: "MidgarCommerceUI",
             dependencies: ["MidgarCommerce", "MidgarUI", "MidgarStage"],
             exclude: ["README.md"],
-            resources: [.process("Resources/Localizable.xcstrings")]
+            resources: xtoolStrings
         ),
         .target(
             name: "MidgarCreditsUI",
             dependencies: ["MidgarCommerceUI", "MidgarCredits", "MidgarStage", "MidgarUI"],
             exclude: ["README.md"],
-            resources: [.process("Resources/Localizable.xcstrings")]
+            resources: xtoolStrings
         ),
         .target(name: "MidgarAccount", dependencies: ["MidgarCore"]),
         .target(
             name: "MidgarUI",
             dependencies: ["MidgarCore", "MidgarStage"],
             exclude: ["Sidebar/README.md"],
-            resources: [.process("Resources/Localizable.xcstrings")]
+            resources: xtoolStrings
         ),
         .target(
             name: "MidgarPortal",
             dependencies: ["MidgarCore", "MidgarUI"],
-            resources: [
+            resources: xtoolStrings + [
                 .process("Resources/catalog.fallback.json"),
-                .process("Resources/Localizable.xcstrings"),
                 .copy("Resources/fallback-icons"),
                 .copy("PrivacyInfo.xcprivacy")
             ]
@@ -69,7 +74,7 @@ let package = Package(
             name: "MidgarIntelligence",
             dependencies: ["MidgarCore"],
             exclude: ["README.md"],
-            resources: [.process("Resources/Localizable.xcstrings")]
+            resources: xtoolStrings
         ),
         .target(name: "MidgarDemo", dependencies: ["MidgarCore"], exclude: ["README.md"]),
         .target(name: "MidgarStage", dependencies: ["MidgarCore"], exclude: ["README.md"]),
