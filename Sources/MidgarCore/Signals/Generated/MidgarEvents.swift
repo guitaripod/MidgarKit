@@ -83,7 +83,8 @@ public enum MidgarSignal: Sendable, Equatable {
     /// The closed set FunnelStep; the worker stores any other value as `other`.
     public enum FunnelStep: String, Sendable, CaseIterable {
         case samplePlayed = "sample_played", addMusicOpened = "add_music_opened", libraryFilled = "library_filled", importSucceeded = "import_succeeded", importFailed = "import_failed", trialStarted = "trial_started", pickerCancelled = "picker_cancelled", wifiTransferOpened = "wifi_transfer_opened", importNothingFound = "import_nothing_found", importUnsupported = "import_unsupported", importArchive = "import_archive", importAlreadyPresent = "import_already_present"
-        case secondLookOffered = "second_look_offered", secondLookStarted = "second_look_started", cheaperPlanOffered = "cheaper_plan_offered", companionSetupOpened = "companion_setup_opened", companionCommandCopied = "companion_command_copied", companionFound = "companion_found", companionPaired = "companion_paired", companionPairFailed = "companion_pair_failed", companionSetupEasy = "companion_setup_easy", companionSetupHard = "companion_setup_hard"
+        case secondLookOffered = "second_look_offered", secondLookStarted = "second_look_started", cheaperPlanOffered = "cheaper_plan_offered", companionSetupOpened = "companion_setup_opened", companionCommandCopied = "companion_command_copied", companionFound = "companion_found", companionPaired = "companion_paired", companionPairFailed = "companion_pair_failed", companionSetupEasy = "companion_setup_easy", companionSetupHard = "companion_setup_hard", companionTailnetMissing = "companion_tailnet_missing", companionTailnetJoined = "companion_tailnet_joined"
+        case companionAgentReady = "companion_agent_ready", companionAgentSignedOut = "companion_agent_signed_out", companionAgentMissing = "companion_agent_missing", demoOpened = "demo_opened"
     }
 
     /// The closed set Storefront; the worker stores any other value as `other`.
@@ -118,7 +119,7 @@ public enum MidgarSignal: Sendable, Equatable {
 
     /// The closed set FaultDomain; the worker stores any other value as `other`.
     public enum FaultDomain: String, Sendable, CaseIterable {
-        case purchase, restore, network, ai, `import`, sync, playback, storage
+        case purchase, restore, network, ai, `import`, sync, playback, storage, setup
     }
 
     /// The closed set FaultCode; the worker stores any other value as `other`.

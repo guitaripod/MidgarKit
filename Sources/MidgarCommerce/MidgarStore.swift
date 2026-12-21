@@ -32,6 +32,7 @@ public actor MidgarStore {
     let signal: @Sendable (MidgarSignal) async -> Void
     let note: @Sendable (MidgarSignals.StoreNote) async -> Void
     let notifications: NotificationCenter
+    let presence: AppPresence
     let log: @Sendable (String) -> Void
 
     var state: CommerceState
@@ -72,6 +73,7 @@ public actor MidgarStore {
             signal: { await MidgarSignals.shared?.send($0) },
             logger: logger,
             observesForeground: true,
+            gatesFailuresOnPresence: AppPresence.gatesByDefault,
             note: { await MidgarSignals.shared?.note($0) }
         )
     }
@@ -86,6 +88,7 @@ public actor MidgarStore {
         signal: @escaping @Sendable (MidgarSignal) async -> Void,
         logger: @escaping @Sendable (String) -> Void,
         observesForeground: Bool,
+        gatesFailuresOnPresence: Bool = false,
         grantLagSleep: (@Sendable (Duration) async throws -> Void)? = nil,
         notifications: NotificationCenter = .default,
         note: @escaping @Sendable (MidgarSignals.StoreNote) async -> Void = { _ in }
@@ -103,6 +106,7 @@ public actor MidgarStore {
         self.signal = signal
         self.note = note
         self.notifications = notifications
+        self.presence = AppPresence(gates: gatesFailuresOnPresence, center: notifications)
         self.log = logger
         self.state = storage.load()
         let updates = configuration.mode == .purchases ? storeKit.updates() : nil
