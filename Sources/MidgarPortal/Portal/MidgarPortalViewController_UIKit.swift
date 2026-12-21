@@ -24,6 +24,9 @@ public final class MidgarPortalViewController: UIViewController {
     private var countedFor: (ids: [String], installed: Set<String>, yourMidgar: YourMidgarSection?)?
     private var isRunning = false
     private var presentingProduct = false
+    #if os(iOS)
+    private var loadingProduct: SKStoreProductViewController?
+    #endif
 
     convenience init(config: MidgarConfig, irisOrigin: CGPoint? = nil) {
         self.init(model: PortalModel(config: config), irisOrigin: irisOrigin)
@@ -306,20 +309,30 @@ public final class MidgarPortalViewController: UIViewController {
         if let provider = model.config.providerToken {
             parameters[SKStoreProductParameterProviderToken] = provider
         }
-        product.loadProduct(withParameters: parameters) { [weak self] success, _ in
-            guard let self else { return }
-            if success {
-                self.model.recordLoaded(app)
-                self.present(product, animated: true)
-            } else {
-                self.presentingProduct = false
-                UIApplication.shared.open(app.storeURL)
-            }
+        loadingProduct = product
+        product.loadProduct(withParameters: parameters) { @Sendable [weak self] success, _ in
+            Task { @MainActor in self?.productLoaded(app, success: success) }
         }
         #else
         UIApplication.shared.open(app.storeURL)
         #endif
     }
+
+    #if os(iOS)
+    /// Finishes `presentProduct` on the main actor: StoreKit calls its load handler on a
+    /// background queue on a Mac running the iPad app, where touching the view controller traps.
+    private func productLoaded(_ app: MidgarApp, success: Bool) {
+        guard let product = loadingProduct else { return }
+        loadingProduct = nil
+        if success {
+            model.recordLoaded(app)
+            present(product, animated: true)
+        } else {
+            presentingProduct = false
+            UIApplication.shared.open(app.storeURL)
+        }
+    }
+    #endif
 }
 
 #if os(iOS)
