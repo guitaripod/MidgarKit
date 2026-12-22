@@ -6,22 +6,27 @@ import Foundation
 ///
 /// Sending rules:
 /// - A batch holds at most 50 events and 32 KB.
-/// - Events are sent when 20 are queued, and every 60 seconds while any are waiting. Automatic requests are at least 10 seconds apart.
+/// - Events are sent when the app leaves the foreground (``sendBeforeSuspension()``), 10 seconds after the first event of a run, when 20 are queued, and every 60 seconds while any are waiting. Automatic requests are at least 10 seconds apart.
 /// - The queue holds 500 events; the oldest go first when it is full. It is saved to a file in Application Support at most 5 seconds after it changes and whenever a batch leaves it or ``flush()`` runs, so unsent events survive a relaunch.
-/// - Offline, a timeout or a 5xx keeps the events for the next attempt. A 429 keeps them and waits for `Retry-After` (60 seconds when it is missing, at most an hour). Any other 4xx drops the batch and logs once.
+/// - Offline, a timeout or a 5xx keeps the events. The next automatic attempt comes a minute later, then two, four and so on up to an hour while they keep failing; leaving the foreground always tries. A 429 keeps them and waits for `Retry-After` (60 seconds when it is missing, at most an hour). Any other 4xx drops the batch and logs once.
+/// - An event an install sends once a day, week or month and that could not go out in its period counts in the one it is sent in, unless the install has already sent it there (``carryOver()``). The server dates an event by the day it arrives, so sending both would count the install twice.
 /// - A `signals` kill switch in the app's ``MidgarConfig``, or the person turning ``isEnabled`` off, turns ``record(_:props:)`` and ``send(_:)`` into no-ops and empties the queue.
 /// - Only an App Store install sends: before its first request, and before a crash card is queued, the instance asks where the run came from (``MidgarSignalsInstallSource``), and a simulator, a `DEBUG` build, a bundle with no store receipt or an install StoreKit places off production empties the queue and stops recording, so the developer's own use never reaches the counts.
 ///
 /// ``send(_:)`` is the way to send an event: it takes a generated ``MidgarSignal``, enforces on the device how often the registry lets one install send it, and stamps the install's cohort where the registry asks for it.
 ///
-/// The host app calls ``flush()`` when it moves to the background, because the OS may suspend it before the next timer.
+/// An app that calls ``configure(configuration:config:directory:appVersion:)`` at launch has nothing more to call: its instance follows the app in and out of the foreground (``followForeground()``).
 public actor MidgarSignals {
     /// The ``MidgarConfig`` kill key that stops signals.
     public static let killSwitchKey = "signals"
 
     private struct Entry {
         let sequence: UInt64
-        let event: MidgarSignalEvent
+        let queued: MidgarQueuedEvent
+
+        var event: MidgarSignalEvent {
+            queued.event
+        }
     }
 
     private enum Outcome {
@@ -35,6 +40,14 @@ public actor MidgarSignals {
             case .delivered, .dropped: return true
             case .retryLater, .rateLimited: return false
             }
+        }
+
+        /// Whether nothing usable came back, so the next automatic request waits longer.
+        var isFailure: Bool {
+            if case .retryLater = self {
+                return true
+            }
+            return false
         }
     }
 
@@ -75,6 +88,8 @@ public actor MidgarSignals {
     private var timerGeneration: UInt64 = 0
     private var lastAttempt: Date?
     private var blockedUntil: Date?
+    /// How many requests in a row did not get through: offline, timed out or answered with a server error.
+    private var failures = 0
     private var hasLoggedDrop = false
     private var retainedObjects: [AnyObject] = []
     /// True once this instance subscribed to MetricKit, so a second call cannot subscribe it twice and report every payload twice.
@@ -149,7 +164,7 @@ public actor MidgarSignals {
         self.now = now
         self.sleep = sleep
         self.logger = logger
-        self.queue = saved.enumerated().map { Entry(sequence: UInt64($0.offset), event: $0.element) }
+        self.queue = saved.enumerated().map { Entry(sequence: UInt64($0.offset), queued: $0.element) }
         self.nextSequence = UInt64(saved.count)
         if !saved.isEmpty {
             Task { await self.scheduleSavedEvents() }
@@ -177,9 +192,9 @@ public actor MidgarSignals {
         enqueue(event)
     }
 
-    /// Appends an event that passed every check. The queue file follows within ``MidgarSignalsPolicy/persistInterval`` seconds, not on every call.
-    func enqueue(_ event: MidgarSignalEvent) {
-        queue.append(Entry(sequence: nextSequence, event: event))
+    /// Appends an event that passed every check, with its ledger entry when it counts once a day, week or month. The queue file follows within ``MidgarSignalsPolicy/persistInterval`` seconds, not on every call.
+    func enqueue(_ event: MidgarSignalEvent, claim: MidgarSignalClaim? = nil) {
+        queue.append(Entry(sequence: nextSequence, queued: MidgarQueuedEvent(event: event, claim: claim)))
         nextSequence += 1
         if queue.count > policy.maximumQueued {
             queue.removeFirst(queue.count - policy.maximumQueued)
@@ -189,10 +204,10 @@ public actor MidgarSignals {
         if queue.count >= policy.flushThreshold {
             beginFlush(explicit: false)
         }
-        scheduleTimer(after: policy.flushInterval)
+        scheduleRegularFlush()
     }
 
-    /// Sends everything queued now, batch after batch, and returns when the queue is empty or a batch could not be sent. Call it when the app moves to the background. It ignores the 10 second spacing of automatic requests but still waits out a `Retry-After`. It also writes the queue and the uniqueness ledger to disk.
+    /// Sends everything queued now, batch after batch, and returns when the queue is empty or a batch could not be sent. ``sendBeforeSuspension()`` calls it when the app leaves the foreground. It ignores the spacing of automatic requests, a failed one's wait included, but still waits out a `Retry-After`. It also writes the queue and the uniqueness ledger to disk.
     public func flush() async {
         releaseDueStories()
         persistPending()
@@ -277,7 +292,7 @@ public actor MidgarSignals {
         if queueIsDirty {
             queueIsDirty = false
             writeCount += 1
-            store.save(queue.map(\.event))
+            store.save(queue.map(\.queued))
         }
         if ledgerIsDirty, install != nil {
             ledgerIsDirty = false
@@ -295,7 +310,13 @@ public actor MidgarSignals {
     }
 
     private func scheduleSavedEvents() {
-        scheduleTimer(after: policy.flushInterval)
+        scheduleRegularFlush()
+    }
+
+    /// Arms the timer for the next automatic flush: soon after a run's first event, a regular interval later once a request was made, and never before the wait of a failed or limited one is over.
+    private func scheduleRegularFlush() {
+        let delay = lastAttempt == nil ? policy.firstFlushDelay : policy.flushInterval
+        scheduleTimer(after: max(delay, waitBeforeSending(explicit: false)))
     }
 
     /// Starts a flush task when one may run now: not killed, nothing in flight, events waiting, and the spacing and `Retry-After` waits over. Otherwise schedules the timer for the end of the wait.
@@ -326,9 +347,17 @@ public actor MidgarSignals {
             wait = max(wait, blockedUntil.timeIntervalSince(current))
         }
         if !explicit, let lastAttempt {
-            wait = max(wait, policy.minimumSpacing - current.timeIntervalSince(lastAttempt))
+            wait = max(wait, automaticSpacing - current.timeIntervalSince(lastAttempt))
         }
         return wait
+    }
+
+    /// Seconds between two automatic requests: the policy's spacing while they get through, and after one that did not, the regular interval doubled for each failure before it, an hour at most.
+    private var automaticSpacing: TimeInterval {
+        guard failures > 0 else {
+            return policy.minimumSpacing
+        }
+        return min(policy.flushInterval * pow(2, Double(failures - 1)), policy.maximumRetryAfter)
     }
 
     /// Arms the timer unless one is already due sooner.
@@ -337,7 +366,7 @@ public actor MidgarSignals {
         if timer != nil, let existing = timerFireDate, existing <= fireDate {
             return
         }
-        timer?.cancel()
+        cancelTimer()
         timerGeneration += 1
         let generation = timerGeneration
         timerFireDate = fireDate
@@ -369,6 +398,7 @@ public actor MidgarSignals {
                 clearQueue()
                 break
             }
+            carryOver()
             guard let batch = nextBatch() else {
                 break
             }
@@ -397,6 +427,29 @@ public actor MidgarSignals {
         if answer {
             logger("signals: not an App Store install, usage counts are not sent")
         }
+    }
+
+    /// Moves the queued events whose day, week or month is over into the current one, and drops those the install has already sent there. An event that says the install was active on Monday and could not go out before Wednesday would otherwise be a second one for Wednesday.
+    private func carryOver() {
+        let keys = currentPeriodKeys(at: now())
+        guard queue.contains(where: { !Self.isCurrent($0.queued.claim, in: keys) }) else {
+            return
+        }
+        queue = queue.compactMap { entry in
+            guard let past = entry.queued.claim, !keys.isCurrent(past.mark) else {
+                return entry
+            }
+            let current = MidgarSignalClaim(key: past.key, mark: keys.current(inPlaceOf: past.mark))
+            guard claim(current) else {
+                return nil
+            }
+            return Entry(sequence: entry.sequence, queued: MidgarQueuedEvent(event: entry.event, claim: current))
+        }
+        persistQueueNow()
+    }
+
+    private static func isCurrent(_ claim: MidgarSignalClaim?, in keys: MidgarSignalPeriodKeys) -> Bool {
+        claim.map { keys.isCurrent($0.mark) } ?? true
     }
 
     /// The oldest events that fit one request: at most the event limit and the byte limit. An event too large to ever fit is dropped here.
@@ -513,6 +566,7 @@ public actor MidgarSignals {
 
     /// Removes a delivered or refused batch from the queue, or starts the `Retry-After` wait.
     private func settle(_ batch: [Entry], _ outcome: Outcome) {
+        failures = outcome.isFailure ? failures + 1 : 0
         switch outcome {
         case .delivered:
             remove(batch)
@@ -540,18 +594,23 @@ public actor MidgarSignals {
         logger("signals dropped \(count) events after HTTP \(status) \(code ?? "-"); later refusals are not logged")
     }
 
-    /// Arms the timer for whatever is still queued: the `Retry-After` wait after a 429, the spacing while a full batch is waiting, otherwise the regular interval.
+    /// Arms the timer for whatever is still queued: the spacing while a full batch is waiting and the regular interval otherwise, or, after a 429 or a failure, the wait it asks for in place of a timer armed before it that would come too soon.
     private func scheduleFollowUp(after outcome: Outcome) {
         guard !queue.isEmpty else {
             return
         }
         switch outcome {
-        case .rateLimited(let retryAfter):
-            scheduleTimer(after: retryAfter)
         case .delivered, .dropped:
             scheduleTimer(after: queue.count >= policy.flushThreshold ? policy.minimumSpacing : policy.flushInterval)
-        case .retryLater:
-            scheduleTimer(after: policy.flushInterval)
+        case .retryLater, .rateLimited:
+            cancelTimer()
+            scheduleTimer(after: waitBeforeSending(explicit: false))
         }
+    }
+
+    private func cancelTimer() {
+        timer?.cancel()
+        timer = nil
+        timerFireDate = nil
     }
 }

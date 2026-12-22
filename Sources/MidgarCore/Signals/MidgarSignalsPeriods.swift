@@ -1,25 +1,22 @@
 import Foundation
 
-/// The names of the calendar periods the device is in at one moment: `2026-10-25`, `2026-W43` and `2026-10`.
+/// The names of the calendar periods one moment falls in: `2026-10-25`, `2026-W43` and `2026-10`.
 struct MidgarSignalPeriodKeys: Sendable, Equatable {
-    /// The span of time these names hold for. It ends at the next midnight, or a minute after `validFrom`, whichever comes first, so a changed time zone is picked up within a minute.
+    /// The day these names hold for, from one UTC midnight to the next.
     let validFrom: Date
     let validUntil: Date
     let day: String
     let week: String
     let month: String
 
-    /// The names for `date` in the device's ISO calendar.
-    init(at date: Date, calendar: Calendar = MidgarSignals.activityCalendar) {
-        validFrom = date
-        let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date)) ?? date.addingTimeInterval(60)
-        validUntil = min(midnight, date.addingTimeInterval(Self.lifetime))
+    init(at date: Date) {
+        let calendar = MidgarSignals.activityCalendar
+        validFrom = calendar.startOfDay(for: date)
+        validUntil = calendar.date(byAdding: .day, value: 1, to: validFrom) ?? date
         day = MidgarSignals.periodKey(.day, at: date, calendar: calendar)
         week = MidgarSignals.periodKey(.week, at: date, calendar: calendar)
         month = MidgarSignals.periodKey(.month, at: date, calendar: calendar)
     }
-
-    static let lifetime: TimeInterval = 60
 
     func contains(_ date: Date) -> Bool {
         date >= validFrom && date < validUntil
@@ -37,15 +34,23 @@ struct MidgarSignalPeriodKeys: Sendable, Equatable {
     func isCurrent(_ mark: String) -> Bool {
         mark == day || mark == week || mark == month
     }
+
+    /// The current period of the kind `mark` names: this week for `2026-W43`, this month for `2026-10`, today for `2026-10-25`.
+    func current(inPlaceOf mark: String) -> String {
+        if mark.contains("W") {
+            return week
+        }
+        return mark.count == month.count ? month : day
+    }
 }
 
 extension MidgarSignals {
-    /// The ISO 8601 calendar in the device's time zone, so a day ends at the person's midnight and a week starts on Monday.
-    static var activityCalendar: Calendar {
+    /// The ISO 8601 calendar in UTC, the one the server files events under: it knows only the UTC day an event arrives on, and a week starts on Monday. Naming periods the same way here is what keeps an install to one count in each of them. In the device's own zone, an evening in New York and the morning after are two days on the device and one on the server, which then counted the install twice.
+    static let activityCalendar: Calendar = {
         var calendar = Calendar(identifier: .iso8601)
-        calendar.timeZone = .current
+        calendar.timeZone = .gmt
         return calendar
-    }
+    }()
 
     /// The name of the period `date` falls in: `2026-10-25`, `2026-W43` or `2026-10`.
     static func periodKey(_ period: MidgarActivePeriod, at date: Date, calendar: Calendar) -> String {

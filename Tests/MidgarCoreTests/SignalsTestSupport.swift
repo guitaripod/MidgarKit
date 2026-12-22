@@ -14,6 +14,10 @@ final class SignalsTestClock: @unchecked Sendable {
     func advance(by seconds: TimeInterval) {
         lock.withLock { date = date.addingTimeInterval(seconds) }
     }
+
+    func set(_ moment: Date) {
+        lock.withLock { date = moment }
+    }
 }
 
 /// Stands in for `Task.sleep`: records each requested duration and suspends until the test fires the timers or the timer task is cancelled.
@@ -135,7 +139,7 @@ final class SignalsHarness: @unchecked Sendable {
     /// Writes events to the queue file the way a previous run would have left them.
     func seed(_ events: [(name: String, props: [String: MidgarSignalValue])]) {
         let store = MidgarSignalsStore(directory: directory, appID: appID)
-        store.save(events.compactMap { MidgarSignalEvent(name: $0.name, props: $0.props) })
+        store.save(events.compactMap { MidgarSignalEvent(name: $0.name, props: $0.props).map { MidgarQueuedEvent(event: $0) } })
     }
 
     var ledgerFile: URL {
@@ -156,7 +160,7 @@ final class SignalsHarness: @unchecked Sendable {
         MidgarSignalsCohortStore(store: MidgarSignalsStore(directory: directory, appID: appID)).load()
     }
 
-    /// Moves the clock to one hour after the start of the current day, week or month of the device's calendar, so a later advance of hours stays inside that period and an advance of days or more leaves it.
+    /// Moves the clock to one hour after the start of the current UTC day, week or month, so a later advance of hours stays inside that period and an advance of days or more leaves it.
     func align(to component: Calendar.Component) {
         let calendar = MidgarSignals.activityCalendar
         guard let start = calendar.dateInterval(of: component, for: clock.now)?.start else { return }
@@ -229,6 +233,7 @@ extension MidgarSignalsPolicy {
     func persisting(after interval: TimeInterval) -> MidgarSignalsPolicy {
         MidgarSignalsPolicy(
             flushThreshold: flushThreshold,
+            firstFlushDelay: firstFlushDelay,
             flushInterval: flushInterval,
             minimumSpacing: minimumSpacing,
             maximumBatchEvents: maximumBatchEvents,

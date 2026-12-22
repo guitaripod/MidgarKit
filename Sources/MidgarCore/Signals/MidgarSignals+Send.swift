@@ -14,7 +14,7 @@ extension MidgarSignals {
     ///
     /// An event that declares context gets it stamped after the uniqueness check, so a change of tier does not make a second send in the same period; a story is held for some hours first (``hold(_:at:)``).
     ///
-    /// The event's uniqueness decides: `each` always goes; `daily`, `weekly` and `monthly` go once per calendar period of the device's ISO calendar for each distinct combination of props; `lifetime` goes once per install for each combination; `per-period` goes once per calendar period named by its `period` prop. Events that carry a cohort get the install's `cohort` prop. Nothing is sent or remembered while the kill switch is on or ``isEnabled`` is off.
+    /// The event's uniqueness decides: `each` always goes; `daily`, `weekly` and `monthly` go once per UTC day, ISO week or month (``activityCalendar``) for each distinct combination of props; `lifetime` goes once per install for each combination; `per-period` goes once per period named by its `period` prop. Events that carry a cohort get the install's `cohort` prop. Nothing is sent or remembered while the kill switch is on or ``isEnabled`` is off.
     ///
     /// The call does no disk work and no network work: it looks the event up in memory and appends it to the queue. The ledger reaches disk at most every 5 seconds, and on ``flush()``.
     public func send(_ signal: MidgarSignal) {
@@ -40,11 +40,13 @@ extension MidgarSignals {
             return
         }
         var props = props
+        var entry: MidgarSignalClaim?
         if uniqueness != .each || carriesCohort {
             let date = now()
             ensureInstall(at: date)
-            if let mark = Self.mark(uniqueness, props: props, keys: currentPeriodKeys(at: date)),
-               !claim(key: MidgarSignalsLedger.key(name: name, props: props), mark: mark) {
+            entry = Self.mark(uniqueness, props: props, keys: currentPeriodKeys(at: date))
+                .map { MidgarSignalClaim(key: MidgarSignalsLedger.key(name: name, props: props), mark: $0) }
+            if let entry, !claim(entry) {
                 return
             }
             if carriesCohort, let cohort = install?.cohort {
@@ -58,7 +60,7 @@ extension MidgarSignals {
         if isStory {
             hold(event, at: now())
         } else {
-            enqueue(event)
+            enqueue(event, claim: entry?.isPeriodic == true ? entry : nil)
         }
     }
 
@@ -106,8 +108,9 @@ extension MidgarSignals {
     }
 
     /// Records the send in the ledger and returns whether it is new.
-    private func claim(key: String, mark: String) -> Bool {
-        guard install?.ledger.claim(key: key, mark: mark) == true else {
+    func claim(_ entry: MidgarSignalClaim) -> Bool {
+        ensureInstall(at: now())
+        guard install?.ledger.claim(entry) == true else {
             return false
         }
         ledgerIsDirty = true

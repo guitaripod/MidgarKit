@@ -109,6 +109,49 @@ import Testing
         #expect(harness.host.requests.count == 2)
     }
 
+    @Test func automaticAttemptsSpreadOutWhileTheyFailAndGoBackToNormalOnceOneGetsThrough() async throws {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        harness.host.enqueue(Array(repeating: .failing(.notConnectedToInternet), count: 8) + [acceptedReply])
+        let signals = harness.makeSignals()
+        await signals.record("app.launch")
+
+        let waits: [TimeInterval] = [10, 60, 120, 240, 480, 960, 1_920, 3_600, 3_600]
+        for (attempt, wait) in waits.enumerated() {
+            #expect(await eventually { await harness.gate.durations == Array(waits.prefix(attempt + 1)) })
+            #expect(harness.host.requests.count == attempt)
+            harness.clock.advance(by: wait)
+            await harness.gate.fireAll()
+            #expect(await eventually { harness.host.requests.count == attempt + 1 })
+            await signals.waitForIdle()
+        }
+
+        #expect(await signals.pendingCount == 0)
+        await signals.record("app.launch")
+        #expect(await eventually { await harness.gate.durations.last == 60 })
+    }
+
+    @Test func aBusyAppDoesNotTryFasterWhileRequestsFailAndLeavingTheForegroundAlwaysTries() async throws {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        harness.host.enqueue([.json(503, "{}"), .json(503, "{}"), acceptedReply])
+        let signals = harness.makeSignals()
+        await recordTaps(signals, 0..<20)
+        await signals.waitForIdle()
+        #expect(harness.host.requests.count == 1)
+
+        harness.clock.advance(by: 59)
+        await recordTaps(signals, 20..<45)
+        await signals.waitForIdle()
+        #expect(harness.host.requests.count == 1)
+
+        await signals.flush()
+        #expect(harness.host.requests.count == 2)
+        await signals.flush()
+        #expect(harness.host.requests.count == 3)
+        #expect(await signals.pendingCount == 0)
+    }
+
     @Test func theKillSwitchTurnsRecordIntoANoOp() async throws {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }

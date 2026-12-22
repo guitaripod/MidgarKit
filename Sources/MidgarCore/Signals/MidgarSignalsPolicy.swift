@@ -4,6 +4,7 @@ import Foundation
 struct MidgarSignalsPolicy: Sendable {
     static let standard = MidgarSignalsPolicy(
         flushThreshold: 20,
+        firstFlushDelay: 10,
         flushInterval: 60,
         minimumSpacing: 10,
         maximumBatchEvents: 50,
@@ -16,7 +17,9 @@ struct MidgarSignalsPolicy: Sendable {
 
     /// A flush starts as soon as this many events are queued.
     let flushThreshold: Int
-    /// Seconds between flushes while events are waiting.
+    /// Seconds from the first event of a run to its first flush. Most of what a visit has to say is said by then, and a visit that ends in a crash or in a Mac app's quit is not told when it ends.
+    let firstFlushDelay: TimeInterval
+    /// Seconds between flushes while events are waiting, and the wait after a request that did not get through, which doubles with each one in a row.
     let flushInterval: TimeInterval
     /// Seconds between two automatic requests.
     let minimumSpacing: TimeInterval
@@ -26,7 +29,7 @@ struct MidgarSignalsPolicy: Sendable {
     let maximumQueued: Int
     /// The wait after a 429 that carried no `Retry-After`.
     let defaultRetryAfter: TimeInterval
-    /// A `Retry-After` above this is shortened to it.
+    /// The longest wait of either kind: a `Retry-After` above this is shortened to it, and the doubling stops at it.
     let maximumRetryAfter: TimeInterval
     /// Queued events and the uniqueness ledger are written to disk at most this many seconds after they change, and at once on a flush.
     let persistInterval: TimeInterval

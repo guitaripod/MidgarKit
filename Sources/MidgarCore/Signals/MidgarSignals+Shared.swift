@@ -17,7 +17,7 @@ extension MidgarSignals {
         set { shared?.setEnabled(newValue) }
     }
 
-    /// Creates the app's signals client and makes it ``shared``. Call it once at launch; a later call replaces the earlier instance, whose saved events the new one reads from the same file. It reports the install active (``noteActive()``) now and on every return to the foreground, and then offers a crash reply (``offerCrashReply()``).
+    /// Creates the app's signals client and makes it ``shared``. Call it once at launch, before the app is in front (in `didFinishLaunching` or the app's `init`); a later call replaces the earlier instance, whose saved events the new one reads from the same file. From then on it follows the app by itself: it counts the install active each time the app comes to the front and sends what is queued when it leaves (``followForeground()``).
     @discardableResult
     public static func configure(
         configuration: MidgarHTTPConfiguration,
@@ -32,21 +32,8 @@ extension MidgarSignals {
             appVersion: appVersion
         )
         MidgarSignalsRegistry.install(signals)
-        let observer = MidgarForegroundObserver { [weak signals] in
-            Task {
-                await signals?.noteActive()
-                await signals?.offerCrashReply()
-            }
-        }
-        let backgroundObserver = MidgarForegroundObserver(name: MidgarForegroundObserver.backgroundName) { [weak signals] in
-            Task { await signals?.persistPending() }
-        }
-        Task {
-            await signals.retain(observer)
-            await signals.retain(backgroundObserver)
-            await signals.noteActive()
-            await signals.startDiagnostics()
-        }
+        signals.followForeground()
+        Task { await signals.startDiagnostics() }
         return signals
     }
 }

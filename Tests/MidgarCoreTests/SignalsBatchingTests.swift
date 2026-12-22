@@ -20,14 +20,14 @@ import Testing
         #expect(await signals.pendingCount == 0)
     }
 
-    @Test func aLoneEventIsSentWhenTheSixtySecondTimerFires() async throws {
+    @Test func theFirstEventOfARunIsSentAfterTenSecondsAndALaterOneAfterSixty() async throws {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }
-        harness.host.enqueue([acceptedReply])
+        harness.host.enqueue([acceptedReply, acceptedReply])
         let signals = harness.makeSignals()
 
         await signals.record("app.launch")
-        #expect(await eventually { await harness.gate.durations == [60] })
+        #expect(await eventually { await harness.gate.durations == [10] })
         #expect(harness.host.requests.isEmpty)
 
         await harness.gate.fireAll()
@@ -35,6 +35,12 @@ import Testing
         await signals.waitForIdle()
         #expect(await signals.pendingCount == 0)
         #expect(harness.sentBatches.first?.first?["name"] as? String == "app.launch")
+
+        await signals.record("onboarding.complete")
+        #expect(await eventually { await harness.gate.durations == [10, 60] })
+        harness.clock.advance(by: 60)
+        await harness.gate.fireAll()
+        #expect(await eventually { harness.host.requests.count == 2 })
     }
 
     @Test func automaticRequestsAreAtLeastTenSecondsApart() async throws {
@@ -134,10 +140,23 @@ import Testing
         harness.host.enqueue([acceptedReply])
         let signals = harness.makeSignals()
 
-        #expect(await eventually { await harness.gate.durations == [60] })
+        #expect(await eventually { await harness.gate.durations == [10] })
         await harness.gate.fireAll()
         #expect(await eventually { harness.host.requests.count == 1 })
         await signals.waitForIdle()
+    }
+
+    @Test func aQueueAnOlderMidgarKitLeftIsStillSent() async throws {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        let store = MidgarSignalsStore(directory: harness.directory, appID: harness.appID)
+        try FileManager.default.createDirectory(at: harness.directory, withIntermediateDirectories: true)
+        try Data(#"[{"name":"paywall.view","props":{"placement":"settings"}},{"name":"app.launch","props":{}}]"#.utf8).write(to: store.fileURL)
+        harness.host.enqueue([acceptedReply])
+
+        await harness.makeSignals().flush()
+
+        #expect(harness.sentBatches.first?.compactMap { $0["name"] as? String } == ["paywall.view", "app.launch"])
     }
 
     @Test func aCorruptQueueFileIsIgnored() async throws {

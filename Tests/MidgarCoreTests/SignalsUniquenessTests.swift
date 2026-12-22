@@ -98,26 +98,27 @@ import Testing
 
         await signals.noteActive()
         await signals.noteActive()
-        #expect(await signals.pendingCount == 3)
+        #expect(await periods(sentBy: signals, harness) == ["day", "month", "week"])
 
         harness.clock.advance(by: 3_600 * 2)
         await signals.noteActive()
-        #expect(await signals.pendingCount == 3)
+        #expect(await signals.pendingCount == 0)
 
         harness.advance(toNext: .day)
         await signals.noteActive()
-        #expect(await signals.pendingCount == 4)
+        #expect(await periods(sentBy: signals, harness).contains("day"))
 
         harness.advance(toNext: .weekOfYear)
         await signals.noteActive()
-        #expect(await signals.pendingCount >= 6)
+        #expect(await Set(periods(sentBy: signals, harness)).isSuperset(of: ["day", "week"]))
 
         harness.advance(toNext: .month)
         await signals.noteActive()
-        let sent = await harness.drain(signals)
-        let periods = sent.compactMap { ($0.props["period"] as? String) }
-        #expect(periods.filter { $0 == "month" }.count == 2)
-        #expect(periods.filter { $0 == "day" }.count == 4)
+        #expect(await Set(periods(sentBy: signals, harness)).isSuperset(of: ["day", "month"]))
+    }
+
+    private func periods(sentBy signals: MidgarSignals, _ harness: SignalsHarness) async -> [String] {
+        await harness.drain(signals).compactMap { $0.props["period"] as? String }.sorted()
     }
 
     @Test func aPerPeriodEventWithoutAKnownPeriodIsSentEveryTime() async {

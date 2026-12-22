@@ -117,7 +117,7 @@ extension MidgarSignals {
             return
         }
         contextChanged()
-        due.forEach(enqueue)
+        due.forEach { enqueue($0) }
     }
 
     /// Marks today as a day the app was active and, once the store has said whether the install pays, counts it among the week's installs of that tier.

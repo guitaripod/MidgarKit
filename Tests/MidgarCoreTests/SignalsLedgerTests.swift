@@ -96,14 +96,17 @@ import Testing
     }
 
     @Test func theLedgerStopsRememberingPastItsCapacityButStillSends() {
+        func forLife(_ key: String) -> MidgarSignalClaim {
+            MidgarSignalClaim(key: key, mark: MidgarSignalsLedger.lifetimeMark)
+        }
         var ledger = MidgarSignalsLedger()
         var allNew = true
         for index in 0..<MidgarSignalsLedger.capacity {
-            allNew = ledger.claim(key: "k\(index)", mark: MidgarSignalsLedger.lifetimeMark) && allNew
+            allNew = ledger.claim(forLife("k\(index)")) && allNew
         }
-        let overflowFirst = ledger.claim(key: "overflow", mark: MidgarSignalsLedger.lifetimeMark)
-        let overflowAgain = ledger.claim(key: "overflow", mark: MidgarSignalsLedger.lifetimeMark)
-        let known = ledger.claim(key: "k0", mark: MidgarSignalsLedger.lifetimeMark)
+        let overflowFirst = ledger.claim(forLife("overflow"))
+        let overflowAgain = ledger.claim(forLife("overflow"))
+        let known = ledger.claim(forLife("k0"))
 
         #expect(allNew)
         #expect(overflowFirst)

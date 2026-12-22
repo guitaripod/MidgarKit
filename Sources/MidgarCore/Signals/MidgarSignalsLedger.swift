@@ -1,5 +1,16 @@
 import Foundation
 
+/// One entry of the uniqueness ledger, carried by the queued event it was made for: the event with its props, and the period it counts in.
+struct MidgarSignalClaim: Codable, Sendable, Equatable {
+    let key: String
+    let mark: String
+
+    /// Whether the entry stands for a day, a week or a month, which passes, and not for the life of the install.
+    var isPeriodic: Bool {
+        mark != MidgarSignalsLedger.lifetimeMark
+    }
+}
+
 /// What this install has already sent, per event and prop combination, so an event that may be sent once per period or once per install is not sent twice. It holds names of periods, never a time or an identifier.
 struct MidgarSignalsLedger: Sendable, Equatable {
     /// The mark of an entry that never expires.
@@ -18,13 +29,13 @@ struct MidgarSignalsLedger: Sendable, Equatable {
         marks.isEmpty
     }
 
-    /// True, and remembers the mark, when `key` has not been sent under `mark` yet.
-    mutating func claim(key: String, mark: String) -> Bool {
-        if marks[key] == mark {
+    /// True, and remembers the entry, when its event has not been sent in its period yet.
+    mutating func claim(_ entry: MidgarSignalClaim) -> Bool {
+        if marks[entry.key] == entry.mark {
             return false
         }
-        if marks[key] != nil || marks.count < Self.capacity {
-            marks[key] = mark
+        if marks[entry.key] != nil || marks.count < Self.capacity {
+            marks[entry.key] = entry.mark
         }
         return true
     }

@@ -183,10 +183,7 @@ extension MidgarSignals {
 
     /// The UTC calendar day of a moment, `YYYY-MM-DD`.
     static func dayKey(_ moment: Date) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        let parts = calendar.dateComponents([.year, .month, .day], from: moment)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+        periodKey(.day, at: moment, calendar: activityCalendar)
     }
 
     /// A short hash of a card's key that is the same in every launch (Swift's own hashing is seeded per process): FNV-1a over its bytes, in hex.
