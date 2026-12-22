@@ -203,4 +203,8 @@ enum MidgarUIStrings {
     static var update: String {
         String(localized: "Update", bundle: .module, comment: "Button on the developer's crash reply banner that opens the app's App Store page to install the update with the fix")
     }
+
+    static var tellWhatHappened: String {
+        String(localized: "Tell Me What Happened", bundle: .module, comment: "Button on the developer's crash reply banner. The developer speaks: it opens a screen where the person can write to them what they were doing when the app crashed or froze")
+    }
 }

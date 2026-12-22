@@ -50,6 +50,53 @@ private final class Heard: @unchecked Sendable {
         }
     }
 
+    @Test func inkReadsWellOnEveryAccent() {
+        let steps = stride(from: 0.0, through: 1.0, by: 0.05).map { $0 }
+        for red in steps {
+            for green in steps {
+                for blue in steps {
+                    let ground = MidgarColor.RGBA(red: red, green: green, blue: blue)
+                    let ink = MidgarColor(light: ground, dark: ground).ink.light
+                    if MidgarColor.contrast(ink, ground) < 4.5 {
+                        Issue.record("no ink reads on \(red) \(green) \(blue)")
+                    }
+                }
+            }
+        }
+        #expect(MidgarColor(hex: 0x1A5FD0).ink.light.red == 1)
+        #expect(MidgarColor(hex: 0xFAC74D).ink.light.red == 0)
+        #expect(abs(MidgarColor.contrast(MidgarColor.RGBA(hex: 0xFFFFFF), MidgarColor.RGBA(hex: 0x000000)) - 21) < 0.001)
+    }
+
+    @Test func wordsReadWellInEveryColourAThemeCanHave() {
+        let accents: [UInt32] = [0xF2C14E, 0xFFFFFF, 0x000000, 0x34C759, 0xFF3B30, 0x5B5BD6, 0xE8622C, 0x00FFFF]
+        for accent in accents {
+            for theme in [MidgarTheme(accent: MidgarColor(hex: accent)), MidgarTheme(accent: MidgarColor(hex: accent), background: MidgarColor(lightHex: 0xF6EDDD, darkHex: 0x101418), surface: MidgarColor(lightHex: 0xFFF9EE, darkHex: 0x24303A))] {
+                for (ratio, worn) in [(4.5, theme.legible()), (7, theme.legible(at: 7))] {
+                    for color in [worn.label, worn.secondaryLabel, worn.success, worn.warning, worn.destructive] {
+                        for ground in [theme.background, theme.surface] {
+                            #expect(MidgarColor.contrast(seen(color.light, on: ground.light), ground.light) >= ratio)
+                            #expect(MidgarColor.contrast(seen(color.dark, on: ground.dark), ground.dark) >= ratio)
+                        }
+                    }
+                    #expect(worn.accent == theme.accent)
+                }
+                #expect(MidgarColor.contrast(theme.accentWords.light, theme.surface.light) >= 4.5)
+                #expect(MidgarColor.contrast(theme.accentWords.dark, theme.background.dark) >= 4.5)
+            }
+        }
+    }
+
+    @Test func aColourThatReadsWellAlreadyStaysAsItIs() {
+        let blue = MidgarColor(lightHex: 0x1A5FD0, darkHex: 0x8E8EF0)
+        #expect(blue.legible(on: [MidgarColor(lightHex: 0xFFFFFF, darkHex: 0x000000)]) == blue)
+    }
+
+    private func seen(_ color: MidgarColor.RGBA, on ground: MidgarColor.RGBA) -> MidgarColor.RGBA {
+        func part(_ one: Double, _ other: Double) -> Double { one * color.alpha + other * (1 - color.alpha) }
+        return MidgarColor.RGBA(red: part(color.red, ground.red), green: part(color.green, ground.green), blue: part(color.blue, ground.blue))
+    }
+
     @Test func spacingAndRadiusAreOrdered() {
         let spacing = MidgarSpacing()
         let values = [spacing.xxs, spacing.xs, spacing.s, spacing.m, spacing.l, spacing.xl, spacing.xxl]
@@ -94,6 +141,20 @@ private final class Heard: @unchecked Sendable {
         let color = MidgarColor(dynamic)
         #expect(color.light == MidgarColor.RGBA(red: 1, green: 0, blue: 0))
         #expect(color.dark == MidgarColor.RGBA(red: 0, green: 0, blue: 1))
+    }
+    #elseif canImport(AppKit)
+    @Test func aDynamicColourBecomesItsLightAndDarkValues() {
+        let dynamic = NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(srgbRed: 0, green: 0, blue: 1, alpha: 0.5) : NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)
+        }
+        let color = MidgarColor(dynamic)
+        #expect(color.light == MidgarColor.RGBA(red: 1, green: 0, blue: 0))
+        #expect(color.dark == MidgarColor.RGBA(red: 0, green: 0, blue: 1, alpha: 0.5))
+    }
+
+    @Test func theMacsOwnAccentBecomesAColour() {
+        let color = MidgarColor(NSColor.controlAccentColor)
+        #expect(color.light.alpha == 1 && color.dark.alpha == 1)
     }
     #endif
 

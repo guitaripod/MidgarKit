@@ -6,7 +6,7 @@ import Testing
 /// The waits are timed by the tests' own limit, not by a clock: the render tests hold the main thread for ten seconds in a full run.
 @Suite(.timeLimit(.minutes(1))) @MainActor struct CrashReplyBannerWaitTests {
     @Test func theWaitForTheFrontEndsByItselfWhenTheAppNeverComesForward() async {
-        let front = await MidgarCrashReplyBanner.waitForFront(after: Notification.Name("CrashReplyBannerWaitTests.never"), within: .milliseconds(200)) { false }
+        let front = await MidgarBannerPresenter.waitForFront(after: Notification.Name("CrashReplyBannerWaitTests.never"), within: .milliseconds(200)) { false }
         #expect(!front)
     }
 
@@ -19,13 +19,13 @@ import Testing
             isFront.value = true
             NotificationCenter.default.post(name: name, object: nil)
         }
-        let front = await MidgarCrashReplyBanner.waitForFront(after: name, within: .seconds(600)) { isFront.value }
+        let front = await MidgarBannerPresenter.waitForFront(after: name, within: .seconds(600)) { isFront.value }
         await poster.value
         #expect(front)
     }
 
     @Test func anAppAlreadyInFrontDoesNotWait() async {
-        #expect(await MidgarCrashReplyBanner.waitForFront(after: Notification.Name("CrashReplyBannerWaitTests.now"), within: .seconds(10)) { true })
+        #expect(await MidgarBannerPresenter.waitForFront(after: Notification.Name("CrashReplyBannerWaitTests.now"), within: .seconds(10)) { true })
     }
 }
 
@@ -33,31 +33,52 @@ import Testing
     var value = false
 }
 
-@Suite @MainActor struct CrashReplyBannerContentTests {
+private extension MidgarBanner {
+    var bringsGoodNews: Bool {
+        if case .symbol(_, isGoodNews: true) = mark { true } else { false }
+    }
+}
+
+/// Serialized because the hook the bug board fills is one for the whole app.
+@Suite(.serialized) @MainActor struct CrashReplyBannerContentTests {
     private let store = URL(string: "https://apps.apple.com/app/id6787493695")!
 
     @Test func eachReplySaysWhatHappenedInTheDevelopersOwnWords() {
-        let received = MidgarCrashReplyBanner.content(for: MidgarCrashReply(fault: .crash, news: .received))
+        let received = MidgarCrashReplyBanner.banner(for: MidgarCrashReply(fault: .crash, news: .received))
         #expect(received.title == "I got your crash report")
         #expect(received.message == "Sorry the app crashed. I'm working on a fix.")
         #expect(received.action == nil)
-        #expect(!received.isGoodNews)
+        #expect(!received.bringsGoodNews)
 
-        let frozen = MidgarCrashReplyBanner.content(for: MidgarCrashReply(fault: .hang, news: .received))
+        let frozen = MidgarCrashReplyBanner.banner(for: MidgarCrashReply(fault: .hang, news: .received))
         #expect(frozen.title == "I got your freeze report")
         #expect(frozen.message == "Sorry the app froze. I'm working on a fix.")
 
-        let here = MidgarCrashReplyBanner.content(for: MidgarCrashReply(fault: .crash, news: .fixedHere(version: "2.2")))
+        let here = MidgarCrashReplyBanner.banner(for: MidgarCrashReply(fault: .crash, news: .fixedHere(version: "2.2")))
         #expect(here.title == "Fixed in this version")
         #expect(here.message == "The crash you ran into is fixed. Thanks for your patience.")
-        #expect(here.isGoodNews)
+        #expect(here.bringsGoodNews)
         #expect(here.action == nil)
 
-        let update = MidgarCrashReplyBanner.content(for: MidgarCrashReply(fault: .hang, news: .fixedInUpdate(version: "2.2.1", storeURL: store)))
+        let update = MidgarCrashReplyBanner.banner(for: MidgarCrashReply(fault: .hang, news: .fixedInUpdate(version: "2.2.1", storeURL: store)))
         #expect(update.title == "Fixed in version 2.2.1")
         #expect(update.message == "The freeze you ran into is fixed. Update to get the fix.")
-        #expect(update.action == store)
+        #expect(update.action?.title == "Update")
         #expect(update.lifetime > here.lifetime)
+    }
+
+    @Test func aReportThatArrivedAsksWhatHappenedOnceSomethingCanTakeTheAnswer() throws {
+        let reply = MidgarCrashReply(fault: .crash, news: .received)
+        #expect(MidgarCrashReplyBanner.banner(for: reply).action == nil)
+
+        var told: [MidgarCrashReply] = []
+        MidgarCrashReplyBanner.tellMore = { told.append($0) }
+        defer { MidgarCrashReplyBanner.tellMore = nil }
+        let action = try #require(MidgarCrashReplyBanner.banner(for: reply).action)
+        #expect(action.title == "Tell Me What Happened")
+        action.perform()
+        #expect(told == [reply])
+        #expect(MidgarCrashReplyBanner.banner(for: MidgarCrashReply(fault: .crash, news: .fixedHere(version: "2.2"))).action == nil)
     }
 
     @Test func installingHandsMidgarSignalsThePresenter() {
@@ -66,6 +87,52 @@ import Testing
         MidgarCrashReplyPresenter.current = nil
         MidgarCrashReplyBanner.install()
         #expect(MidgarCrashReplyPresenter.current != nil)
+    }
+}
+
+@Suite(.timeLimit(.minutes(1))) @MainActor struct BannerTimerTests {
+    @MainActor private final class Ends {
+        var count = 0
+        var isUnhurried = false
+    }
+
+    private func timer(_ ends: Ends) -> MidgarBannerTimer {
+        MidgarBannerTimer(lifetime: .milliseconds(40), isUnhurried: { ends.isUnhurried }, onEnd: { ends.count += 1 })
+    }
+
+    @Test func runsOutWhenNobodyIsBusyWithTheBanner() async throws {
+        let ends = Ends()
+        let timer = timer(ends)
+        timer.start()
+        while ends.count == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        try await Task.sleep(for: .milliseconds(120))
+        #expect(ends.count == 1)
+    }
+
+    @Test func waitsForEverythingThatHoldsItAndThenStartsAgain() async throws {
+        let ends = Ends()
+        let timer = timer(ends)
+        timer.start()
+        timer.hold(.touch, true)
+        timer.hold(.pointer, true)
+        timer.hold(.touch, false)
+        try await Task.sleep(for: .milliseconds(160))
+        #expect(ends.count == 0)
+        timer.hold(.pointer, false)
+        while ends.count == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(ends.count == 1)
+    }
+
+    @Test func neverRunsOutForSomeoneWhoHearsTheScreen() async throws {
+        let ends = Ends()
+        ends.isUnhurried = true
+        let timer = timer(ends)
+        timer.start()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(ends.count == 0)
+        ends.isUnhurried = false
+        while ends.count == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(ends.count == 1)
     }
 }
 
@@ -96,6 +163,14 @@ import UIKit
         _ = try render(reply, size: CGSize(width: 1194, height: 834), dark: true, name: "ipad-landscape")
     }
 
+    @Test func asksWhatHappenedAtEveryTextSize() throws {
+        MidgarCrashReplyBanner.tellMore = { _ in }
+        defer { MidgarCrashReplyBanner.tellMore = nil }
+        let reply = MidgarCrashReply(fault: .crash, news: .received)
+        _ = try render(reply, size: CGSize(width: 393, height: 852), dark: false, name: "phone-tell-more")
+        _ = try render(reply, size: CGSize(width: 320, height: 568), dark: true, name: "phone-tell-more-largest", category: .accessibilityExtraExtraExtraLarge)
+    }
+
     /// Paints the banner's material as a flat surface, since a layer render draws no blur, so the snapshot shows where the banner ends.
     private func showBounds(of banner: UIView, dark: Bool) {
         let surface = banner.subviews.compactMap { $0 as? UIVisualEffectView }.first
@@ -106,8 +181,8 @@ import UIKit
         let window = UIWindow(frame: CGRect(origin: .zero, size: size))
         window.overrideUserInterfaceStyle = dark ? .dark : .light
         window.backgroundColor = dark ? .black : UIColor(white: 0.93, alpha: 1)
-        let banner = MidgarCrashReplyView(content: MidgarCrashReplyBanner.content(for: reply), theme: .current, effect: UIBlurEffect(style: .systemThinMaterial))
-        let host = MidgarCrashReplyHostController(banner: banner)
+        let banner = MidgarBannerView(banner: MidgarCrashReplyBanner.banner(for: reply), theme: .current, effect: UIBlurEffect(style: .systemThinMaterial))
+        let host = MidgarBannerHostController(banner: banner)
         window.rootViewController = host
         window.isHidden = false
         defer { window.isHidden = true }
@@ -129,6 +204,57 @@ import UIKit
             try data.write(to: directory.appendingPathComponent("crash-reply-\(name)-\(dark ? "dark" : "light").png"))
         }
         return data
+    }
+}
+#endif
+
+#if os(macOS)
+import AppKit
+
+/// Look at the PNGs `MIDGAR_SNAPSHOT_DIR` collects. A cached display draws no blur, so the banner stands on the window's plain ground here.
+@Suite(.serialized) @MainActor struct CrashReplyBannerMacRenderTests {
+    private let reply = MidgarCrashReply(fault: .crash, news: .received)
+
+    private func banner(accent: MidgarColor) -> MidgarBannerNSView {
+        MidgarCrashReplyBanner.tellMore = { _ in }
+        defer { MidgarCrashReplyBanner.tellMore = nil }
+        return MidgarBannerNSView(banner: MidgarCrashReplyBanner.banner(for: reply), theme: MidgarTheme(accent: accent))
+    }
+
+    @Test(arguments: [("orange", UInt32(0xE9632B)), ("gold", 0xF2C14E), ("blue", 0x2B59E9)])
+    func theButtonReadsWellOnEveryAccent(name: String, accent: UInt32) throws {
+        for isDark in [false, true] {
+            let view = banner(accent: MidgarColor(lightHex: accent, darkHex: accent))
+            view.alphaValue = 1
+            let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 420, height: 120), styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
+            window.contentView = view
+            view.layoutSubtreeIfNeeded()
+            let bitmap = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: bitmap)
+            let data = try #require(bitmap.representation(using: .png, properties: [:]))
+            #expect(data.count > 1_000)
+            if let path = ProcessInfo.processInfo.environment["MIDGAR_SNAPSHOT_DIR"], !path.isEmpty {
+                try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
+                try data.write(to: URL(fileURLWithPath: path).appendingPathComponent("banner-mac-\(name)-\(isDark ? "dark" : "light").png"))
+            }
+        }
+    }
+
+    /// The picture beside the words is a control, and its cell would be read as "Checkmark" or the like.
+    @Test func aScreenReaderStopsAtTheWordsAndTheButtonsOnly() {
+        let view = banner(accent: MidgarColor(lightHex: 0xE9632B, darkHex: 0xE9632B))
+        var silent = 0
+        var pictures: [NSView] = [view]
+        while let next = pictures.popLast() {
+            pictures += next.subviews
+            if let picture = next as? NSImageView {
+                #expect(picture.cell?.isAccessibilityElement() == false)
+                silent += 1
+            }
+        }
+        #expect(silent == 1)
     }
 }
 #endif

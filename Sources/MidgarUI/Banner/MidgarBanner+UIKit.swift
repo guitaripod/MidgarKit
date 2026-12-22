@@ -1,19 +1,28 @@
 #if canImport(UIKit)
 import UIKit
 
-extension MidgarCrashReplyBanner {
-    /// Shows the banner in a window of its own above the app once a scene is in front, and answers whether it was shown. A banner still on screen keeps the next one for a later time.
-    static func present(_ content: MidgarCrashReplyContent) async -> Bool {
-        guard !MidgarCrashReplyWindow.isShowing, let scene = await activeScene() else {
+extension MidgarBannerPresenter {
+    /// Whether a banner is on screen. The next one waits for a later time.
+    package static var isShowing: Bool {
+        MidgarBannerWindow.isShowing
+    }
+
+    /// Shows the banner in a window of its own above the app once a scene is in front, and answers whether it was shown.
+    package static func present(_ banner: MidgarBanner, after delay: Duration = settleDelay) async -> Bool {
+        guard !isShowing, let scene = await activeScene() else {
             return false
         }
-        try? await Task.sleep(for: settleDelay)
-        guard scene.activationState == .foregroundActive, !MidgarCrashReplyWindow.isShowing else {
+        try? await Task.sleep(for: delay)
+        guard scene.activationState == .foregroundActive, !isShowing else {
             return false
         }
-        let window = MidgarCrashReplyWindow(windowScene: scene, content: content)
-        window.show()
+        MidgarBannerWindow(windowScene: scene, banner: banner).show()
         return true
+    }
+
+    /// Takes a banner back that is still on screen.
+    package static func withdraw(_ id: UUID) {
+        MidgarBannerWindow.withdraw(id)
     }
 
     /// The scene in front, waiting for one to come to the front for up to a minute.
@@ -31,21 +40,28 @@ extension MidgarCrashReplyBanner {
 
 /// A window above the app's that holds only the banner: touches outside the banner reach the app underneath, it never becomes the key window, and it goes away with the banner.
 @MainActor
-final class MidgarCrashReplyWindow: UIWindow {
-    private static var shown: [MidgarCrashReplyWindow] = []
+final class MidgarBannerWindow: UIWindow {
+    private static var shown: [MidgarBannerWindow] = []
 
     static var isShowing: Bool {
         !shown.isEmpty
     }
-    private let banner: MidgarCrashReplyView
 
-    init(windowScene: UIWindowScene, content: MidgarCrashReplyContent) {
-        banner = MidgarCrashReplyView(content: content, theme: .current)
+    static func withdraw(_ id: UUID) {
+        shown.first { $0.id == id }?.view.leave(.withdrawn)
+    }
+
+    private let id: UUID
+    private let view: MidgarBannerView
+
+    init(windowScene: UIWindowScene, banner: MidgarBanner) {
+        id = banner.id
+        view = MidgarBannerView(banner: banner, theme: .current)
         super.init(windowScene: windowScene)
         windowLevel = Self.level
         backgroundColor = .clear
-        rootViewController = MidgarCrashReplyHostController(banner: banner)
-        banner.onDismiss = { [weak self] in
+        rootViewController = MidgarBannerHostController(banner: view)
+        view.onGone = { [weak self] in
             self?.close()
         }
     }
@@ -66,13 +82,23 @@ final class MidgarCrashReplyWindow: UIWindow {
     func show() {
         Self.shown.append(self)
         isHidden = false
-        banner.present()
+        view.present()
     }
 
     /// Passes every touch outside the banner to the app underneath.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let hit = super.hitTest(point, with: event)
-        return hit?.isDescendant(of: banner) == true ? hit : nil
+        return hit?.isDescendant(of: view) == true ? hit : nil
+    }
+
+    /// Keeps the banner for as long as a finger rests on it, its buttons included.
+    override func sendEvent(_ event: UIEvent) {
+        super.sendEvent(event)
+        guard event.type == .touches else {
+            return
+        }
+        let touches = event.touches(for: self) ?? []
+        view.timer.hold(.touch, touches.contains { $0.phase != .ended && $0.phase != .cancelled })
     }
 
     private func close() {
@@ -83,10 +109,10 @@ final class MidgarCrashReplyWindow: UIWindow {
 
 /// Lays the banner out under the top safe area, centred and at most 560 points wide, and lets the app's own status bar style show through.
 @MainActor
-final class MidgarCrashReplyHostController: UIViewController {
-    private let banner: MidgarCrashReplyView
+final class MidgarBannerHostController: UIViewController {
+    private let banner: MidgarBannerView
 
-    init(banner: MidgarCrashReplyView) {
+    init(banner: MidgarBannerView) {
         self.banner = banner
         super.init(nibName: nil, bundle: nil)
     }
@@ -122,19 +148,30 @@ final class MidgarCrashReplyHostController: UIViewController {
     }
 }
 
-/// The banner: a symbol, the title and the message on glass, an Update button when an update fixes the fault, and a close button. It leaves by itself after its lifetime (not while VoiceOver is on), with a swipe up, or with the close button.
+/// The banner: its mark, the title and the message on glass, a button when there is something to do, and a close button. It leaves by itself after its lifetime, which starts again whenever a finger, a pointer or the keyboard was on it and never runs out for VoiceOver or Switch Control, or with a swipe up or the close button.
 @MainActor
-final class MidgarCrashReplyView: UIView {
-    var onDismiss: (() -> Void)?
-    private let content: MidgarCrashReplyContent
+final class MidgarBannerView: UIView {
+    /// Round ends for a button with one line of words. With several lines it keeps these corners, because a button cuts its words along its shape.
+    private static let buttonCorner: CGFloat = 16
+    /// The largest the words get. Beyond it a banner no longer fits the smallest screens, and would be the page rather than a word above it.
+    private static let largestWords = UIContentSizeCategory.accessibilityLarge
+    var onGone: (() -> Void)?
+    private(set) lazy var timer = MidgarBannerTimer(
+        lifetime: .seconds(banner.lifetime),
+        isUnhurried: { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning },
+        onEnd: { [weak self] in self?.leave(.faded) }
+    )
+    private let banner: MidgarBanner
     private let theme: MidgarTheme
     private let effectView: UIVisualEffectView
-    private var dismissTask: Task<Void, Never>?
+    private let words = UIStackView()
+    private let row = UIStackView()
+    private let column = UIStackView()
     private var isLeaving = false
 
     /// - Parameter effect: What the banner is drawn on; glass where the system has it, a thin material before. Render tests pass a material, since a layer render draws no glass.
-    init(content: MidgarCrashReplyContent, theme: MidgarTheme, effect: UIVisualEffect? = nil) {
-        self.content = content
+    init(banner: MidgarBanner, theme: MidgarTheme, effect: UIVisualEffect? = nil) {
+        self.banner = banner
         self.theme = theme
         effectView = effect.map { UIVisualEffectView(effect: $0) } ?? Self.makeEffectView()
         super.init(frame: .zero)
@@ -156,37 +193,37 @@ final class MidgarCrashReplyView: UIView {
             self.alpha = 1
             self.transform = .identity
         }
-        UIAccessibility.post(notification: .announcement, argument: "\(content.title). \(content.message)")
-        scheduleDismiss()
+        UIAccessibility.post(notification: .announcement, argument: "\(banner.title). \(banner.message)")
+        timer.start()
     }
 
-    func dismiss() {
+    func leave(_ end: MidgarBanner.End) {
         guard !isLeaving else {
             return
         }
         isLeaving = true
-        dismissTask?.cancel()
+        timer.stop()
+        banner.onEnd(end)
         let offset: CGFloat = UIAccessibility.isReduceMotionEnabled ? 0 : -24
         UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseIn]) {
             self.alpha = 0
             self.transform = CGAffineTransform(translationX: 0, y: offset)
         } completion: { _ in
-            self.onDismiss?()
+            self.onGone?()
         }
     }
 
-    /// Leaves after the content's lifetime, unless VoiceOver is on, where the person closes it when they have heard it.
-    private func scheduleDismiss() {
-        guard !UIAccessibility.isVoiceOverRunning else {
+    private func act() {
+        guard !isLeaving, let action = banner.action else {
             return
         }
-        dismissTask = Task { [weak self, lifetime = content.lifetime] in
-            try? await Task.sleep(for: .seconds(lifetime))
-            guard !Task.isCancelled else {
-                return
-            }
-            self?.dismiss()
-        }
+        leave(.acted)
+        action.perform()
+    }
+
+    override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
+        super.didUpdateFocus(in: context, with: coordinator)
+        timer.hold(.focus, context.nextFocusedView?.isDescendant(of: self) == true)
     }
 
     private static func makeEffectView() -> UIVisualEffectView {
@@ -218,37 +255,92 @@ final class MidgarCrashReplyView: UIView {
     }
 
     private func configureContent() {
-        let icon = UIImageView(image: UIImage(systemName: content.systemImage))
-        icon.tintColor = content.isGoodNews ? theme.uiSuccess : theme.uiAccent
-        icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .title2)
-        icon.contentMode = .center
-        icon.translatesAutoresizingMaskIntoConstraints = false
-        icon.widthAnchor.constraint(equalTo: icon.heightAnchor).isActive = true
-        icon.setContentHuggingPriority(.required, for: .horizontal)
-        icon.setContentCompressionResistancePriority(.required, for: .horizontal)
-        icon.isAccessibilityElement = false
-
-        let title = label(content.title, style: .headline, color: theme.uiLabel)
+        let title = label(banner.title, style: .headline, color: theme.uiLabel)
         title.accessibilityTraits = .header
-        let message = label(content.message, style: .subheadline, color: theme.uiSecondaryLabel)
-        let words = UIStackView(arrangedSubviews: [title, message] + updateButton())
+        let message = label(banner.message, style: .subheadline, color: theme.uiSecondaryLabel)
+        ([title, message] + actionButton()).forEach(words.addArrangedSubview)
         words.axis = .vertical
         words.alignment = .leading
         words.spacing = theme.spacing.xxs
         words.setCustomSpacing(theme.spacing.s, after: message)
+        words.isLayoutMarginsRelativeArrangement = true
+        words.insetsLayoutMarginsFromSafeArea = false
 
-        let row = UIStackView(arrangedSubviews: [icon, words] + closeButton())
-        row.axis = .horizontal
+        ([markView(), words] + closeButton()).forEach(row.addArrangedSubview)
         row.alignment = .top
         row.spacing = theme.spacing.m
-        row.translatesAutoresizingMaskIntoConstraints = false
-        effectView.contentView.addSubview(row)
+        column.addArrangedSubview(row)
+        column.axis = .vertical
+        column.spacing = theme.spacing.xs
+        column.translatesAutoresizingMaskIntoConstraints = false
+        effectView.contentView.addSubview(column)
         NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: effectView.contentView.topAnchor, constant: theme.spacing.m),
-            row.bottomAnchor.constraint(equalTo: effectView.contentView.bottomAnchor, constant: -theme.spacing.m),
-            row.leadingAnchor.constraint(equalTo: effectView.contentView.leadingAnchor, constant: theme.spacing.l),
-            row.trailingAnchor.constraint(equalTo: effectView.contentView.trailingAnchor, constant: -theme.spacing.xs)
+            column.topAnchor.constraint(equalTo: effectView.contentView.topAnchor, constant: theme.spacing.m),
+            column.bottomAnchor.constraint(equalTo: effectView.contentView.bottomAnchor, constant: -theme.spacing.m),
+            column.leadingAnchor.constraint(equalTo: effectView.contentView.leadingAnchor, constant: theme.spacing.l),
+            column.trailingAnchor.constraint(equalTo: effectView.contentView.trailingAnchor, constant: -theme.spacing.xs)
         ])
+        arrange()
+        maximumContentSizeCategory = Self.largestWords
+        if #available(iOS 17.0, tvOS 17.0, *) {
+            registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: MidgarBannerView, _: UITraitCollection) in view.arrange() }
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        arrange()
+    }
+
+    /// Gives words of an accessibility size the banner's whole width, under the mark and the close button. Between those two a line would hold a few letters only.
+    private func arrange() {
+        let isStacked = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        words.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 0, bottom: 0, trailing: isStacked ? theme.spacing.m : 0)
+        guard isStacked != (words.superview === column) else {
+            return
+        }
+        words.removeFromSuperview()
+        row.distribution = isStacked ? .equalSpacing : .fill
+        isStacked ? column.addArrangedSubview(words) : row.insertArrangedSubview(words, at: 1)
+    }
+
+    private func markView() -> UIView {
+        switch banner.mark {
+        case .symbol(let name, let isGoodNews):
+            let icon = UIImageView(image: UIImage(systemName: name))
+            icon.tintColor = isGoodNews ? theme.uiSuccess : theme.uiAccent
+            icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .title2)
+            icon.contentMode = .center
+            icon.translatesAutoresizingMaskIntoConstraints = false
+            icon.widthAnchor.constraint(equalTo: icon.heightAnchor).isActive = true
+            icon.setContentHuggingPriority(.required, for: .horizontal)
+            icon.setContentCompressionResistancePriority(.required, for: .horizontal)
+            icon.isAccessibilityElement = false
+            return icon
+        case .picture(let picture):
+            return pictureView(picture)
+        }
+    }
+
+    /// A small copy of a picture in its own proportions, at most 44 by 64 points.
+    private func pictureView(_ picture: UIImage) -> UIView {
+        let view = UIImageView(image: picture)
+        view.contentMode = .scaleAspectFill
+        view.clipsToBounds = true
+        view.layer.cornerRadius = theme.radius.small
+        view.layer.cornerCurve = .continuous
+        view.layer.borderWidth = 1
+        view.layer.borderColor = UIColor.black.withAlphaComponent(0.12).cgColor
+        view.accessibilityIgnoresInvertColors = true
+        view.isAccessibilityElement = false
+        view.translatesAutoresizingMaskIntoConstraints = false
+        let size = picture.size
+        let scale = min(44 / max(size.width, 1), 64 / max(size.height, 1))
+        NSLayoutConstraint.activate([
+            view.widthAnchor.constraint(equalToConstant: max(24, size.width * scale)),
+            view.heightAnchor.constraint(equalToConstant: max(24, size.height * scale))
+        ])
+        return view
     }
 
     private func label(_ text: String, style: MidgarTextStyle, color: UIColor) -> UILabel {
@@ -261,24 +353,22 @@ final class MidgarCrashReplyView: UIView {
         return label
     }
 
-    /// The Update button under the message when an update fixes the fault; tvOS has none, since the banner there takes no focus and leaves by itself.
-    private func updateButton() -> [UIView] {
+    /// The button under the message; tvOS has none, since the banner there takes no focus and leaves by itself.
+    private func actionButton() -> [UIView] {
         #if os(tvOS)
         return []
         #else
-        guard let url = content.action else {
+        guard let action = banner.action else {
             return []
         }
         var configuration = UIButton.Configuration.filled()
-        configuration.title = MidgarUIStrings.update
+        configuration.title = action.title
         configuration.baseBackgroundColor = theme.uiAccent
-        configuration.cornerStyle = .capsule
+        configuration.baseForegroundColor = theme.accent.ink.uiColor
+        configuration.cornerStyle = .fixed
+        configuration.background.cornerRadius = Self.buttonCorner
         configuration.buttonSize = .small
-        let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in
-            UIApplication.shared.open(url)
-            self?.dismiss()
-        })
-        return [button]
+        return [UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in self?.act() })]
         #endif
     }
 
@@ -293,7 +383,7 @@ final class MidgarCrashReplyView: UIView {
         close.baseForegroundColor = theme.uiSecondaryLabel
         close.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 12, bottom: 12, trailing: 12)
         let button = UIButton(configuration: close, primaryAction: UIAction { [weak self] _ in
-            self?.dismiss()
+            self?.leave(.closed)
         })
         button.accessibilityLabel = MidgarUIStrings.close
         button.setContentHuggingPriority(.required, for: .horizontal)
@@ -302,21 +392,47 @@ final class MidgarCrashReplyView: UIView {
         #endif
     }
 
+    /// A tap anywhere on a banner with something to do does it, as on a notification.
     private func configureGestures() {
         #if !os(tvOS)
         let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swipedUp))
         swipe.direction = .up
         addGestureRecognizer(swipe)
-        accessibilityCustomActions = [UIAccessibilityCustomAction(name: MidgarUIStrings.close) { [weak self] _ in
-            self?.dismiss()
-            return true
-        }]
+        addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
+        if banner.action != nil {
+            addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        }
+        accessibilityCustomActions = customActions()
         #endif
     }
 
-    @objc private func swipedUp() {
-        dismiss()
+    #if !os(tvOS)
+    private func customActions() -> [UIAccessibilityCustomAction] {
+        let close = UIAccessibilityCustomAction(name: MidgarUIStrings.close) { [weak self] _ in
+            self?.leave(.closed)
+            return true
+        }
+        guard let action = banner.action else {
+            return [close]
+        }
+        let act = UIAccessibilityCustomAction(name: action.title) { [weak self] _ in
+            self?.act()
+            return true
+        }
+        return [act, close]
     }
-}
 
+    @objc private func hovered(_ hover: UIHoverGestureRecognizer) {
+        timer.hold(.pointer, hover.state == .began || hover.state == .changed)
+    }
+
+    @objc private func swipedUp() {
+        leave(.closed)
+    }
+
+    @objc private func tapped() {
+        act()
+    }
+    #endif
+}
 #endif

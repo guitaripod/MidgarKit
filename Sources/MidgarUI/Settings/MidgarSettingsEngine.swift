@@ -25,9 +25,19 @@ final class MidgarSettingsEngine {
     var onChange: ((State) -> Void)?
 
     private let system: any MidgarSystemActions
+    private var watching: Task<Void, Never>?
 
     init(system: any MidgarSystemActions = MidgarLiveSystemActions()) {
         self.system = system
+        watching = Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: MidgarSettingsRow.detailDidChange) {
+                self?.refresh()
+            }
+        }
+    }
+
+    deinit {
+        watching?.cancel()
     }
 
     func activate(_ row: MidgarSettingsRow) async {

@@ -122,19 +122,20 @@ extension MidgarTextStyle {
         }
     }
 
-    /// A font that scales with the user's Dynamic Type setting, in the given design.
-    func uiFont(design: MidgarFontDesign) -> UIFont {
+    /// A font that scales with the user's Dynamic Type setting, or with that of the traits, in the given design and in the style's own weight unless another is given.
+    func uiFont(design: MidgarFontDesign, weight other: Font.Weight? = nil, traits: UITraitCollection? = nil) -> UIFont {
         #if os(tvOS)
-        let base = UIFont.preferredFont(forTextStyle: uiKit)
+        let preferred = UIFont.preferredFont(forTextStyle: uiKit)
+        let base = other.map { UIFont.systemFont(ofSize: preferred.pointSize, weight: $0.uiKit) } ?? preferred
         #else
-        let base = UIFont.systemFont(ofSize: defaultPointSize, weight: weight.uiKit)
+        let base = UIFont.systemFont(ofSize: defaultPointSize, weight: (other ?? weight).uiKit)
         #endif
         let descriptor = base.fontDescriptor.withDesign(design.descriptorDesign) ?? base.fontDescriptor
         let designed = UIFont(descriptor: descriptor, size: base.pointSize)
         #if os(tvOS)
         return designed
         #else
-        return UIFontMetrics(forTextStyle: uiKit).scaledFont(for: designed)
+        return UIFontMetrics(forTextStyle: uiKit).scaledFont(for: designed, compatibleWith: traits)
         #endif
     }
 }
@@ -173,9 +174,10 @@ extension MidgarTextStyle {
         }
     }
 
-    func nsFont(design: MidgarFontDesign) -> NSFont {
+    /// The system's font for the style, in the given design and in the style's own weight unless another is given.
+    func nsFont(design: MidgarFontDesign, weight other: Font.Weight? = nil) -> NSFont {
         let preferred = NSFont.preferredFont(forTextStyle: appKit)
-        let base = NSFont.systemFont(ofSize: preferred.pointSize, weight: weight.appKit)
+        let base = NSFont.systemFont(ofSize: preferred.pointSize, weight: (other ?? weight).appKit)
         let descriptor = base.fontDescriptor.withDesign(design.descriptorDesign) ?? base.fontDescriptor
         return NSFont(descriptor: descriptor, size: base.pointSize) ?? base
     }

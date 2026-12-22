@@ -118,6 +118,11 @@ extension MidgarTheme {
     public func uiFont(_ style: MidgarTextStyle) -> UIFont {
         style.uiFont(design: fontDesign)
     }
+
+    /// A style of the theme in another weight, for words that can be tapped or that are new. With traits it has the text size of those rather than the app's, for views that do not resize a font themselves.
+    package func uiFont(_ style: MidgarTextStyle, weight: Font.Weight, traits: UITraitCollection? = nil) -> UIFont {
+        style.uiFont(design: fontDesign, weight: weight, traits: traits)
+    }
 }
 #endif
 
@@ -135,6 +140,11 @@ extension MidgarTheme {
 
     public func nsFont(_ style: MidgarTextStyle) -> NSFont {
         style.nsFont(design: fontDesign)
+    }
+
+    /// A style of the theme in another weight, for words that can be clicked or that are new.
+    package func nsFont(_ style: MidgarTextStyle, weight: Font.Weight) -> NSFont {
+        style.nsFont(design: fontDesign, weight: weight)
     }
 }
 #endif

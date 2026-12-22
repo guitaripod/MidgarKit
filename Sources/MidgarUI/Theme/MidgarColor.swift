@@ -101,6 +101,19 @@ extension MidgarColor {
 
 #if canImport(AppKit) && !targetEnvironment(macCatalyst)
 extension MidgarColor {
+    /// `color` as it resolves in the light and in the dark appearance, so an app's own accent, or the one the person chose for their Mac, can be its theme's.
+    public init(_ color: NSColor) {
+        func rgba(_ name: NSAppearance.Name) -> RGBA {
+            var resolved: NSColor?
+            NSAppearance(named: name)?.performAsCurrentDrawingAppearance { resolved = color.usingColorSpace(.sRGB) }
+            guard let resolved else {
+                return RGBA(red: 0, green: 0, blue: 0)
+            }
+            return RGBA(red: Double(resolved.redComponent), green: Double(resolved.greenComponent), blue: Double(resolved.blueComponent), alpha: Double(resolved.alphaComponent))
+        }
+        self.init(light: rgba(.aqua), dark: rgba(.darkAqua))
+    }
+
     /// A dynamic `NSColor` that follows the effective appearance it is drawn in.
     public var nsColor: NSColor {
         let light = light

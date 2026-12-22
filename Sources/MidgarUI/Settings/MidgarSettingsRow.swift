@@ -94,10 +94,14 @@ public struct MidgarSettingsRow: Identifiable, Sendable {
         self.detailProvider = detailProvider
     }
 
-    /// The detail to draw now: what ``detailProvider`` answers, else ``detail``.
+    /// Post it when what a row's ``detailProvider`` answers has changed. Every settings screen that is open then draws its rows again.
+    public static let detailDidChange = Notification.Name("MidgarSettingsRowDetailDidChange")
+
+    /// The detail to draw now: what ``detailProvider`` answers, else ``detail``. An empty one is none.
     @MainActor
     public var currentDetail: String? {
-        detailProvider?() ?? detail
+        let current = detailProvider?() ?? detail
+        return current?.isEmpty == true ? nil : current
     }
 
     public var isInteractive: Bool {
