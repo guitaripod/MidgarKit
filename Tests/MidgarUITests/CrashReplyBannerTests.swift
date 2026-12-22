@@ -3,14 +3,14 @@ import MidgarCore
 import Testing
 @testable import MidgarUI
 
-@Suite @MainActor struct CrashReplyBannerWaitTests {
-    @Test func theWaitForTheFrontEndsOnTimeWhenTheAppNeverComesForward() async {
-        let started = ContinuousClock.now
+/// The waits are timed by the tests' own limit, not by a clock: the render tests hold the main thread for ten seconds in a full run.
+@Suite(.timeLimit(.minutes(1))) @MainActor struct CrashReplyBannerWaitTests {
+    @Test func theWaitForTheFrontEndsByItselfWhenTheAppNeverComesForward() async {
         let front = await MidgarCrashReplyBanner.waitForFront(after: Notification.Name("CrashReplyBannerWaitTests.never"), within: .milliseconds(200)) { false }
         #expect(!front)
-        #expect(ContinuousClock.now - started < .seconds(2))
     }
 
+    /// The wait would last ten minutes, so within the limit only the app coming forward can end it.
     @Test func theWaitEndsWhenTheAppComesForward() async {
         let name = Notification.Name("CrashReplyBannerWaitTests.front")
         let isFront = FrontFlag()
@@ -19,11 +19,9 @@ import Testing
             isFront.value = true
             NotificationCenter.default.post(name: name, object: nil)
         }
-        let started = ContinuousClock.now
-        let front = await MidgarCrashReplyBanner.waitForFront(after: name, within: .seconds(10)) { isFront.value }
+        let front = await MidgarCrashReplyBanner.waitForFront(after: name, within: .seconds(600)) { isFront.value }
         await poster.value
         #expect(front)
-        #expect(ContinuousClock.now - started < .seconds(5))
     }
 
     @Test func anAppAlreadyInFrontDoesNotWait() async {
