@@ -36,6 +36,23 @@ import Testing
         #expect(await h.notes.notes.filter { $0 == .purchased }.count == 1)
     }
 
+    @Test func whoeverHelpsReadsWhatTheCustomerHas() async {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("commerce-" + UUID().uuidString, isDirectory: true)
+        let h = StoreHarness(directory: directory)
+        await h.store.refresh()
+        #expect(await h.store.purchaseSummary == nil)
+
+        let subscription = h.transaction(id: 55, product: Products.monthly, kind: .autoRenewableSubscription, expires: h.clock.now.addingTimeInterval(day))
+        h.storeKit.setCurrent([.verified(subscription)])
+        await h.store.refresh()
+        let names = await h.store.entitlements.map(\.name)
+        #expect(await h.store.purchaseSummary == names.joined(separator: ", ") && !names.isEmpty)
+
+        let relaunched = StoreHarness(directory: directory)
+        await relaunched.store.refresh()
+        #expect(await relaunched.store.purchaseSummary == "lapsed")
+    }
+
     @Test func aPurchaseThatArrivedFromElsewhereTellsNoStory() async {
         let h = StoreHarness()
         let arrived = h.transaction(id: 51)
