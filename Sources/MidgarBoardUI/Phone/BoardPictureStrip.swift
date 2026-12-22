@@ -3,7 +3,7 @@ import MidgarBoard
 import UIKit
 
 /// The small pictures over the words, each with a button that takes it out again.
-final class BoardPictureStrip: UIScrollView {
+final class BoardPictureStrip: BoardScroll {
     var onOpen: ((MidgarBoardPicture) -> Void)?
     var onRemove: ((MidgarBoardPicture) -> Void)?
     var thumbnail: ((MidgarBoardPicture) async -> UIImage?)?

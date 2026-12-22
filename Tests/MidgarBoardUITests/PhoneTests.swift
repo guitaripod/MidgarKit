@@ -360,6 +360,19 @@ struct PhoneTests {
         #expect(stage.button(BoardStrings.privacyPolicy) == nil)
     }
 
+    @Test("everything that scrolls follows a finger that rested on a button first")
+    func slowFinger() async throws {
+        let stage = try await Stage(.busy)
+        stage.home?.set(MidgarBoardDraft(pictures: [StageBoard.shot]))
+        try await stage.settle()
+        let home = stage.views(UIScrollView.self).filter { !($0 is UITextView) }
+        stage.home?.showFacts()
+        try await stage.settle()
+        let all = home + stage.views(UIScrollView.self)
+        #expect(home.count == 2 && all.count == 3)
+        #expect(all.allSatisfy { $0.touchesShouldCancel(in: UIButton()) && $0.touchesShouldCancel(in: BoardConversationRow(theme: Self.theme)) })
+    }
+
     @Test("someone who comes because of a crash reads which one it is before anything is sent")
     func factsBeforehand() async throws {
         let stage = try await Stage(.fresh, entrance: BoardEntrance(door: .crash, crash: "abc123"))

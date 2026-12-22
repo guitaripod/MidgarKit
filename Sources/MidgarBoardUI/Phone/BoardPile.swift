@@ -97,13 +97,17 @@ final class BoardPile: UIView {
     }
 }
 
-/// A scroll view that tells each time it was laid out, which is when it knows how long the page became.
-final class BoardScroll: UIScrollView {
+/// A scroll view that also follows a finger that rested on a button or a row before it moved, which UIKit's own does not. It tells each time it was laid out, which is when it knows how long the page became.
+class BoardScroll: UIScrollView {
     var onLayout: (() -> Void)?
 
     override func layoutSubviews() {
         super.layoutSubviews()
         onLayout?()
+    }
+
+    override func touchesShouldCancel(in view: UIView) -> Bool {
+        true
     }
 }
 

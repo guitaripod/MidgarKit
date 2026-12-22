@@ -9,7 +9,7 @@ final class BoardFactsPage: UIViewController {
     private let theme: MidgarTheme
     private let subject: BoardFactsSubject
     private let privacyPolicy: URL?
-    private let scroll = UIScrollView()
+    private let scroll = BoardScroll()
     private let content = UIStackView.board(.vertical, spacing: 0)
     private lazy var card = BoardCard(theme: theme)
     private var shown: [BoardFact] = []
