@@ -24,6 +24,16 @@ extension MidgarHTTPError {
         }
     }
 
+    /// Whether a transport failure says that there was no connection to send anything over: no network, no address, or nobody who answered. After a timeout or a lost connection there may have been one.
+    static func isWithoutConnection(_ error: any Error) -> Bool {
+        switch (error as? URLError)?.code {
+        case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff, .callIsActive, .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost, .secureConnectionFailed:
+            return true
+        default:
+            return false
+        }
+    }
+
     /// Maps a failure of the token provider: a cancellation stays a cancellation and anything else becomes ``tokenUnavailable(isTransient:)``, transient when the thrown error says so.
     init(tokenFailure error: any Error) {
         if error is CancellationError {

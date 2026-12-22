@@ -40,15 +40,23 @@ final class StubRegistry: @unchecked Sendable {
 
     private let lock = NSLock()
     private var replies: [String: [StubReply]] = [:]
+    private var responders: [String: @Sendable (CapturedRequest) -> StubReply] = [:]
     private var captured: [String: [CapturedRequest]] = [:]
 
     func enqueue(_ queue: [StubReply], for host: String) {
         lock.withLock { replies[host, default: []].append(contentsOf: queue) }
     }
 
+    func answer(_ host: String, with responder: (@Sendable (CapturedRequest) -> StubReply)?) {
+        lock.withLock { responders[host] = responder }
+    }
+
     func nextReply(for host: String, request: CapturedRequest) -> StubReply {
         lock.withLock {
             captured[host, default: []].append(request)
+            if let responder = responders[host] {
+                return responder(request)
+            }
             guard let next = replies[host], !next.isEmpty else {
                 return .json(599, "{\"error\":\"unexpected request\"}")
             }
@@ -142,6 +150,11 @@ struct HTTPTestHost: Sendable {
 
     func enqueue(_ replies: [StubReply]) {
         StubRegistry.shared.enqueue(replies, for: host)
+    }
+
+    /// Answers every request with what `responder` makes of it, in place of the queued replies.
+    func answer(with responder: @escaping @Sendable (CapturedRequest) -> StubReply) {
+        StubRegistry.shared.answer(host, with: responder)
     }
 
     var requests: [CapturedRequest] {

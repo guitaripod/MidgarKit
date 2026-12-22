@@ -1,15 +1,21 @@
 import Foundation
 
-/// The body of `POST /v1/signals/diagnostics`.
-struct MidgarCrashCardBatch: Encodable, Sendable {
+/// The body of `POST /v1/signals/diagnostics`, and what an install keeps of a request until it is answered. The number is random and the same at every try, so the server counts the cards once.
+struct MidgarCrashCardBatch: Codable, Sendable, Equatable {
+    let id: String
     let cards: [MidgarCrashCard]
 }
 
-/// The crash cards waiting to be sent, the faults already taken today, and the crashes and freezes the server took, which the app tells the person about.
+/// The crash cards waiting to be sent, the ones sent and not answered, the faults already taken today, and the crashes and freezes the server took, which the app tells the person about.
 struct MidgarDiagnosticsState: Codable, Sendable, Equatable {
+    /// Requests kept for an answer at most, on a network that swallows every one.
+    static let maximumSent = 10
+
     var day = ""
     var taken: [String] = []
     var pending: [MidgarCrashCard] = []
+    /// The requests no answer came to, the one tried longest ago first.
+    var sent: [MidgarCrashCardBatch] = []
     /// The UTC day the last crash card left, for the screen that tells the person what the app sends.
     var lastSent: String?
     var reported: [MidgarReportedFault] = []
@@ -20,16 +26,29 @@ struct MidgarDiagnosticsState: Codable, Sendable, Equatable {
 }
 
 extension MidgarDiagnosticsState {
-    /// Reads a file of any MidgarKit version: one written before crash replies has no `reported` and no asked days.
+    /// Reads a file of any MidgarKit version: one written before crash replies has no `reported` and no asked days, one from before requests had numbers no `sent`.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         day = try container.decodeIfPresent(String.self, forKey: .day) ?? ""
         taken = try container.decodeIfPresent([String].self, forKey: .taken) ?? []
         pending = try container.decodeIfPresent([MidgarCrashCard].self, forKey: .pending) ?? []
+        sent = try container.decodeIfPresent([MidgarCrashCardBatch].self, forKey: .sent) ?? []
         lastSent = try container.decodeIfPresent(String.self, forKey: .lastSent)
         reported = try container.decodeIfPresent([MidgarReportedFault].self, forKey: .reported) ?? []
         fixesAsked = try container.decodeIfPresent(String.self, forKey: .fixesAsked)
         storeAsked = try container.decodeIfPresent(String.self, forKey: .storeAsked)
+    }
+
+    /// The next request: the cards never sent, `limit` at most, or when there are none the request that went unanswered the longest ago. It counts as sent from here on, whatever becomes of it, so new cards never wait behind one whose answers get lost.
+    mutating func nextBatch(of limit: Int) -> MidgarCrashCardBatch? {
+        if !pending.isEmpty {
+            sent.append(MidgarCrashCardBatch(id: UUID().uuidString, cards: Array(pending.prefix(limit))))
+            pending.removeFirst(min(limit, pending.count))
+            sent.removeFirst(max(0, sent.count - Self.maximumSent))
+        } else if !sent.isEmpty {
+            sent.append(sent.removeFirst())
+        }
+        return sent.last
     }
 }
 
@@ -86,48 +105,66 @@ extension MidgarSignals {
             MidgarThrow.forget()
             return tookThrow
         }
-        var state = diagnosticsStore.load()
         let today = Self.dayKey(now())
-        if state.day != today {
-            state.day = today
-            state.taken = []
-        }
-        for card in cards {
-            let key = Self.stableHash(card.key)
-            guard state.taken.count < Self.dailyCardLimit, !state.taken.contains(key) else {
-                continue
+        changeDiagnostics { state in
+            if state.day != today {
+                state.day = today
+                state.taken = []
             }
-            state.taken.append(key)
-            state.pending.append(card)
+            for card in cards {
+                let key = Self.stableHash(card.key)
+                guard state.taken.count < Self.dailyCardLimit, !state.taken.contains(key) else {
+                    continue
+                }
+                state.taken.append(key)
+                state.pending.append(card)
+            }
         }
-        diagnosticsStore.save(state)
         await sendPendingCards()
         Task { await offerCrashReply() }
         return tookThrow
     }
 
-    /// Sends the cards that wait on disk, five to a request, and forgets the ones the server took or refused for good. A request that could not be made leaves the rest for the next launch.
+    /// Sends the cards that wait on disk, five to a request, and forgets the ones the server took or refused for good. A request without an answer leaves the rest for the next launch. One call sends at a time: a card that comes while it waits for an answer goes out with its next request.
     func sendPendingCards() async {
-        var state = diagnosticsStore.load()
-        guard !state.pending.isEmpty else {
+        guard !isSendingCards else {
+            return
+        }
+        isSendingCards = true
+        defer { isSendingCards = false }
+        let state = diagnosticsStore.load()
+        guard !state.pending.isEmpty || !state.sent.isEmpty else {
             return
         }
         await resolveInstallSource()
-        guard !isSuppressed else {
-            diagnosticsStore.save(MidgarDiagnosticsState())
-            return
-        }
-        while !state.pending.isEmpty {
-            let batch = Array(state.pending.prefix(Self.cardsPerRequest))
-            guard let delivery = await deliverCards(batch) else {
-                break
+        while let batch = nextCardBatch(), let faults = await deliverCards(batch) {
+            let today = Self.dayKey(now())
+            hasNoCrashReports = false
+            changeDiagnostics { state in
+                state.sent.removeAll { $0.id == batch.id }
+                state.lastSent = today
+                state.reported = MidgarCrashReplies.noting(batch.cards, faults: faults, version: currentAppVersion, day: today, in: state.reported)
             }
-            state.pending.removeFirst(batch.count)
-            state.lastSent = Self.dayKey(now())
-            state.reported = MidgarCrashReplies.noting(batch, faults: delivery, version: currentAppVersion, day: Self.dayKey(now()), in: state.reported)
-            hasNoCrashReports = hasNoCrashReports && state.reported.isEmpty
-            diagnosticsStore.save(isSuppressed ? MidgarDiagnosticsState() : state)
         }
+    }
+
+    /// The next request, once the disk holds it with its number, so that a run that ends without an answer sends the same one again.
+    private func nextCardBatch() -> MidgarCrashCardBatch? {
+        var batch: MidgarCrashCardBatch?
+        let isKept = changeDiagnostics { batch = $0.nextBatch(of: Self.cardsPerRequest) }
+        return isKept ? batch : nil
+    }
+
+    /// Changes what is kept of crashes and freezes: reads it, changes it and writes it back with nothing awaited in between, so a change made while a request was out is never written over. While nothing may be recorded nothing is kept. Returns false when the disk refused.
+    @discardableResult
+    func changeDiagnostics(_ change: (inout MidgarDiagnosticsState) -> Void) -> Bool {
+        let before = diagnosticsStore.load()
+        var after = MidgarDiagnosticsState()
+        if !isSuppressed {
+            after = before
+            change(&after)
+        }
+        return after == before || diagnosticsStore.save(after)
     }
 
     /// Whether this app adopted Lifestream 3: its registry entry has a `[lifestream]` table, which is what limits the newer events to it. An app that has not sends what it sent before and nothing else: no crash card, no MetricKit figure, no tier, no story and no experiment.

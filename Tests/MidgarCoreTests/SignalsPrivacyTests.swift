@@ -23,10 +23,10 @@ import Testing
         #expect(request.headers["Content-Type"] == "application/json")
     }
 
-    @Test func aBodyHoldsOnlyEventNamesAndTheCallersProps() async throws {
+    @Test func aBodyHoldsOnlyEventNamesTheCallersPropsAndARandomNumberForThatBatch() async throws {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }
-        harness.host.enqueue([acceptedReply])
+        harness.host.enqueue([acceptedReply, acceptedReply])
         let signals = harness.makeSignals(tokenProvider: { "secret-midgar-token" })
         await signals.record("paywall.view", props: ["placement": "settings"])
         await signals.record("app.launch")
@@ -36,13 +36,19 @@ import Testing
         let request = try #require(harness.host.requests.first)
         let body = try #require(request.body)
         let object = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
-        #expect(Set(object.keys) == ["events"])
+        #expect(Set(object.keys) == ["id", "events"])
+        let number = try #require((object["id"] as? String).flatMap(UUID.init))
         let events = try #require(object["events"] as? [[String: Any]])
         #expect(events.allSatisfy { Set($0.keys).isSubset(of: ["name", "props"]) })
         let text = String(decoding: body, as: UTF8.self)
         #expect(!text.contains("secret-midgar-token"))
         #expect(!text.contains("dream-eater"))
         #expect(!text.contains("@"))
+
+        await signals.record("app.launch")
+        await signals.flush()
+        let next = harness.batchNumbers.last.flatMap { $0 }.flatMap(UUID.init)
+        #expect(next != nil && next != number)
     }
 
     @Test func platformAndVersionHeadersFollowTheInjectedValues() async throws {

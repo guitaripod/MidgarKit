@@ -28,7 +28,7 @@ import Testing
         #expect(!harness.ledgerFileExists)
     }
 
-    @Test func tenThousandEachSendsAreCheapAndWriteNothing() async {
+    @Test func tenThousandEachSendsAreCheapAndWriteOnceForTheRequestTheyStart() async {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }
         let signals = harness.makeSignals()
@@ -37,8 +37,9 @@ import Testing
 
         print("signals budget: each send \(seconds / Double(Self.calls) * 1e6) microseconds per call")
         #expect(seconds < 2.0)
+        await signals.waitForIdle()
         #expect(await signals.pendingCount == 500)
-        #expect(await signals.writeCount == 0)
-        #expect(!harness.queueFileExists)
+        #expect(harness.host.requests.count == 1)
+        #expect(await signals.writeCount == 1)
     }
 }

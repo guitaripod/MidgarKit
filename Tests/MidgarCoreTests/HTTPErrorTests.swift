@@ -172,6 +172,48 @@ private struct Empty: Codable, Sendable {}
         #expect(MidgarHTTPError(transport: NSError(domain: "x", code: 1)) == .offline)
     }
 
+    @Test(arguments: [
+        (URLError.Code.notConnectedToInternet, false), (.dataNotAllowed, false), (.cannotFindHost, false), (.dnsLookupFailed, false),
+        (.cannotConnectToHost, false), (.secureConnectionFailed, false),
+        (.timedOut, true), (.networkConnectionLost, true), (.cancelled, true), (.badServerResponse, true), (.unknown, true)
+    ])
+    func onlyARequestWithoutAConnectionIsCertainNotToHaveArrived(code: URLError.Code, mayHaveArrived: Bool) async {
+        let host = HTTPTestHost()
+        host.enqueue([.failing(code)])
+
+        let delivery = await makeStubClient(host).deliver(MidgarRequest(service: "signals", method: .post, body: Empty()))
+
+        #expect(delivery.mayHaveArrived == mayHaveArrived)
+        #expect(throws: MidgarHTTPError(transport: URLError(code))) { try delivery.result.get() }
+    }
+
+    @Test func aRequestThatWasAnsweredHasArrivedWhateverTheAnswer() async {
+        let host = HTTPTestHost()
+        host.enqueue([.json(202, "{}"), .json(500, "{}"), .json(429, "{}")])
+        let client = makeStubClient(host)
+        for _ in 0..<3 {
+            #expect(await client.deliver(MidgarRequest(service: "signals", method: .post, body: Empty())).mayHaveArrived)
+        }
+    }
+
+    @Test func oneAttemptThatMayHaveArrivedIsEnoughHoweverTheLastOneEnded() async {
+        let host = HTTPTestHost()
+        host.enqueue([.json(503, "{}"), .failing(.notConnectedToInternet), .failing(.notConnectedToInternet)])
+
+        let delivery = await makeStubClient(host).deliver(MidgarRequest(service: "catalog"))
+
+        #expect(host.requests.count == 3)
+        #expect(delivery.mayHaveArrived)
+    }
+
+    @Test func aRequestWhoseTokenCouldNotBeHadNeverLeft() async {
+        let host = HTTPTestHost()
+        let client = makeStubClient(host, tokenProvider: { throw URLError(.timedOut) })
+
+        #expect(await client.deliver(MidgarRequest(service: "catalog")).mayHaveArrived == false)
+        #expect(host.requests.isEmpty)
+    }
+
     @Test func onlyTransientFailuresAreRetryable() {
         let retryable: [MidgarHTTPError] = [
             .offline, .timeout, .rateLimited(retryAfter: nil, code: nil),

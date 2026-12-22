@@ -134,7 +134,7 @@ import Testing
     @Test func aBusyAppDoesNotTryFasterWhileRequestsFailAndLeavingTheForegroundAlwaysTries() async throws {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }
-        harness.host.enqueue([.json(503, "{}"), .json(503, "{}"), acceptedReply])
+        harness.host.enqueue([.json(503, "{}"), .json(503, "{}"), acceptedReply, acceptedReply])
         let signals = harness.makeSignals()
         await recordTaps(signals, 0..<20)
         await signals.waitForIdle()
@@ -148,7 +148,7 @@ import Testing
         await signals.flush()
         #expect(harness.host.requests.count == 2)
         await signals.flush()
-        #expect(harness.host.requests.count == 3)
+        #expect(harness.sentBatches.map(\.count) == [20, 25, 20, 25])
         #expect(await signals.pendingCount == 0)
     }
 

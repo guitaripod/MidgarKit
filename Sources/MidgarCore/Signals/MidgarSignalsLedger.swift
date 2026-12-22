@@ -31,13 +31,18 @@ struct MidgarSignalsLedger: Sendable, Equatable {
 
     /// True, and remembers the entry, when its event has not been sent in its period yet.
     mutating func claim(_ entry: MidgarSignalClaim) -> Bool {
-        if marks[entry.key] == entry.mark {
+        if holds(entry) {
             return false
         }
         if marks[entry.key] != nil || marks.count < Self.capacity {
             marks[entry.key] = entry.mark
         }
         return true
+    }
+
+    /// Whether the entry's event was sent in its period.
+    func holds(_ entry: MidgarSignalClaim) -> Bool {
+        marks[entry.key] == entry.mark
     }
 
     /// Drops the entries of periods that have passed. Returns whether anything went.

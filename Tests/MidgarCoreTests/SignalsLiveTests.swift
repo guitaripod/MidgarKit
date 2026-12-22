@@ -23,7 +23,7 @@ struct SignalsLiveTests {
             path: "events",
             method: .post,
             headers: ["X-Platform": MidgarSignalsPlatform.current, "X-App-Version": "1.0"],
-            body: MidgarSignalBatch(events: [event]),
+            body: MidgarSignalBatch(id: UUID().uuidString, events: [event]),
             neverRetries: true
         )
 

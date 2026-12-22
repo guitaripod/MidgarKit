@@ -22,7 +22,8 @@ struct MidgarSignalEvent: Codable, Sendable, Equatable {
     }
 }
 
-/// The request body, `{ "events": [ ... ] }`.
+/// The request body, `{ "id": "...", "events": [ ... ] }`. The number is random, made for this batch alone and the same at every try, so the server counts the batch once however often it has to be sent. A batch an older MidgarKit left has none.
 struct MidgarSignalBatch: Encodable, Sendable {
+    let id: String?
     let events: [MidgarSignalEvent]
 }

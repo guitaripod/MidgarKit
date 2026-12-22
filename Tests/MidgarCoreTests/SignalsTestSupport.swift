@@ -138,8 +138,17 @@ final class SignalsHarness: @unchecked Sendable {
 
     /// Writes events to the queue file the way a previous run would have left them.
     func seed(_ events: [(name: String, props: [String: MidgarSignalValue])]) {
-        let store = MidgarSignalsStore(directory: directory, appID: appID)
         store.save(events.compactMap { MidgarSignalEvent(name: $0.name, props: $0.props).map { MidgarQueuedEvent(event: $0) } })
+    }
+
+    var store: MidgarSignalsStore {
+        MidgarSignalsStore(directory: directory, appID: appID)
+    }
+
+    /// Makes the disk refuse every write, as a full one does, or take them again. What is on it can be read all the same.
+    func disk(refuses: Bool) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: refuses ? 0o555 : 0o755], ofItemAtPath: directory.path)
     }
 
     var ledgerFile: URL {
@@ -193,16 +202,25 @@ final class SignalsHarness: @unchecked Sendable {
         host.requests.map(Self.events(in:))
     }
 
+    /// The batch number of each request the host received, in order; nil for one without.
+    var batchNumbers: [String?] {
+        host.requests.map(Self.batchNumber(in:))
+    }
+
     static func events(in request: CapturedRequest) -> [[String: Any]] {
-        guard let body = request.body,
-              let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
-        else {
-            return []
-        }
-        return object["events"] as? [[String: Any]] ?? []
+        object(in: request)["events"] as? [[String: Any]] ?? []
+    }
+
+    static func batchNumber(in request: CapturedRequest) -> String? {
+        object(in: request)["id"] as? String
+    }
+
+    private static func object(in request: CapturedRequest) -> [String: Any] {
+        request.body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
     }
 
     func cleanUp() {
+        try? disk(refuses: false)
         try? FileManager.default.removeItem(at: directory)
     }
 }
@@ -229,19 +247,33 @@ func recordTaps(_ signals: MidgarSignals, _ range: Range<Int>) async {
 }
 
 extension MidgarSignalsPolicy {
-    /// The standard thresholds with another write delay.
+    /// The same thresholds with another write delay.
     func persisting(after interval: TimeInterval) -> MidgarSignalsPolicy {
+        changing(persistInterval: interval)
+    }
+
+    /// The same thresholds with no request for the number of events alone, for tests of what sending an event writes.
+    var waitingForAFlush: MidgarSignalsPolicy {
+        changing(flushThreshold: .max)
+    }
+
+    /// The same thresholds with another limit on the size of a request.
+    func carrying(atMost bytes: Int) -> MidgarSignalsPolicy {
+        changing(maximumBatchBytes: bytes)
+    }
+
+    private func changing(flushThreshold: Int? = nil, maximumBatchBytes: Int? = nil, persistInterval: TimeInterval? = nil) -> MidgarSignalsPolicy {
         MidgarSignalsPolicy(
-            flushThreshold: flushThreshold,
+            flushThreshold: flushThreshold ?? self.flushThreshold,
             firstFlushDelay: firstFlushDelay,
             flushInterval: flushInterval,
             minimumSpacing: minimumSpacing,
             maximumBatchEvents: maximumBatchEvents,
-            maximumBatchBytes: maximumBatchBytes,
+            maximumBatchBytes: maximumBatchBytes ?? self.maximumBatchBytes,
             maximumQueued: maximumQueued,
             defaultRetryAfter: defaultRetryAfter,
             maximumRetryAfter: maximumRetryAfter,
-            persistInterval: interval
+            persistInterval: persistInterval ?? self.persistInterval
         )
     }
 }

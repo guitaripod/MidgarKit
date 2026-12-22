@@ -282,6 +282,27 @@ private func day(_ text: String) -> Date {
         { MidgarSignalsStore(directory: $0.directory, appID: $0.appID).sibling("diagnostics") }
     }
 
+    /// The cards on disk that the server has not answered, sent or not.
+    private func waiting(_ harness: SignalsHarness) -> Int {
+        let state = MidgarDiagnosticsStore(fileURL: stateFile(harness)).load()
+        return state.pending.count + state.sent.reduce(0) { $0 + $1.cards.count }
+    }
+
+    /// A payload of one crash at that place in the app.
+    private func fault(_ offset: Int) -> Data {
+        payload(crashes: [crash(root: frame("Flaccy", appUUID, offset))])
+    }
+
+    /// Leaves one card for each of these places in the app, the way earlier runs without a network do.
+    private func leave(_ offsets: ClosedRange<Int>, in harness: SignalsHarness) {
+        MidgarDiagnosticsStore(fileURL: stateFile(harness)).save(MidgarDiagnosticsState(pending: offsets.flatMap { cards(fault($0)) }))
+    }
+
+    /// Where in the app the cards of each request crashed.
+    private func sentOffsets(_ harness: SignalsHarness) -> [[Int]] {
+        diagnostics(harness).map { sentCards($0).compactMap { ($0["frames"] as? [[Any]])?.first?[2] as? Int } }
+    }
+
     @Test func aPayloadIsSentAsCardsWithThePlatformAndVersionAndNoIdentity() async throws {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }
@@ -298,7 +319,7 @@ private func day(_ text: String) -> Date {
         #expect(request.headers["Authorization"] == nil)
         #expect(sentCards(request).count == 1)
         #expect(sentCards(request).first?["type"] as? String == "EXC_BAD_ACCESS")
-        #expect(MidgarDiagnosticsStore(fileURL: stateFile(harness)).load().pending.isEmpty)
+        #expect(waiting(harness) == 0)
     }
 
     @Test func theSameFaultIsTakenOnceADayAndAgainTheNextDay() async {
@@ -328,7 +349,7 @@ private func day(_ text: String) -> Date {
 
         #expect(diagnostics(harness).count == 1)
         #expect(sentCards(diagnostics(harness)[0]).count == 5)
-        #expect(MidgarDiagnosticsStore(fileURL: stateFile(harness)).load().pending.isEmpty)
+        #expect(waiting(harness) == 0)
     }
 
     @Test func cardsThatCannotBeSentWaitOnDiskForTheNextLaunch() async {
@@ -338,13 +359,99 @@ private func day(_ text: String) -> Date {
         let signals = harness.makeSignals()
 
         await signals.recordDiagnosticJSON(payload(crashes: [crash()]), appBinaries: binaries, trail: nil)
-        #expect(MidgarDiagnosticsStore(fileURL: stateFile(harness)).load().pending.count == 1)
+        #expect(waiting(harness) == 1)
 
         harness.host.enqueue([acceptedReply])
         let relaunched = harness.makeSignals()
         await relaunched.sendPendingCards()
         #expect(diagnostics(harness).count == 2)
-        #expect(MidgarDiagnosticsStore(fileURL: stateFile(harness)).load().pending.isEmpty)
+        #expect(waiting(harness) == 0)
+    }
+
+    @Test func aRequestWhoseAnswerIsLostKeepsItsNumberAndItsCardsAfterARelaunch() async throws {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        harness.host.enqueue([.failing(.timedOut), .failing(.notConnectedToInternet), acceptedReply])
+        await harness.makeSignals().recordDiagnosticJSON(fault(1), appBinaries: binaries, trail: nil)
+        await harness.makeSignals().sendPendingCards()
+        await harness.makeSignals().sendPendingCards()
+
+        let requests = diagnostics(harness)
+        let numbers = requests.compactMap(SignalsHarness.batchNumber(in:))
+        #expect(numbers.count == 3)
+        #expect(Set(numbers).count == 1)
+        #expect(UUID(uuidString: try #require(numbers.first)) != nil)
+        #expect(requests.map { sentCards($0).count } == [1, 1, 1])
+        #expect(waiting(harness) == 0)
+    }
+
+    @Test func aNewCardNeverWaitsBehindOnesWhoseAnswersGetLostAndTheyTakeTurns() async {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        harness.host.enqueue(Array(repeating: .failing(.timedOut), count: 5))
+        let signals = harness.makeSignals()
+        for offset in 1...3 {
+            await signals.recordDiagnosticJSON(fault(offset), appBinaries: binaries, trail: nil)
+        }
+        await signals.sendPendingCards()
+        await signals.sendPendingCards()
+
+        #expect(sentOffsets(harness) == [[1], [2], [3], [1], [2]])
+        #expect(waiting(harness) == 3)
+
+        harness.host.enqueue(Array(repeating: acceptedReply, count: 3))
+        await signals.sendPendingCards()
+        #expect(Set(diagnostics(harness).compactMap(SignalsHarness.batchNumber(in:))).count == 3)
+        #expect(waiting(harness) == 0)
+    }
+
+    @Test func aCardThatComesWhileOthersAreOnTheirWayGoesOutUnderOneNumberToo() async {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        leave(1...6, in: harness)
+        harness.host.enqueue([acceptedReply.delayed(by: 0.3), .failing(.timedOut), acceptedReply, acceptedReply])
+        let signals = harness.makeSignals()
+
+        let sending = Task { await signals.sendPendingCards() }
+        #expect(await eventually { harness.host.requests.count == 1 })
+        await signals.recordDiagnosticJSON(fault(7), appBinaries: binaries, trail: nil)
+        await sending.value
+        await signals.sendPendingCards()
+
+        let numbers = diagnostics(harness).compactMap(SignalsHarness.batchNumber(in:))
+        let batches = Dictionary(zip(numbers, sentOffsets(harness)), uniquingKeysWith: { first, _ in first })
+        #expect(batches.values.flatMap { $0 }.sorted() == Array(1...7))
+        #expect(waiting(harness) == 0)
+    }
+
+    @Test func aCardWaitsUntilTheDiskKeepsTheNumberItGoesOutUnder() async throws {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        leave(1...2, in: harness)
+        let signals = harness.makeSignals()
+
+        try harness.disk(refuses: true)
+        await signals.sendPendingCards()
+        #expect(harness.host.requests.isEmpty)
+
+        try harness.disk(refuses: false)
+        harness.host.enqueue([acceptedReply])
+        await signals.sendPendingCards()
+        #expect(sentOffsets(harness) == [[1, 2]])
+        #expect(waiting(harness) == 0)
+    }
+
+    @Test func aNetworkThatSwallowsEveryAnswerLeavesTenRequestsAtMost() async {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        harness.host.answer { _ in .failing(.timedOut) }
+        let signals = harness.makeSignals()
+        for offset in 1...14 {
+            harness.clock.advance(by: 86_400)
+            await signals.recordDiagnosticJSON(fault(offset), appBinaries: binaries, trail: nil)
+        }
+        #expect(waiting(harness) == MidgarDiagnosticsState.maximumSent)
+        #expect(diagnostics(harness).count == 14)
     }
 
     @Test func cardsTheServerRefusesForGoodAreForgotten() async {
@@ -356,7 +463,7 @@ private func day(_ text: String) -> Date {
         await signals.recordDiagnosticJSON(payload(crashes: [crash()]), appBinaries: binaries, trail: nil)
 
         #expect(diagnostics(harness).count == 1)
-        #expect(MidgarDiagnosticsStore(fileURL: stateFile(harness)).load().pending.isEmpty)
+        #expect(waiting(harness) == 0)
     }
 
     @Test func nothingIsKeptOrSentWhileUsageCountsAreOffKilledOrFromATestInstall() async throws {
@@ -378,7 +485,7 @@ private func day(_ text: String) -> Date {
         defer { test.cleanUp() }
         await test.makeSignals(isTestInstall: { true }).recordDiagnosticJSON(payload(crashes: [crash()]), appBinaries: binaries, trail: nil)
         #expect(test.host.requests.isEmpty)
-        #expect(MidgarDiagnosticsStore(fileURL: stateFile(test)).load().pending.isEmpty)
+        #expect(waiting(test) == 0)
     }
 
     @Test func cardsAnEarlierRunLeftAreNeverSentFromATestInstall() async throws {

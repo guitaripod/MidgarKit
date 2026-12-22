@@ -45,7 +45,7 @@ import Testing
     @Test func sendingDoesNotWriteToDiskPerCallAndTheLedgerFollowsOnFlush() async {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }
-        let signals = harness.makeSignals()
+        let signals = harness.makeSignals(policy: .standard.waitingForAFlush)
 
         for step in MidgarSignal.FunnelStep.allCases { await signals.send(.funnelStep(step: step)) }
         await signals.send(.paywallView(placement: .paywall))
@@ -63,7 +63,7 @@ import Testing
     @Test func theLedgerIsWrittenOnItsOwnAfterTheWriteDelay() async {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }
-        let signals = harness.makeSignals(policy: MidgarSignalsPolicy.standard.persisting(after: 0.05))
+        let signals = harness.makeSignals(policy: .standard.persisting(after: 0.05))
 
         await signals.send(.funnelStep(step: .samplePlayed))
         await signals.send(.funnelStep(step: .libraryFilled))
@@ -75,7 +75,7 @@ import Testing
     @Test func manyChangesInsideTheDelayAreOneWrite() async {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }
-        let signals = harness.makeSignals(policy: MidgarSignalsPolicy.standard.persisting(after: 0.2))
+        let signals = harness.makeSignals(policy: .standard.waitingForAFlush.persisting(after: 0.2))
 
         for index in 0..<50 { await signals.deliver(name: "d", props: ["n": .int(index)], uniqueness: .daily, carriesCohort: false) }
 

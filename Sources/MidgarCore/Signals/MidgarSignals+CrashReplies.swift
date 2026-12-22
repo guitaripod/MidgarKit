@@ -15,48 +15,44 @@ extension MidgarSignals {
         guard let reply = await nextCrashReply(), !isSuppressed, await present(reply) else {
             return
         }
-        var state = diagnosticsStore.load()
-        state.reported = MidgarCrashReplies.told(reply, in: state.reported)
-        diagnosticsStore.save(state)
+        changeDiagnostics { $0.reported = MidgarCrashReplies.told(reply, in: $0.reported) }
     }
 
     /// The reply to show now, if any, keeping what the server and the App Store answered on disk. Counts turned off while either is asked leave the emptied file empty.
     func nextCrashReply() async -> MidgarCrashReply? {
         let today = Self.dayKey(now())
-        var state = diagnosticsStore.load()
-        let kept = MidgarCrashReplies.pruned(state.reported, today: today)
-        if kept != state.reported {
-            state.reported = kept
-            diagnosticsStore.save(state)
-        }
-        guard !state.reported.isEmpty else {
+        changeDiagnostics { $0.reported = MidgarCrashReplies.pruned($0.reported, today: today) }
+        let reported = diagnosticsStore.load().reported
+        guard !reported.isEmpty else {
             hasNoCrashReports = true
             return nil
         }
-        if let received = MidgarCrashReplies.receivedReply(state.reported) {
+        if let received = MidgarCrashReplies.receivedReply(reported) {
             return received
         }
-        await learnFixes(&state, today: today)
+        await learnFixes(today: today)
         guard !isSuppressed else {
             return nil
         }
-        return await fixReply(&state, today: today)
+        return await fixReply(today: today)
     }
 
     /// Asks the server which open faults are fixed, once a day, and keeps the answer.
-    private func learnFixes(_ state: inout MidgarDiagnosticsState, today: String) async {
+    private func learnFixes(today: String) async {
+        let state = diagnosticsStore.load()
         let open = MidgarCrashReplies.unresolved(state.reported)
-        guard !open.isEmpty, state.fixesAsked != today, let fixed = await fetchFixes(open.map(\.fingerprint)), !isSuppressed else {
+        guard !open.isEmpty, state.fixesAsked != today, let fixed = await fetchFixes(open.map(\.fingerprint)) else {
             return
         }
-        state = diagnosticsStore.load()
-        state.fixesAsked = today
-        state.reported = MidgarCrashReplies.applying(fixed, to: state.reported)
-        diagnosticsStore.save(state)
+        changeDiagnostics { state in
+            state.fixesAsked = today
+            state.reported = MidgarCrashReplies.applying(fixed, to: state.reported)
+        }
     }
 
     /// The fix reply for the fault this version fixes, or for one an update on the App Store fixes; the App Store is asked once a day.
-    private func fixReply(_ state: inout MidgarDiagnosticsState, today: String) async -> MidgarCrashReply? {
+    private func fixReply(today: String) async -> MidgarCrashReply? {
+        let state = diagnosticsStore.load()
         guard let fault = MidgarCrashReplies.fixedFault(state.reported, running: currentAppVersion), let version = fault.fixedIn else {
             return nil
         }
@@ -67,8 +63,7 @@ extension MidgarSignals {
         guard state.storeAsked != today else {
             return nil
         }
-        state.storeAsked = today
-        diagnosticsStore.save(state)
+        changeDiagnostics { $0.storeAsked = today }
         guard let listing = await appStore.listing(), MidgarCrashReplies.compare(listing.version, version) != .orderedAscending else {
             return nil
         }

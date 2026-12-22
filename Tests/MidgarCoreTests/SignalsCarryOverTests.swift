@@ -83,6 +83,63 @@ import Testing
         #expect(await harness.drain(signals).count == 1)
     }
 
+    /// Sends what the test queued and loses the answer, so the server may have counted it.
+    private func unanswered(_ harness: SignalsHarness, _ signals: MidgarSignals) async {
+        harness.host.enqueue([.failing(.timedOut)])
+        await signals.flush()
+    }
+
+    @Test func aDayWhoseAnswerWasLostIsLeftOutOnceTheNextDayHasItsOwn() async {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        let signals = harness.makeSignals()
+        harness.align(to: .weekOfYear)
+        await signals.noteActive()
+        await unanswered(harness, signals)
+        let number = harness.batchNumbers.last
+
+        harness.clock.advance(by: 3_600 * 24)
+        await signals.noteActive()
+        harness.host.enqueue([acceptedReply])
+        #expect(periods(await harness.drain(signals)) == ["day", "month", "week"])
+        #expect(harness.sentBatches.suffix(2).map(\.count) == [1, 2])
+        #expect(harness.batchNumbers.last == number)
+        #expect(await signals.pendingCount == 0)
+    }
+
+    @Test func anEventWhoseAnswerWasLostDoesNotKeepTheNextDayFromHavingItsOwn() async {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        let signals = harness.makeSignals()
+        harness.align(to: .day)
+        await signals.deliver(name: "d", props: [:], uniqueness: .daily, carriesCohort: false)
+        await unanswered(harness, signals)
+
+        harness.advance(toNext: .day)
+        #expect(await harness.drain(signals).isEmpty)
+        #expect(await signals.pendingCount == 0)
+        await signals.deliver(name: "d", props: [:], uniqueness: .daily, carriesCohort: false)
+
+        #expect(await harness.drain(signals).count == 1)
+        #expect(await signals.pendingCount == 0)
+    }
+
+    @Test func whatElseWasInABatchWithoutAnAnswerGoesOutAgainWhenItsDayIsOver() async {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        let signals = harness.makeSignals()
+        harness.align(to: .day)
+        await signals.deliver(name: "d", props: [:], uniqueness: .daily, carriesCohort: false)
+        await signals.record("tap")
+        await unanswered(harness, signals)
+        let number = harness.batchNumbers.last
+
+        harness.advance(toNext: .day)
+        #expect(await harness.drain(signals).map(\.name) == ["tap"])
+        #expect(harness.batchNumbers.last == number)
+        #expect(await signals.pendingCount == 0)
+    }
+
     @Test func anEventOfTheRunningWeekGoesOutAsItIs() async {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }

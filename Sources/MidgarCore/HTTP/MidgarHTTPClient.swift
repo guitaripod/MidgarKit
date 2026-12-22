@@ -35,20 +35,32 @@ public final class MidgarHTTPClient: Sendable {
 
     /// Sends the request and returns the 2xx body and response. Non-2xx statuses still throw.
     public func sendRaw(_ request: MidgarRequest) async throws(MidgarHTTPError) -> (Data, HTTPURLResponse) {
+        try await deliver(request).result.get()
+    }
+
+    /// What sending a request came to. A failure says whether the request may have reached the service all the same. It cannot have when there was no connection and none of its body was sent.
+    struct Delivery: Sendable {
+        let result: Result<(Data, HTTPURLResponse), MidgarHTTPError>
+        let mayHaveArrived: Bool
+    }
+
+    /// ``sendRaw(_:)`` for a caller that sends the same thing again after a failure and has to know whether that is a second time.
+    func deliver(_ request: MidgarRequest) async -> Delivery {
         let requestID = UUID().uuidString
         let started = ContinuousClock.now
+        var mayHaveArrived = false
         do throws(MidgarHTTPError) {
-            let (data, response) = try await execute(request, requestID: requestID)
+            let (data, response) = try await execute(request, requestID: requestID, mayHaveArrived: &mayHaveArrived)
             emitLog(request, requestID: requestID, started: started, status: response.statusCode, outcome: "ok")
-            return (data, response)
+            return Delivery(result: .success((data, response)), mayHaveArrived: true)
         } catch {
             emitLog(request, requestID: requestID, started: started, status: error.httpStatus, outcome: error.logName)
-            throw error
+            return Delivery(result: .failure(error), mayHaveArrived: mayHaveArrived)
         }
     }
 
-    /// Runs the attempts for one request. Only retryable requests get more than one attempt, and a token the service rejects gets one more attempt with a new token whatever the method, because a rejected request was never processed.
-    private func execute(_ request: MidgarRequest, requestID: String) async throws(MidgarHTTPError) -> (Data, HTTPURLResponse) {
+    /// Runs the attempts for one request. Only retryable requests get more than one attempt, and a token the service rejects gets one more attempt with a new token whatever the method, because a rejected request was never processed. Notes in `mayHaveArrived` when one of them may have reached the service.
+    private func execute(_ request: MidgarRequest, requestID: String, mayHaveArrived: inout Bool) async throws(MidgarHTTPError) -> (Data, HTTPURLResponse) {
         var urlRequest = try prepare(request, requestID: requestID)
         if await configuration.testInstall() == true {
             urlRequest.setValue("1", forHTTPHeaderField: "X-Midgar-Test")
@@ -59,6 +71,7 @@ public final class MidgarHTTPClient: Sendable {
         while true {
             let (authorizedRequest, token) = try await authorized(urlRequest)
             let exchange = await transmit(authorizedRequest, preservesUnauthorizedCode: request.preservesUnauthorizedCode)
+            mayHaveArrived = mayHaveArrived || exchange.mayHaveArrived
             switch exchange.result {
             case .success(let pair):
                 return pair
@@ -97,11 +110,13 @@ public final class MidgarHTTPClient: Sendable {
     private struct Exchange: Sendable {
         let result: Result<(Data, HTTPURLResponse), MidgarHTTPError>
         let retryAfter: TimeInterval?
+        var mayHaveArrived = true
     }
 
     private func transmit(_ urlRequest: URLRequest, preservesUnauthorizedCode: Bool) async -> Exchange {
+        let departure = MidgarRequestDeparture()
         do {
-            let (data, response) = try await configuration.session.data(for: urlRequest)
+            let (data, response) = try await configuration.session.data(for: urlRequest, delegate: departure)
             guard let http = response as? HTTPURLResponse else {
                 return Exchange(result: .failure(.server(status: 0, code: nil, message: "HTTP 0")), retryAfter: nil)
             }
@@ -113,7 +128,7 @@ public final class MidgarHTTPClient: Sendable {
             }
             return Exchange(result: .success((data, http)), retryAfter: nil)
         } catch {
-            return Exchange(result: .failure(MidgarHTTPError(transport: error)), retryAfter: nil)
+            return Exchange(result: .failure(MidgarHTTPError(transport: error)), retryAfter: nil, mayHaveArrived: departure.hasBegun || !MidgarHTTPError.isWithoutConnection(error))
         }
     }
 

@@ -358,6 +358,25 @@ private final class RunningSignals: @unchecked Sendable {
         #expect(test.host.requests.isEmpty)
     }
 
+    @Test func aQuestionThatFailsLosesNothingThatWasSentWhileItWasOut() async {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        seedReported(harness, [fault(first, version: "2.1", fixedIn: "2.2"), fault(second, version: "2.1")])
+        harness.host.enqueue([.json(503, "{}").delayed(by: 0.3), .failing(.timedOut)])
+        let signals = harness.makeSignals(appVersion: "2.1", crashReplyPresenter: ReplyRecorder().present)
+
+        let asking = Task { await signals.offerCrashReply() }
+        #expect(await eventually { statusRequests(harness).count == 1 })
+        await signals.changeDiagnostics { $0.pending = [card(.crash)] }
+        await signals.sendPendingCards()
+        await asking.value
+
+        let kept = signals.diagnosticsStore.load()
+        #expect(kept.sent.map(\.cards) == [[card(.crash)]])
+        #expect(kept.storeAsked == MidgarSignals.dayKey(harness.clock.now))
+        #expect(kept.reported.map(\.fingerprint) == [first, second])
+    }
+
     @Test func aFailedQuestionIsAskedAgainOnTheNextOffer() async {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }
