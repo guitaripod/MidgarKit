@@ -356,7 +356,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hier finden Sie alle unsere Apps. Ziehen zum Erkunden, tippen auf ein Symbol für eine genauere Ansicht."
+            "value": "Hier findest du alle unsere Apps. Ziehen zum Erkunden, tippen auf ein Symbol für eine genauere Ansicht."
           }
         },
         "es": {
@@ -2204,7 +2204,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O teu Midgar"
+            "value": "O seu Midgar"
           }
         },
         "ru": {
@@ -2222,7 +2222,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Senin Midgar'ın"
+            "value": "Midgar'ınız"
           }
         },
         "uk": {
@@ -2366,7 +2366,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "As tuas apps"
+            "value": "As suas apps"
           }
         },
         "ru": {

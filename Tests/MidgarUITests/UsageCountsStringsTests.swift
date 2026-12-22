@@ -11,10 +11,18 @@ import MidgarCore
 
     private typealias Table = [String: [String: String]]
 
-    private static func catalogTable() throws -> Table {
-        let file = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/MidgarUI/Resources/Localizable.xcstrings")
+    private static let sources = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Sources")
+
+    /// The string catalogs of every MidgarKit module.
+    private static func allCatalogs() throws -> [URL] {
+        try FileManager.default.contentsOfDirectory(at: sources, includingPropertiesForKeys: nil)
+            .map { $0.appendingPathComponent("Resources/Localizable.xcstrings") }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    private static func catalogTable(_ file: URL = sources.appendingPathComponent("MidgarUI/Resources/Localizable.xcstrings")) throws -> Table {
         let document = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
         let strings = try #require(document["strings"] as? [String: [String: Any]])
         return strings.mapValues { entry in
@@ -80,6 +88,33 @@ import MidgarCore
         for key in Self.screenKeys {
             for language in ["ar", "ja", "ko", "ru", "uk", "zh-Hans", "zh-Hant"] {
                 #expect(table[key]?[language] != key, "\(language) is still English for: \(key)")
+            }
+        }
+    }
+
+    /// What gives away the form of address a language does not use in these catalogs, such as `tu` in French or `Sie` inside a German sentence.
+    private static let otherAddress = [
+        "cs": #"(?i)\b(jsi|tebe|tobě|tvůj|tvoje|tvé|tvá)\b"#,
+        "de": #"[a-zäöüß,] (Sie|Ihnen|Ihr\w*)\b"#,
+        "es": #"(?i)\busted(es)?\b"#,
+        "fr": #"(?i)\b(tu|toi|ton|ta|tes)\b"#,
+        "id": #"(?i)\b(kamu|aku)\b|\w-mu\b"#,
+        "nl": #"\b(u|uw|U|Uw)\b"#,
+        "pt-PT": #"(?i)\b(teu|tua|teus|tuas|contigo|tiveste)\b"#,
+        "ru": #"(?i)\b(ты|тебя|тебе|твой|твоя|твоё|твои)\b"#,
+        "tr": #"(?i)\b(sen|senin|seni|sana)\b"#,
+        "uk": #"(?i)\b(ти|тебе|тобі|твій|твоя|твоє|твої)\b"#,
+        "zh-Hans": "您",
+        "zh-Hant": "您"
+    ]
+
+    @Test func everyLanguageSpeaksToThePersonOneWayInEveryModule() throws {
+        let catalogs = try Self.allCatalogs()
+        #expect(catalogs.count > 5)
+        for (key, values) in try catalogs.flatMap({ try Self.catalogTable($0) }) {
+            for (language, pattern) in Self.otherAddress {
+                let value = values[language] ?? ""
+                #expect(value.range(of: pattern, options: .regularExpression) == nil, "\(language) changes its form of address in: \(value) (\(key))")
             }
         }
     }

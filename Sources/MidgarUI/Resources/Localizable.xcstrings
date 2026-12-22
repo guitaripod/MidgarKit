@@ -692,7 +692,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaikki Midgar-luvut"
+            "value": "Kaikki Midgarin luvut"
           }
         },
         "fr": {
@@ -710,7 +710,7 @@
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allar tölur Midgar"
+            "value": "Allar tölur Midgars"
           }
         },
         "it": {
@@ -1154,7 +1154,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "En anden Midgar-app blev trykket på på skærmen."
+            "value": "Der blev trykket på en anden Midgar-app på skærmen."
           }
         },
         "de": {
@@ -2516,7 +2516,7 @@
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tall på krasj, fryser og tung bruk av disk eller prosessor, slik at dette blir rettet."
+            "value": "Tall på krasj, frysing og tung bruk av disk eller prosessor, slik at dette blir rettet."
           }
         },
         "nl": {
@@ -2744,13 +2744,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅发送次数,绝不包含任何可识别你身份的信息。"
+            "value": "仅发送次数，绝不包含任何可识别你身份的信息。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "僅傳送次數,絕不包含任何可識別你身分的資訊。"
+            "value": "僅傳送次數，絕不包含任何可識別你身分的資訊。"
           }
         }
       }
@@ -3302,7 +3302,7 @@
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loka aðgangi"
+            "value": "Eyða aðgangi"
           }
         },
         "it": {
@@ -3464,7 +3464,7 @@
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loka aðganginum þínum?"
+            "value": "Eyða aðganginum þínum?"
           }
         },
         "it": {
@@ -3608,7 +3608,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Päättynyt viikko alkaen %@. Nämä lasketaan asennuksina, eivät ihmisinä."
+            "value": "Päättynyt viikko, joka alkoi %@. Luvut laskevat asennuksia, eivät ihmisiä."
           }
         },
         "fr": {
@@ -4454,7 +4454,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hoe een aankoop die je bent gestart is afgelopen, en voor welk product."
+            "value": "Hoe een aankoop die je hebt gestart is afgelopen, en voor welk product."
           }
         },
         "pl": {
@@ -4544,7 +4544,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hvor mange af ugens aktive installationer der er gratis, på prøveperiode, betalende eller udløbne."
+            "value": "Hvor mange af ugens aktive installationer der er gratis, i prøveperiode, betalende eller udløbne."
           }
         },
         "de": {
@@ -4610,7 +4610,7 @@
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hvor mange av ukens aktive installasjoner som er gratis, på prøveperiode, betalende eller utløpt."
+            "value": "Hvor mange av ukens aktive installasjoner som er gratis, i prøveperiode, betalende eller utløpt."
           }
         },
         "nl": {
@@ -4904,7 +4904,7 @@
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seberapa sering sistem menghentikan aplikasi saat Anda menggunakannya, karena memori, kebekuan, atau setelah error, dan seberapa sering karena memori di latar belakang, agar masalah ini diperbaiki."
+            "value": "Seberapa sering sistem menghentikan aplikasi saat Anda menggunakannya, karena kekurangan memori, kebekuan, atau setelah error, dan seberapa sering karena kekurangan memori di latar belakang, agar masalah ini diperbaiki."
           }
         },
         "is": {
@@ -5000,13 +5000,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "系统在您使用期间因内存不足、卡死或出错后结束应用的次数，以及后台因内存不足被结束的次数，以便修复这些问题。"
+            "value": "系统在你使用期间因内存不足、卡死或出错后结束应用的次数，以及后台因内存不足被结束的次数，以便修复这些问题。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "系統在您使用期間因記憶體不足、凍結或發生錯誤後結束應用程式的次數，以及在背景因記憶體不足而結束的次數，以便修正這些問題。"
+            "value": "系統在你使用期間因記憶體不足、凍結或發生錯誤後結束應用程式的次數，以及在背景因記憶體不足而結束的次數，以便修正這些問題。"
           }
         }
       }
@@ -5036,7 +5036,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wie schnell nach der Installation Sie zum ersten Mal den Nutzen der App hatten."
+            "value": "Wie schnell du nach der Installation zum ersten Mal den Nutzen der App hattest."
           }
         },
         "en": {
@@ -5054,7 +5054,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kuinka pian asennuksen jälkeen saavutit ensimmäisen kerran sovelluksen tarkoituksen."
+            "value": "Kuinka pian asennuksen jälkeen sait sovelluksesta ensimmäisen kerran sen, mitä varten se on."
           }
         },
         "fr": {
@@ -5162,13 +5162,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "安装后多久您第一次获得了应用的用处。"
+            "value": "安装后过了多久，你第一次体验到应用的用处。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "安裝後多久您第一次獲得了應用程式的用處。"
+            "value": "安裝後過了多久，你第一次體驗到應用程式的用處。"
           }
         }
       }
@@ -5186,7 +5186,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dostal jsem tvé hlášení o pádu"
+            "value": "Dostal jsem vaše hlášení o pádu"
           }
         },
         "da": {
@@ -5216,13 +5216,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "J'ai reçu ton rapport de plantage"
+            "value": "J'ai reçu votre rapport de plantage"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aku sudah menerima laporan crash-mu"
+            "value": "Saya sudah menerima laporan crash Anda"
           }
         },
         "is": {
@@ -5276,7 +5276,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recebi o teu relatório de falha"
+            "value": "Recebi o seu relatório de falha"
           }
         },
         "ru": {
@@ -5342,7 +5342,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dostal jsem tvé hlášení o zamrznutí"
+            "value": "Dostal jsem vaše hlášení o zamrznutí"
           }
         },
         "da": {
@@ -5372,13 +5372,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "J'ai reçu ton rapport de blocage"
+            "value": "J'ai reçu votre rapport de blocage"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aku sudah menerima laporan macet-mu"
+            "value": "Saya sudah menerima laporan macet Anda"
           }
         },
         "is": {
@@ -5432,7 +5432,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recebi o teu relatório de bloqueio"
+            "value": "Recebi o seu relatório de bloqueio"
           }
         },
         "ru": {
@@ -5504,7 +5504,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inkluderer ugen, appen blev installeret"
+            "value": "Inkluderer ugen, hvor appen blev installeret"
           }
         },
         "de": {
@@ -8816,7 +8816,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anonieme gebruikstellingen delen"
+            "value": "Anonieme gebruiksaantallen delen"
           }
         },
         "pl": {
@@ -9422,7 +9422,7 @@
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maaf aplikasinya crash. Aku sedang memperbaikinya."
+            "value": "Maaf aplikasinya crash. Saya sedang memperbaikinya."
           }
         },
         "is": {
@@ -9578,7 +9578,7 @@
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maaf aplikasinya macet. Aku sedang memperbaikinya."
+            "value": "Maaf aplikasinya macet. Saya sedang memperbaikinya."
           }
         },
         "is": {
@@ -10028,7 +10028,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "At det resultat, en test måler, fulgte efter en installation, der havde fået vist en af dens versioner."
+            "value": "At det resultat, en test måler, indtraf på en installation, der havde fået vist en af dens versioner."
           }
         },
         "de": {
@@ -10052,13 +10052,13 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Että testin mittaama tulos seurasi asennuksesta, jolle oli näytetty jokin sen versioista."
+            "value": "Että testin mittaama tulos toteutui asennuksessa, jolle oli näytetty jokin testin versioista."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Que le résultat mesuré par un test a suivi une installation à laquelle l'une de ses versions avait été affichée."
+            "value": "Que le résultat mesuré par un test s'est produit sur une installation à laquelle l'une de ses versions avait été montrée."
           }
         },
         "id": {
@@ -10070,7 +10070,7 @@
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Að niðurstaðan sem próf mælir hafi fylgt á uppsetningu sem hafði fengið að sjá eina af útgáfum þess."
+            "value": "Að niðurstaðan sem próf mælir hafi komið fram á uppsetningu sem hafði fengið að sjá eina af útgáfum þess."
           }
         },
         "it": {
@@ -10094,7 +10094,7 @@
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "At resultatet en test måler, fulgte på en installasjon som hadde fått vist en av versjonene."
+            "value": "At resultatet en test måler, inntraff på en installasjon som hadde fått vist en av versjonene."
           }
         },
         "nl": {
@@ -10118,7 +10118,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Que o resultado medido por um teste se seguiu a uma instalação à qual tinha sido apresentada uma das suas versões."
+            "value": "Que o resultado medido por um teste ocorreu numa instalação à qual tinha sido apresentada uma das suas versões."
           }
         },
         "ru": {
@@ -10346,7 +10346,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "List App Store pro další aplikaci Midgar se zobrazil ve vhodnou chvíli."
+            "value": "Okno App Store pro další aplikaci Midgar se zobrazilo ve vhodnou chvíli."
           }
         },
         "da": {
@@ -10358,7 +10358,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das App-Store-Blatt für eine andere Midgar-App wurde zu passender Gelegenheit angezeigt."
+            "value": "Das App-Store-Fenster für eine andere Midgar-App wurde zu passender Gelegenheit angezeigt."
           }
         },
         "en": {
@@ -10376,7 +10376,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toisen Midgar-sovelluksen App Store -taulukko näytettiin sopivalla hetkellä."
+            "value": "Toisen Midgar-sovelluksen App Store -ikkuna näytettiin sopivalla hetkellä."
           }
         },
         "fr": {
@@ -10454,7 +10454,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Panelen i App Store för en annan Midgar-app visades vid ett lämpligt tillfälle."
+            "value": "App Store-panelen för en annan Midgar-app visades vid ett lämpligt tillfälle."
           }
         },
         "th": {
@@ -10670,7 +10670,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pád, na který jsi narazil, je opravený. Díky za trpělivost."
+            "value": "Pád, na který jste narazili, je opravený. Díky za trpělivost."
           }
         },
         "da": {
@@ -10700,13 +10700,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le plantage que tu as rencontré est corrigé. Merci de ta patience."
+            "value": "Le plantage que vous avez rencontré est corrigé. Merci de votre patience."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crash yang kamu alami sudah diperbaiki. Terima kasih atas kesabaranmu."
+            "value": "Crash yang Anda alami sudah diperbaiki. Terima kasih atas kesabaran Anda."
           }
         },
         "is": {
@@ -10760,7 +10760,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "A falha que tiveste foi corrigida. Obrigado pela paciência."
+            "value": "A falha que teve foi corrigida. Obrigado pela paciência."
           }
         },
         "ru": {
@@ -10784,7 +10784,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yaşadığın çökme düzeltildi. Sabrın için teşekkürler."
+            "value": "Yaşadığınız çökme düzeltildi. Sabrınız için teşekkürler."
           }
         },
         "uk": {
@@ -10826,7 +10826,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pád, na který jsi narazil, je opravený. Aktualizuj a získej opravu."
+            "value": "Pád, na který jste narazili, je opravený. Aktualizujte a získejte opravu."
           }
         },
         "da": {
@@ -10856,13 +10856,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le plantage que tu as rencontré est corrigé. Mets à jour pour obtenir le correctif."
+            "value": "Le plantage que vous avez rencontré est corrigé. Mettez à jour pour obtenir le correctif."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crash yang kamu alami sudah diperbaiki. Perbarui untuk mendapatkan perbaikannya."
+            "value": "Crash yang Anda alami sudah diperbaiki. Perbarui untuk mendapatkan perbaikannya."
           }
         },
         "is": {
@@ -10916,7 +10916,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "A falha que tiveste foi corrigida. Atualiza para obter a correção."
+            "value": "A falha que teve foi corrigida. Atualize para obter a correção."
           }
         },
         "ru": {
@@ -10940,7 +10940,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yaşadığın çökme düzeltildi. Düzeltmeyi almak için güncelle."
+            "value": "Yaşadığınız çökme düzeltildi. Düzeltmeyi almak için güncelleyin."
           }
         },
         "uk": {
@@ -11144,7 +11144,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zamrznutí, na které jsi narazil, je opravené. Díky za trpělivost."
+            "value": "Zamrznutí, na které jste narazili, je opravené. Díky za trpělivost."
           }
         },
         "da": {
@@ -11174,13 +11174,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le blocage que tu as rencontré est corrigé. Merci de ta patience."
+            "value": "Le blocage que vous avez rencontré est corrigé. Merci de votre patience."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macet yang kamu alami sudah diperbaiki. Terima kasih atas kesabaranmu."
+            "value": "Macet yang Anda alami sudah diperbaiki. Terima kasih atas kesabaran Anda."
           }
         },
         "is": {
@@ -11234,7 +11234,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O bloqueio que tiveste foi corrigido. Obrigado pela paciência."
+            "value": "O bloqueio que teve foi corrigido. Obrigado pela paciência."
           }
         },
         "ru": {
@@ -11258,7 +11258,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yaşadığın donma düzeltildi. Sabrın için teşekkürler."
+            "value": "Yaşadığınız donma düzeltildi. Sabrınız için teşekkürler."
           }
         },
         "uk": {
@@ -11300,7 +11300,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zamrznutí, na které jsi narazil, je opravené. Aktualizuj a získej opravu."
+            "value": "Zamrznutí, na které jste narazili, je opravené. Aktualizujte a získejte opravu."
           }
         },
         "da": {
@@ -11330,13 +11330,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le blocage que tu as rencontré est corrigé. Mets à jour pour obtenir le correctif."
+            "value": "Le blocage que vous avez rencontré est corrigé. Mettez à jour pour obtenir le correctif."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macet yang kamu alami sudah diperbaiki. Perbarui untuk mendapatkan perbaikannya."
+            "value": "Macet yang Anda alami sudah diperbaiki. Perbarui untuk mendapatkan perbaikannya."
           }
         },
         "is": {
@@ -11390,7 +11390,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O bloqueio que tiveste foi corrigido. Atualiza para obter a correção."
+            "value": "O bloqueio que teve foi corrigido. Atualize para obter a correção."
           }
         },
         "ru": {
@@ -11414,7 +11414,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yaşadığın donma düzeltildi. Düzeltmeyi almak için güncelle."
+            "value": "Yaşadığınız donma düzeltildi. Düzeltmeyi almak için güncelleyin."
           }
         },
         "uk": {
@@ -13730,7 +13730,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wann die App Sie gebeten hat, sie im App Store zu bewerten, und nach welcher Art von Moment, damit sie zu passenderen Zeitpunkten fragt."
+            "value": "Wann die App dich gebeten hat, sie im App Store zu bewerten, und nach welcher Art von Moment, damit sie zu passenderen Zeitpunkten fragt."
           }
         },
         "en": {
@@ -13808,7 +13808,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando o app pediu que você o avaliasse na App Store e depois de que tipo de momento, para pedir em horas melhores."
+            "value": "Quando o app pediu que você o avaliasse na App Store e depois de que tipo de momento, para pedir em momentos melhores."
           }
         },
         "pt-PT": {
@@ -13856,13 +13856,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "App 何时请您在 App Store 为它评分，以及是在哪类时刻之后，以便在更合适的时候询问。"
+            "value": "App 何时请你在 App Store 为它评分，以及是在哪类时刻之后，以便在更合适的时候询问。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "App 何時請您在 App Store 為它評分，以及是在哪類時刻之後，以便在更合適的時候詢問。"
+            "value": "App 何時請你在 App Store 為它評分，以及是在哪類時刻之後，以便在更合適的時候詢問。"
           }
         }
       }
@@ -13892,7 +13892,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn die App abstürzt oder einfriert: welche Art von Fehler es war, wo im Code der App er auftrat, die App-Version, die Systemversion und das Gerätemodell. Nichts, was Sie geschrieben oder geöffnet haben, und nichts, was Sie identifiziert."
+            "value": "Wenn die App abstürzt oder einfriert: welche Art von Fehler es war, wo im Code der App er auftrat, die App-Version, die Systemversion und das Gerätemodell. Nichts, was du geschrieben oder geöffnet hast, und nichts, was dich identifiziert."
           }
         },
         "en": {
@@ -14018,13 +14018,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "应用崩溃或卡死时：故障类型、应用代码中发生故障的位置、应用版本、系统版本和设备型号。不包括您输入或打开的任何内容，也不包括任何可识别您身份的信息。"
+            "value": "应用崩溃或卡死时：故障类型、应用代码中发生故障的位置、应用版本、系统版本和设备型号。不包括你输入或打开的任何内容，也不包括任何可识别你身份的信息。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "應用程式當機或凍結時：故障類型、應用程式程式碼中發生故障的位置、應用程式版本、系統版本和裝置型號。不包括您輸入或開啟的任何內容，也不包括任何可識別您身分的資訊。"
+            "value": "應用程式當機或凍結時：故障類型、應用程式程式碼中發生故障的位置、應用程式版本、系統版本和裝置型號。不包括你輸入或開啟的任何內容，也不包括任何可識別你身分的資訊。"
           }
         }
       }
@@ -14090,7 +14090,7 @@
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hvort forritið hrundi, fraus eða var lokað af kerfinu á degi, svo hlutfall uppsetninga með góðum degi sé þekkt."
+            "value": "Hvort forritið hrundi, fraus eða var lokað af kerfinu á tilteknum degi, svo hlutfall uppsetninga með góðum degi sé þekkt."
           }
         },
         "it": {
@@ -14204,7 +14204,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Které chyby jste narazili, z pevného seznamu, aby se ty nejčastější opravily."
+            "value": "Na které chyby jste narazili, z pevného seznamu, aby se ty nejčastější opravily."
           }
         },
         "da": {
@@ -14216,7 +14216,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Welche Fehler Sie aufgetreten sind, aus einer festen Liste, damit die häufigsten behoben werden."
+            "value": "Welche Fehler bei dir aufgetreten sind, aus einer festen Liste, damit die häufigsten behoben werden."
           }
         },
         "en": {
@@ -14234,7 +14234,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mihin virheisiin olet törmännyt kiinteästä luettelosta, jotta yleisimmät voidaan korjata."
+            "value": "Mihin kiinteän luettelon virheisiin olet törmännyt, jotta yleisimmät voidaan korjata."
           }
         },
         "fr": {
@@ -14342,13 +14342,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "您遇到过哪些故障，从固定列表中选择，以便修复常见问题。"
+            "value": "你遇到过固定列表中的哪些故障，以便修复常见问题。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "您遇到過哪些故障，從固定清單中選擇，以便修正常見問題。"
+            "value": "你遇到過固定清單中的哪些故障，以便修正常見問題。"
           }
         }
       }
@@ -14372,7 +14372,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hvilke dele af appen der bruges i løbet af en uge, og om det er gratis eller betalende installationer, så de værd at bygge videre på er kendt."
+            "value": "Hvilke dele af appen der bruges i løbet af en uge, og om det er gratis eller betalende installationer, så de, der er værd at bygge videre på, er kendt."
           }
         },
         "de": {
@@ -14810,7 +14810,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld'den az"
+            "value": "%lld'dan az"
           }
         },
         "uk": {
