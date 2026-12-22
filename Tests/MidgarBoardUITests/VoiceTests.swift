@@ -67,12 +67,14 @@ struct VoiceTests {
 
     @Test("the field asks what fits how the person began, and for a picture only where one can be added")
     func prompts() {
-        #expect(BoardVoice.prompt(nil, hasPictures: false) == BoardStrings.whatHappened)
-        #expect(BoardVoice.prompt(.crash, hasPictures: true) == BoardStrings.whatWereYouDoing)
-        #expect(BoardVoice.prompt(.looks, hasPictures: false) == BoardStrings.whatLooksWrong)
-        #expect(BoardVoice.prompt(.looks, hasPictures: true) == BoardStrings.whatIsWrongInThePicture)
-        #expect(BoardVoice.prompt(.looks, hasPictures: false, takesPictures: false) == BoardStrings.whatHappened)
-        #expect(BoardVoice.prompt(nil, hasPictures: true) == BoardStrings.whatIsWrongInThePicture)
+        #expect(BoardVoice.prompt(nil, pictures: 0) == BoardStrings.whatHappened)
+        #expect(BoardVoice.prompt(.crash, pictures: 1) == BoardStrings.whatWereYouDoing)
+        #expect(BoardVoice.prompt(.looks, pictures: 0) == BoardStrings.whatLooksWrong)
+        #expect(BoardVoice.prompt(.looks, pictures: 1) == BoardStrings.whatIsWrongInThePicture)
+        #expect(BoardVoice.prompt(.looks, pictures: 0, takesPictures: false) == BoardStrings.whatHappened)
+        #expect(BoardVoice.prompt(nil, pictures: 1) == BoardStrings.whatIsWrongInThePicture)
+        #expect(BoardVoice.prompt(nil, pictures: 2) == BoardStrings.whatHappened)
+        #expect(BoardVoice.prompt(.looks, pictures: 2) == BoardStrings.whatHappened)
     }
 
     @Test("in a conversation the field asks for an answer when somebody waits for one")

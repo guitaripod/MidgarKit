@@ -232,7 +232,7 @@ struct BoardTVWriting: View {
                 .font(theme.font(.caption))
                 .foregroundStyle(theme.secondaryLabel.color)
         } choices: {
-            BoardTVField(theme: theme, prompt: BoardVoice.prompt(starter, hasPictures: false, takesPictures: false), text: $text, onSend: send)
+            BoardTVField(theme: theme, prompt: BoardVoice.prompt(starter, pictures: 0, takesPictures: false), text: $text, onSend: send)
                 .startsHere()
             Button(isEmpty ? BoardStrings.sendAsItIs : BoardStrings.send, action: send)
                 .buttonStyle(BoardTVButtonStyle(theme: theme, kind: isEmpty ? .quiet : .main))

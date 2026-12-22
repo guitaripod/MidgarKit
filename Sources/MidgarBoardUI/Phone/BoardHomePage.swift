@@ -85,7 +85,7 @@ final class BoardHomePage: BoardPage {
 
     override func draftChanged(_ draft: MidgarBoardDraft) {
         starters.show(draft.starter)
-        composer.ask(BoardVoice.prompt(draft.starter, hasPictures: !draft.pictures.isEmpty, takesPictures: composer.takesPictures))
+        composer.ask(BoardVoice.prompt(draft.starter, pictures: draft.pictures.count, takesPictures: composer.takesPictures))
     }
 
     override func send(_ draft: MidgarBoardDraft) {

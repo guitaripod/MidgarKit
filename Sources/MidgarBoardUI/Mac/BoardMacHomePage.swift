@@ -68,7 +68,7 @@ final class BoardMacHomePage: BoardMacPage {
         for (starter, button) in starterButtons {
             button.isChosen = starter == draft.starter
         }
-        composer.ask(BoardVoice.prompt(draft.starter, hasPictures: !draft.pictures.isEmpty, takesPictures: composer.takesPictures))
+        composer.ask(BoardVoice.prompt(draft.starter, pictures: draft.pictures.count, takesPictures: composer.takesPictures))
     }
 
     override func send(_ draft: MidgarBoardDraft) {

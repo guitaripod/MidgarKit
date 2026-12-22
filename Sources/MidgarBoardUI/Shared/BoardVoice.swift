@@ -87,16 +87,16 @@ extension BoardVoice {
         }
     }
 
-    /// What the empty text field asks for a new report.
+    /// What the empty text field asks for a new report. It asks about "this picture" only beside a single one.
     /// - Parameter takesPictures: Whether a picture can be added here, so that asking for one makes sense.
-    static func prompt(_ starter: MidgarBoardStarter?, hasPictures: Bool, takesPictures: Bool = true) -> String {
+    static func prompt(_ starter: MidgarBoardStarter?, pictures: Int, takesPictures: Bool = true) -> String {
         switch starter {
         case .crash: BoardStrings.whatWereYouDoing
-        case .looks where !hasPictures && takesPictures: BoardStrings.whatLooksWrong
+        case .looks where pictures == 0 && takesPictures: BoardStrings.whatLooksWrong
         case .slow: BoardStrings.whatTakesTooLong
         case .missing: BoardStrings.whatIsMissing
         case .idea: BoardStrings.whatWouldYouChange
-        default: hasPictures ? BoardStrings.whatIsWrongInThePicture : BoardStrings.whatHappened
+        default: pictures == 1 ? BoardStrings.whatIsWrongInThePicture : BoardStrings.whatHappened
         }
     }
 
