@@ -69,7 +69,7 @@ extension MidgarSignals {
         consent.isEnabled
     }
 
-    /// Turns usage counts on or off. Off stops ``send(_:)`` and ``record(_:props:)`` at once and, a moment later, empties the queue and deletes the uniqueness ledger. It can be called from any thread, such as a settings switch.
+    /// Turns usage counts on or off. Off stops ``send(_:)`` and ``record(_:props:)`` at once and, a moment later, empties the queue and deletes the uniqueness ledger and the crash reports kept for a reply or waiting to be sent. It can be called from any thread, such as a settings switch.
     public nonisolated func setEnabled(_ enabled: Bool) {
         guard consent.update(enabled) else {
             return
@@ -88,6 +88,8 @@ extension MidgarSignals {
         MidgarSignalsLedgerStore(store: store).delete()
         forgetContext()
         lab.forget()
+        diagnosticsStore.save(MidgarDiagnosticsState())
+        MidgarThrow.forget()
         discardQueue()
     }
 

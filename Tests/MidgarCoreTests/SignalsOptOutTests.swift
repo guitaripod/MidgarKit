@@ -28,6 +28,23 @@ import Testing
         #expect(!harness.ledgerFileExists)
     }
 
+    @Test func turningThemOffDeletesTheCrashReportsThatWaitAtOnce() async throws {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        let signals = harness.makeSignals()
+        let frame = MidgarCrashFrame(binary: "App", uuid: "00000000-0000-0000-0000-000000000000", offset: 1, inApp: true)
+        let card = MidgarCrashCard(kind: .crash, frames: [frame], trail: [])
+        signals.diagnosticsStore.save(MidgarDiagnosticsState(day: "2026-11-20", taken: ["1"], pending: [card], lastSent: "2026-11-20"))
+        #expect(signals.lastCrashReportDay == "2026-11-20")
+
+        signals.setEnabled(false)
+        await signals.applyConsent()
+
+        #expect(signals.diagnosticsStore.load() == MidgarDiagnosticsState())
+        #expect(signals.lastCrashReportDay == nil)
+        #expect(!FileManager.default.fileExists(atPath: signals.diagnosticsStore.fileURL.path))
+    }
+
     @Test func nothingIsRecordedOrSentWhileTheyAreOff() async {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }
