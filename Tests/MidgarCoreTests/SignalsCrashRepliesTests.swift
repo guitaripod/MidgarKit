@@ -5,8 +5,8 @@ import Testing
 private let first = "0123456789abcdef"
 private let second = "fedcba9876543210"
 
-private func card(_ kind: MidgarCrashCard.Kind) -> MidgarCrashCard {
-    MidgarCrashCard(kind: kind, frames: [MidgarCrashFrame(binary: "Flaccy", uuid: "5F8A2C1E-0B7D-4E11-9A3C-2D6F4B8E7A10", offset: 4_096, inApp: true)])
+private func card(_ kind: MidgarCrashCard.Kind, version: String? = nil) -> MidgarCrashCard {
+    MidgarCrashCard(kind: kind, frames: [MidgarCrashFrame(binary: "Flaccy", uuid: "5F8A2C1E-0B7D-4E11-9A3C-2D6F4B8E7A10", offset: 4_096, inApp: true)], version: version)
 }
 
 private func fault(_ fingerprint: String, _ kind: MidgarCrashReply.Fault = .crash, version: String? = "2.1", day: String = "2027-01-15", acknowledged: Bool = true, fixedIn: String? = nil) -> MidgarReportedFault {
@@ -21,7 +21,7 @@ private func fault(_ fingerprint: String, _ kind: MidgarCrashReply.Fault = .cras
         #expect(kept.map(\.fingerprint) == [first, second])
         #expect(kept.map(\.fault) == [.crash, .hang])
         #expect(kept.allSatisfy { $0.version == "2.1" && $0.day == "2027-01-15" && !$0.acknowledged && $0.fixedIn == nil })
-        #expect(MidgarCrashReplies.noting([card(.crash)], faults: [first], version: "2.2", day: "2027-01-16", in: kept) == kept)
+        #expect(MidgarCrashReplies.noting([card(.crash)], faults: [first], version: "2.1", day: "2027-01-16", in: kept) == kept)
         #expect(MidgarCrashReplies.noting([card(.crash)], faults: ["not-a-fingerprint"], version: "2.2", day: "2027-01-16", in: []).isEmpty)
     }
 
@@ -46,6 +46,27 @@ private func fault(_ fingerprint: String, _ kind: MidgarCrashReply.Fault = .cras
         let applied = MidgarCrashReplies.applying([first: "2.2", second: "2.2", "1111111111111111": "2.2"], to: reported)
         #expect(applied.map(\.fingerprint) == [first, "1111111111111111"])
         #expect(applied.allSatisfy { $0.fixedIn == "2.2" })
+    }
+
+    @Test func aCrashIsJudgedByTheVersionItHappenedInAndNotByTheOneThatSentIt() {
+        let kept = MidgarCrashReplies.noting([card(.crash, version: "5.1.5"), card(.hang)], faults: [first, second], version: "5.1.6", day: "2027-01-15", in: [])
+        #expect(kept.map(\.version) == ["5.1.5", "5.1.6"])
+
+        let applied = MidgarCrashReplies.applying([first: "5.1.6", second: "5.1.6"], to: kept)
+        #expect(applied.map(\.fingerprint) == [first])
+        #expect(applied.first?.fixedIn == "5.1.6")
+    }
+
+    @Test func aFaultThatHappensAgainTakesTheNewerVersionAndLosesAFixThatDidNotHold() {
+        let kept = [fault(first, version: "5.1.5", fixedIn: "5.1.6"), fault(second, version: "5.1.5", fixedIn: "5.1.8")]
+        let cards = [card(.crash, version: "5.1.6"), card(.crash, version: "5.1.6")]
+        let again = MidgarCrashReplies.noting(cards, faults: [first, second], version: "5.1.7", day: "2027-01-16", in: kept)
+        #expect(again.map(\.version) == ["5.1.6", "5.1.6"])
+        #expect(again.map(\.fixedIn) == [nil, "5.1.8"])
+        #expect(MidgarCrashReplies.applying([first: "5.1.6"], to: again).map(\.fingerprint) == [second])
+
+        let older = MidgarCrashReplies.noting([card(.crash, version: "5.1.4")], faults: [first], version: "5.1.7", day: "2027-01-16", in: kept)
+        #expect(older == kept)
     }
 
     @Test func versionsCompareNumberByNumber() {

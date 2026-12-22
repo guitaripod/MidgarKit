@@ -11,7 +11,7 @@ private func frame(_ binary: String, _ uuid: String, _ offset: Int, samples: Int
 }
 
 private func crash(
-    meta: String = #""exceptionType":1,"signal":11,"terminationReason":"Namespace SIGNAL, Code 11 Segmentation fault: 11","appBuildVersion":"412","osVersion":"iPhone OS 27.1 (25B80)","deviceType":"iPhone17,3","bundleIdentifier":"com.midgarcorp.flaccy","virtualMemoryRegionInfo":"0 is not in any region. Bytes before following region: 4000""#,
+    meta: String = #""exceptionType":1,"signal":11,"terminationReason":"Namespace SIGNAL, Code 11 Segmentation fault: 11","appVersion":"2.1.3","appBuildVersion":"412","osVersion":"iPhone OS 27.1 (25B80)","deviceType":"iPhone17,3","bundleIdentifier":"com.midgarcorp.flaccy","virtualMemoryRegionInfo":"0 is not in any region. Bytes before following region: 4000""#,
     root: String? = nil
 ) -> String {
     let chain = root ?? frame("libswiftCore.dylib", systemUUID, 9_912, sub: [frame("Flaccy", appUUID.lowercased(), 482_112, sub: [frame("FlaccyKit", appUUID, 77_120, sub: [frame("UIKitCore", systemUUID, 5)])])])
@@ -19,7 +19,7 @@ private func crash(
 }
 
 private func payload(crashes: [String] = [], hangs: [String] = [], extra: String = "", window: String? = nil) -> Data {
-    Data(#"{"timeStampBegin":"\#(window ?? "2026-11-20 00:00:00 +0000")","timeStampEnd":"\#(window ?? "2026-11-21 00:00:00 +0000")","crashDiagnostics":[\#(crashes.joined(separator: ","))],"hangDiagnostics":[\#(hangs.joined(separator: ","))]\#(extra)}"#.utf8)
+    Data(#"{"version":"1.0.0","timeStampBegin":"\#(window ?? "2026-11-20 00:00:00 +0000")","timeStampEnd":"\#(window ?? "2026-11-21 00:00:00 +0000")","crashDiagnostics":[\#(crashes.joined(separator: ","))],"hangDiagnostics":[\#(hangs.joined(separator: ","))]\#(extra)}"#.utf8)
 }
 
 private func cards(_ data: Data, trail: MidgarTrailSnapshot? = nil) -> [MidgarCrashCard] {
@@ -38,6 +38,7 @@ private func day(_ text: String) -> Date {
         #expect(card.type == "EXC_BAD_ACCESS")
         #expect(card.signal == "SIGSEGV")
         #expect(card.code == "Namespace SIGNAL, Code 11 Segmentation fault: 11")
+        #expect(card.version == "2.1.3")
         #expect(card.build == "412")
         #expect(card.os == "27.1")
         #expect(card.device == "iPhone17,3")
@@ -53,7 +54,7 @@ private func day(_ text: String) -> Date {
     @Test func itIsSentInTheShapeTheServerChecks() throws {
         let card = try #require(cards(payload(crashes: [crash()])).first)
         let object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(card)) as? [String: Any])
-        #expect(Set(object.keys) == ["kind", "type", "signal", "code", "frames", "build", "os", "device"])
+        #expect(Set(object.keys) == ["kind", "type", "signal", "code", "frames", "version", "build", "os", "device"])
         let frames = try #require(object["frames"] as? [[Any]])
         #expect(frames[1][0] as? String == "Flaccy")
         #expect(frames[1][1] as? String == appUUID)
@@ -77,11 +78,12 @@ private func day(_ text: String) -> Date {
     }
 
     @Test func textThatIsNotWhatItShouldBeIsLeftOut() throws {
-        let meta = #""exceptionType":99,"signal":77,"terminationReason":"<RBSTerminateContext| domain:10 code:0x8BADF00D /Users/marcus/x ä>","appBuildVersion":"1.2.3","osVersion":"unknown","deviceType":"my phone","objectiveCexceptionReason":{"exceptionName":"bad name!","className":"9Class"}"#
+        let meta = #""exceptionType":99,"signal":77,"terminationReason":"<RBSTerminateContext| domain:10 code:0x8BADF00D /Users/marcus/x ä>","appVersion":"2.1 beta","appBuildVersion":"1.2.3","osVersion":"unknown","deviceType":"my phone","objectiveCexceptionReason":{"exceptionName":"bad name!","className":"9Class"}"#
         let card = try #require(cards(payload(crashes: [crash(meta: meta)])).first)
         #expect(card.type == "EXC_99")
         #expect(card.signal == "SIG77")
         #expect(card.code == "<RBSTerminateContext domain:10 code:0x8BADF00D Usersmarcusx >")
+        #expect(card.version == nil)
         #expect(card.build == nil)
         #expect(card.os == nil)
         #expect(card.device == nil)

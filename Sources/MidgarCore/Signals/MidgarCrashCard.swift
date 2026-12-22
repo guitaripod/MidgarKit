@@ -31,7 +31,7 @@ struct MidgarCrashFrame: Sendable, Equatable, Codable {
     }
 }
 
-/// What MidgarKit keeps of one MetricKit diagnostic and sends to `POST /v1/signals/diagnostics`: the kind of fault, the exception, code addresses, the app's own trail of screens, and the build, OS and device model it happened on. It carries no identifier, no memory contents, no path and none of the exception's message, and every field is cut to the shape the server's allowlist accepts.
+/// What MidgarKit keeps of one MetricKit diagnostic and sends to `POST /v1/signals/diagnostics`: the kind of fault, the exception, code addresses, the app's own trail of screens, and the app version, build, OS and device model it happened on. It carries no identifier, no memory contents, no path and none of the exception's message, and every field is cut to the shape the server's allowlist accepts.
 struct MidgarCrashCard: Sendable, Equatable, Codable {
     enum Kind: String, Sendable, Codable {
         case crash, hang, cpu, disk, launch
@@ -45,12 +45,14 @@ struct MidgarCrashCard: Sendable, Equatable, Codable {
     var objcClass: String?
     var frames: [MidgarCrashFrame]
     var trail: [String]?
+    /// The version of the app that crashed. MetricKit hands a crash over at a later launch, which after an update runs a newer version, so the version that sends the card says nothing about it.
+    var version: String?
     var build: String?
     var os: String?
     var device: String?
 
     enum CodingKeys: String, CodingKey {
-        case kind, type, signal, code, frames, trail, build, os, device
+        case kind, type, signal, code, frames, trail, version, build, os, device
         case objcName = "objc_name"
         case objcClass = "objc_class"
     }
@@ -141,6 +143,7 @@ enum MidgarCrashCards {
             objcClass: objc?.className.flatMap(cleanSymbol),
             frames: frames,
             trail: trail,
+            version: meta?.appVersion.flatMap { MidgarCrashReplies.isVersion($0) ? $0 : nil },
             build: meta?.appBuildVersion.flatMap { matching($0, #"^\d{1,20}$"#) },
             os: meta?.osVersion.flatMap { firstMatch(in: $0, #"\d{1,3}(\.\d{1,3}){0,2}"#) },
             device: meta?.deviceType.flatMap { matching($0, #"^[A-Za-z][A-Za-z0-9]{0,23}(,\d{1,3})?$"#) }
@@ -302,6 +305,7 @@ enum MidgarCrashCards {
     }
 
     private struct Meta: Decodable {
+        var appVersion: String?
         var appBuildVersion: String?
         var osVersion: String?
         var deviceType: String?

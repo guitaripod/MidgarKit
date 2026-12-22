@@ -31,7 +31,7 @@ public struct MidgarCrashReply: Sendable, Equatable {
     }
 }
 
-/// One crash or freeze the server took from this device: its fingerprint, the app version that sent it, the UTC day it was sent, whether the person was told it arrived, and the version that fixes it once the server names one.
+/// One crash or freeze the server took from this device: its fingerprint, the app version it happened in (the one that sent it when MetricKit did not say), the UTC day it was sent, whether the person was told it arrived, and the version that fixes it once the server names one.
 struct MidgarReportedFault: Codable, Sendable, Equatable {
     var fingerprint: String
     var fault: MidgarCrashReply.Fault
@@ -62,21 +62,39 @@ public final class MidgarCrashReplyPresenter: @unchecked Sendable {
 /// - A crash or freeze the server took is kept for 90 days, at most eight at a time, the newest kept.
 /// - The person is told once that their reports arrived, the next time the app is in front after they left.
 /// - The server is asked at most once a UTC day which of them are fixed, and only while one is not known fixed.
-/// - A fix is told once: "fixed in this version" when the app runs that version or later, "fixed in X" with the App Store page once the App Store offers X (asked at most once a day), and never when the fault was reported from that version or a later one, since the fix then did not hold for this person.
+/// - A fix is told once: "fixed in this version" when the app runs that version or later, "fixed in X" with the App Store page once the App Store offers X (asked at most once a day), and never when the fault happened in that version or a later one, since the fix then did not hold for this person.
 enum MidgarCrashReplies {
     static let keptDays = 90
     static let maximumKept = 8
 
-    /// The faults after a batch of cards was taken: each crash or hang the server named joins the list, a fingerprint already on it is not added twice, and the oldest go past eight.
+    /// The faults after a batch of cards was taken: each crash or hang the server named joins the list with the version it happened in, or `version`, the one that sent it, when its card names none; a fingerprint already on it is not added twice (``again(_:in:)``), and the oldest go past eight.
     static func noting(_ cards: [MidgarCrashCard], faults: [String?], version: String?, day: String, in reported: [MidgarReportedFault]) -> [MidgarReportedFault] {
         var kept = reported
         for (card, fingerprint) in zip(cards, faults) {
-            guard let fingerprint, isFingerprint(fingerprint), let fault = MidgarCrashReply.Fault(rawValue: card.kind.rawValue), !kept.contains(where: { $0.fingerprint == fingerprint }) else {
+            guard let fingerprint, isFingerprint(fingerprint), let fault = MidgarCrashReply.Fault(rawValue: card.kind.rawValue) else {
                 continue
             }
-            kept.append(MidgarReportedFault(fingerprint: fingerprint, fault: fault, version: version, day: day))
+            let crashed = card.version ?? version
+            if let index = kept.firstIndex(where: { $0.fingerprint == fingerprint }) {
+                kept[index] = again(kept[index], in: crashed)
+            } else {
+                kept.append(MidgarReportedFault(fingerprint: fingerprint, fault: fault, version: crashed, day: day))
+            }
         }
         return Array(kept.suffix(maximumKept))
+    }
+
+    /// A fault on the list that happened again: it takes the newest version it happened in, and a fix that version already carries is forgotten, since it did not hold for this person.
+    private static func again(_ fault: MidgarReportedFault, in version: String?) -> MidgarReportedFault {
+        guard let version, isVersion(version), compare(version, fault.version ?? "0") == .orderedDescending else {
+            return fault
+        }
+        var repeated = fault
+        repeated.version = version
+        if let fix = fault.fixedIn, compare(version, fix) != .orderedAscending {
+            repeated.fixedIn = nil
+        }
+        return repeated
     }
 
     /// The faults still worth a reply on `today`: those sent in the last ninety days.
@@ -109,13 +127,13 @@ enum MidgarCrashReplies {
         reported.filter { $0.fixedIn == nil }
     }
 
-    /// The faults with what the server answered: a fixed one takes its version, and one reported from that version or a later one is dropped, since the fix did not hold for this person.
+    /// The faults with what the server answered: a fixed one takes its version, and one that happened in that version or a later one is dropped, since the fix did not hold for this person.
     static func applying(_ fixed: [String: String], to reported: [MidgarReportedFault]) -> [MidgarReportedFault] {
         reported.compactMap { fault in
             guard let version = fixed[fault.fingerprint] else {
                 return fault
             }
-            if let sent = fault.version, isVersion(sent), compare(sent, version) != .orderedAscending {
+            if let crashed = fault.version, isVersion(crashed), compare(crashed, version) != .orderedAscending {
                 return nil
             }
             var fixedFault = fault
