@@ -34,6 +34,8 @@ Add `MidgarKit` to every app target that ships. MidgarKit is one package with se
 | `MidgarIntelligence` | On-device and cloud model access, FoundationModels behind `#if canImport(FoundationModels)` | MidgarCore, FoundationModels |
 | `MidgarDemo` | Demo mode and seeded data | MidgarCore |
 | `MidgarStage` | Metal stages drawn off the main thread: an opening stage and the hero every paywall shares (`MidgarHeroView`, `MidgarHero`) | MidgarCore, Metal, QuartzCore, CoreMotion, UIKit, AppKit, SwiftUI |
+| `MidgarBoard` | The bug board behind its screens: the report, its outbox and conversation, the facts that go along, on-device reading (its README) | MidgarCore, MidgarIntelligence, FoundationModels, NaturalLanguage, Translation, StoreKit, Network, CoreGraphics, ImageIO, UIKit, AppKit |
+| `MidgarBoardUI` | The bug board every app has: `MidgarBugBoard.install(client:)` and a Settings row (its README) | MidgarBoard, MidgarUI, MidgarCore, UIKit, AppKit, SwiftUI, QuartzCore, ImageIO, PhotosUI, QuickLook, UniformTypeIdentifiers |
 
 No product re-exports an Apple framework. A host that only wants the portal can depend on `MidgarPortal` and `import MidgarPortal`. `MidgarAccount` is still a placeholder; Sign in with Apple linking lives on `MidgarIdentity` in MidgarCore. Package traits are not used: FoundationModels is gated with `canImport`, which needs no host configuration.
 

@@ -24,7 +24,8 @@ let package = Package(
         .library(name: "MidgarIntelligence", targets: ["MidgarIntelligence"]),
         .library(name: "MidgarDemo", targets: ["MidgarDemo"]),
         .library(name: "MidgarStage", targets: ["MidgarStage"]),
-        .library(name: "MidgarBoard", targets: ["MidgarBoard"])
+        .library(name: "MidgarBoard", targets: ["MidgarBoard"]),
+        .library(name: "MidgarBoardUI", targets: ["MidgarBoardUI"])
     ],
     targets: [
         .target(
@@ -86,6 +87,12 @@ let package = Package(
             resources: [.copy("PrivacyInfo.xcprivacy")]
         ),
         .target(
+            name: "MidgarBoardUI",
+            dependencies: ["MidgarBoard", "MidgarCore", "MidgarUI"],
+            exclude: ["README.md"],
+            resources: xtoolStrings
+        ),
+        .target(
             name: "MidgarKit",
             dependencies: [
                 "MidgarCore",
@@ -99,7 +106,8 @@ let package = Package(
                 "MidgarIntelligence",
                 "MidgarDemo",
                 "MidgarStage",
-                "MidgarBoard"
+                "MidgarBoard",
+                "MidgarBoardUI"
             ]
         ),
         .testTarget(name: "MidgarCoreTests", dependencies: ["MidgarCore"]),
@@ -128,6 +136,7 @@ let package = Package(
         .testTarget(name: "MidgarDemoTests", dependencies: ["MidgarDemo"]),
         .testTarget(name: "MidgarStageTests", dependencies: ["MidgarStage"]),
         .testTarget(name: "MidgarBoardTests", dependencies: ["MidgarBoard", "MidgarCore"]),
+        .testTarget(name: "MidgarBoardUITests", dependencies: ["MidgarBoardUI", "MidgarBoard", "MidgarCore", "MidgarUI"]),
         .testTarget(name: "MidgarKitTests", dependencies: ["MidgarKit"])
     ],
     swiftLanguageModes: [.v6]
