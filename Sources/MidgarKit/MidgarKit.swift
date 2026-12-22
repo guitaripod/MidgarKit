@@ -1,4 +1,5 @@
 @_exported import MidgarAccount
+@_exported import MidgarBoard
 @_exported import MidgarCommerce
 @_exported import MidgarCommerceUI
 @_exported import MidgarCore

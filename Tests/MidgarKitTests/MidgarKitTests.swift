@@ -19,4 +19,8 @@ import MidgarKit
         #expect(config.placement == "settings")
         #expect(MidgarConfig.default.enableTelemetry)
     }
+
+    @Test @MainActor func theBoardIsReachableThroughTheUmbrella() {
+        #expect(MidgarBoardModel.maximumPictures == 4)
+    }
 }
