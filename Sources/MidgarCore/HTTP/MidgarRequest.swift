@@ -22,12 +22,24 @@ public enum MidgarHTTPMethod: String, Sendable, Hashable {
 
 /// One call to a gateway service. The client sends it to `/v1/<service>/<path>`.
 public struct MidgarRequest: Sendable {
+    /// A body sent byte for byte under its own content type, such as a picture.
+    public struct RawBody: Sendable, Equatable {
+        public let data: Data
+        public let contentType: String
+
+        public init(data: Data, contentType: String) {
+            self.data = data
+            self.contentType = contentType
+        }
+    }
+
     public let service: String
     public let path: String
     public let method: MidgarHTTPMethod
     public let query: [URLQueryItem]
     public let headers: [String: String]
     public let body: (any Encodable & Sendable)?
+    public let rawBody: RawBody?
     public let idempotent: Bool
     public let preservesUnauthorizedCode: Bool
     public let neverRetries: Bool
@@ -36,6 +48,7 @@ public struct MidgarRequest: Sendable {
     ///   - service: The gateway service name, such as `catalog`. Use `health` for `/v1/health`.
     ///   - path: The path after the service, such as `apps/42`. Empty for the service root.
     ///   - body: Encoded as JSON with `Content-Type: application/json`.
+    ///   - rawBody: Sent as it is, in place of `body`.
     ///   - idempotent: Opts a non-idempotent method (POST, PATCH) into retries. GET, HEAD, PUT and DELETE always retry.
     ///   - preservesUnauthorizedCode: Reports a 401 as ``MidgarHTTPError/server(status:code:message:)`` with the envelope's code instead of ``MidgarHTTPError/unauthorized(code:)``, for callers such as the identity flows that act on the code.
     ///   - neverRetries: Sends the request exactly once even when its method is idempotent, for a call whose repeat could be mistaken for the first, such as erasing an account. A 401 after a rejected token is still retried once with a new token, because a rejected request was never processed.
@@ -46,6 +59,7 @@ public struct MidgarRequest: Sendable {
         query: [URLQueryItem] = [],
         headers: [String: String] = [:],
         body: (any Encodable & Sendable)? = nil,
+        rawBody: RawBody? = nil,
         idempotent: Bool = false,
         preservesUnauthorizedCode: Bool = false,
         neverRetries: Bool = false
@@ -56,6 +70,7 @@ public struct MidgarRequest: Sendable {
         self.query = query
         self.headers = headers
         self.body = body
+        self.rawBody = rawBody
         self.idempotent = idempotent
         self.preservesUnauthorizedCode = preservesUnauthorizedCode
         self.neverRetries = neverRetries

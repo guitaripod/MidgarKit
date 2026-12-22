@@ -186,6 +186,7 @@ struct IdentityHarness: Sendable {
     static let bundleID = "com.example.test"
 
     init(
+        appID: String = IdentityHarness.appID,
         attested: Bool = false,
         shared: SharedIdentity? = nil,
         session: StoredSession? = nil,
@@ -196,7 +197,7 @@ struct IdentityHarness: Sendable {
         let attestation = FakeAttestation(supported: attested)
         let clock = TestClock()
         let logs = LogCapture()
-        let store = MidgarIdentityStore(keychain: keychain, appID: Self.appID)
+        let store = MidgarIdentityStore(keychain: keychain, appID: appID)
         if let shared { try store.writeShared(shared) }
         if let session { try store.writeSession(session) }
         let effective: any MidgarKeychain = try keychainOverride?(keychain) ?? keychain
@@ -207,7 +208,7 @@ struct IdentityHarness: Sendable {
         self.logs = logs
         self.store = store
         self.identity = MidgarIdentity(
-            appID: Self.appID,
+            appID: appID,
             bundleID: Self.bundleID,
             http: makeStubClient(host, logger: { logs.recordInfo($0) }),
             keychain: effective,

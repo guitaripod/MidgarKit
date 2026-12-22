@@ -18,7 +18,7 @@ public struct MidgarCrashReply: Sendable, Equatable {
     public let fault: Fault
     public let news: News
     /// The reported faults this reply speaks for, marked told once it is shown.
-    let fingerprints: [String]
+    package let fingerprints: [String]
 
     public init(fault: Fault, news: News) {
         self.init(fault: fault, news: news, fingerprints: [])
@@ -63,7 +63,7 @@ public final class MidgarCrashReplyPresenter: @unchecked Sendable {
 /// - The person is told once that their reports arrived, the next time the app is in front after they left.
 /// - The server is asked at most once a UTC day which of them are fixed, and only while one is not known fixed.
 /// - A fix is told once: "fixed in this version" when the app runs that version or later, "fixed in X" with the App Store page once the App Store offers X (asked at most once a day), and never when the fault happened in that version or a later one, since the fix then did not hold for this person.
-enum MidgarCrashReplies {
+package enum MidgarCrashReplies {
     static let keptDays = 90
     static let maximumKept = 8
 
@@ -180,7 +180,7 @@ enum MidgarCrashReplies {
     }
 
     /// Two dotted versions compared number by number, `2.10` after `2.9`, a missing part as zero.
-    static func compare(_ left: String, _ right: String) -> ComparisonResult {
+    package static func compare(_ left: String, _ right: String) -> ComparisonResult {
         let lhs = left.split(separator: ".").map { Int($0) ?? 0 }
         let rhs = right.split(separator: ".").map { Int($0) ?? 0 }
         for index in 0..<max(lhs.count, rhs.count) {
@@ -192,7 +192,7 @@ enum MidgarCrashReplies {
         return .orderedSame
     }
 
-    static func isVersion(_ text: String) -> Bool {
+    package static func isVersion(_ text: String) -> Bool {
         text.range(of: #"^\d{1,4}(\.\d{1,4}){0,3}$"#, options: .regularExpression) != nil
     }
 

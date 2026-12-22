@@ -51,6 +51,24 @@ private actor TokenCounter {
         #expect(UUID(uuidString: requestID) != nil)
     }
 
+    @Test func sendsARawBodyByteForByteUnderItsOwnType() async throws {
+        let host = HTTPTestHost()
+        host.enqueue([.json(200, "{\"ok\":true,\"version\":\"1\"}")])
+        let picture = Data([0xFF, 0xD8, 0xFF, 0x00, 0x22, 0xD9])
+
+        let _: Pong = try await makeStubClient(host).send(MidgarRequest(
+            service: "board",
+            path: "threads/1/pictures/2",
+            method: .put,
+            body: Note(name: "never sent"),
+            rawBody: MidgarRequest.RawBody(data: picture, contentType: "image/jpeg")
+        ))
+
+        let sent = try #require(host.requests.first)
+        #expect(sent.body == picture)
+        #expect(sent.headers["Content-Type"] == "image/jpeg")
+    }
+
     @Test func marksATestInstallAndOnlyATestInstall() async throws {
         for (answer, expected) in [(Bool?.some(true), Optional("1")), (false, nil), (nil, nil)] {
             let host = HTTPTestHost()

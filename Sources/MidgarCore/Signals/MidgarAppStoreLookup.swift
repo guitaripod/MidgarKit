@@ -4,15 +4,20 @@ import FoundationNetworking
 #endif
 
 /// Asks the App Store which version of this app it offers and where the app's page is, through Apple's public lookup (`itunes.apple.com/lookup?bundleId=`). It sends the bundle id and the device's region, nothing of the person.
-struct MidgarAppStoreLookup: Sendable {
-    struct Listing: Sendable, Equatable {
-        let version: String
-        let page: URL
+package struct MidgarAppStoreLookup: Sendable {
+    package struct Listing: Sendable, Equatable {
+        package let version: String
+        package let page: URL
+
+        package init(version: String, page: URL) {
+            self.version = version
+            self.page = page
+        }
     }
 
-    let listing: @Sendable () async -> Listing?
+    package let listing: @Sendable () async -> Listing?
 
-    static let live = MidgarAppStoreLookup {
+    package static let live = MidgarAppStoreLookup {
         guard let bundleID = Bundle.main.bundleIdentifier else {
             return nil
         }

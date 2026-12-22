@@ -15,6 +15,18 @@ private func deletions(_ harness: IdentityHarness) -> [CapturedRequest] {
     harness.host.requests.filter { $0.method == "DELETE" }
 }
 
+/// Counts notifications, which arrive on whichever thread posted them; the lock guards the only field.
+private final class Told: @unchecked Sendable {
+    private let lock = NSLock()
+    private var times = 0
+
+    var count: Int { lock.withLock { times } }
+
+    func add() {
+        lock.withLock { times += 1 }
+    }
+}
+
 @Suite struct IdentityDeleteTests {
     @Test func aKeyBoundSessionDeletesWithAnAssertionOverAFreshChallenge() async throws {
         let harness = try IdentityHarness(attested: true, shared: shared, session: keyedSession)
@@ -177,6 +189,23 @@ private func deletions(_ harness: IdentityHarness) -> [CapturedRequest] {
 
         #expect(harness.paths.last == "POST /v1/identity/mint/unverified")
         #expect(try harness.storedShared()?.midgarId == "id-new")
+    }
+
+    @Test func tellsTheRestOfTheAppOnlyOnceTheIdentityIsGone() async throws {
+        let app = "app-\(UUID().uuidString)"
+        let told = Told()
+        let observer = NotificationCenter.default.addObserver(forName: MidgarIdentity.didDeleteNotification, object: nil, queue: nil) { notice in
+            if notice.object as? String == app { told.add() }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        let harness = try IdentityHarness(appID: app, attested: false, shared: shared, session: unkeyedSession)
+        harness.enqueue(refreshReply(), .json(503, errorJSON("down")), .json(204, ""))
+
+        _ = await thrownIdentityError { try await harness.identity.deleteIdentity() }
+        #expect(told.count == 0)
+
+        try await harness.identity.deleteIdentity()
+        #expect(told.count == 1)
     }
 
     @Test func theCredentialAndAssertionNeverReachTheLogs() async throws {

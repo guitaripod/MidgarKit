@@ -80,6 +80,7 @@ extension MidgarIdentity {
             }
             dropCachedSession()
             try clearKeychainAfterDeletion()
+            NotificationCenter.default.post(name: Self.didDeleteNotification, object: appID)
             log.info("identity: deleted")
         }
     }

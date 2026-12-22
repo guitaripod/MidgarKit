@@ -9,6 +9,11 @@ public final class MidgarHTTPClient: Sendable {
     private let retryPolicy: MidgarRetryPolicy
     private let sleep: @Sendable (Duration) async throws -> Void
 
+    /// The registry slug of the app this client speaks for.
+    package var appID: String {
+        configuration.appID
+    }
+
     public convenience init(configuration: MidgarHTTPConfiguration) {
         self.init(
             configuration: configuration,
@@ -142,7 +147,10 @@ public final class MidgarHTTPClient: Sendable {
         for (name, value) in request.headers {
             urlRequest.setValue(value, forHTTPHeaderField: name)
         }
-        if let body = request.body {
+        if let raw = request.rawBody {
+            urlRequest.httpBody = raw.data
+            urlRequest.setValue(raw.contentType, forHTTPHeaderField: "Content-Type")
+        } else if let body = request.body {
             urlRequest.httpBody = try encode(body)
             urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }

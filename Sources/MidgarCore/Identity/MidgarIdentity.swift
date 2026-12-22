@@ -9,6 +9,9 @@ import FoundationNetworking
 ///
 /// App extensions run in their own process with their own bundle id, but the service checks the bundle id against the host app's registry entry: an extension must pass the host app's bundle id as `bundleID`, and its `appID` is the host's slug.
 public actor MidgarIdentity {
+    /// Posted once an app's Midgar ID is deleted, on the thread that deleted it, with the app's slug as its object, so that what the device keeps for the ID can go too.
+    public static let didDeleteNotification = Notification.Name("MidgarIdentityDidDelete")
+
     static let service = "identity"
     static let refreshMargin: TimeInterval = 60
 
