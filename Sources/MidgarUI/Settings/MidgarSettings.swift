@@ -51,33 +51,64 @@ public struct MidgarSettings<PortalCard: View>: View {
     }
 
     private var list: some View {
-        List {
-            if PortalCard.self != EmptyView.self {
-                Section {
-                    portalCard
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                }
+        #if os(macOS)
+        macForm
+        #else
+        List { groups }
+            .midgarSettingsListStyle()
+            .midgarHidingListBackground()
+        #endif
+    }
+
+    #if os(macOS)
+    /// A Mac's settings are a grouped form on the form's own background, as System Settings is, so the groups stand out in the dark too. A Mac list gives a section's footer the height of one line and cuts the rest off.
+    private var macForm: some View {
+        Form { groups }
+            .formStyle(.grouped)
+    }
+    #endif
+
+    @ViewBuilder
+    private var groups: some View {
+        if PortalCard.self != EmptyView.self {
+            Section {
+                portalCard
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             }
-            ForEach(sections) { section in
-                Section {
-                    ForEach(section.rows) { row in
-                        MidgarSettingsRowView(
-                            row: row,
-                            isBusy: model.state.busyRowIDs.contains(row.id),
-                            revision: model.state.revision,
-                            engine: model.engine
-                        )
-                    }
-                } header: {
-                    if let title = section.title { Text(verbatim: title) }
-                } footer: {
-                    if let footer = section.footer { Text(verbatim: footer).lineLimit(nil).fixedSize(horizontal: false, vertical: true) }
+        }
+        ForEach(sections) { section in
+            Section {
+                ForEach(section.rows) { row in
+                    MidgarSettingsRowView(
+                        row: row,
+                        isBusy: model.state.busyRowIDs.contains(row.id),
+                        revision: model.state.revision,
+                        engine: model.engine
+                    )
+                }
+            } header: {
+                header(of: section)
+            } footer: {
+                if let footer = section.footer {
+                    Text(verbatim: footer)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .midgarFooterAlignment()
                 }
             }
         }
-        .midgarSettingsListStyle()
-        .midgarHidingListBackground()
+    }
+
+    @ViewBuilder
+    private func header(of section: MidgarSettingsSection) -> some View {
+        if let title = section.title {
+            if section.keepsTitleCase {
+                Text(verbatim: title).textCase(nil)
+            } else {
+                Text(verbatim: title)
+            }
+        }
     }
 
     private var pendingTitle: String {
@@ -136,10 +167,21 @@ extension View {
     fileprivate func midgarSettingsListStyle() -> some View {
         #if os(iOS) || os(visionOS)
         listStyle(.insetGrouped)
-        #elseif os(macOS)
-        listStyle(.inset)
-        #else
+        #elseif !os(macOS)
         listStyle(.grouped)
+        #else
+        self
+        #endif
+    }
+
+    /// A Mac's grouped form sets footers at its trailing edge; words that run over several lines read from the leading one.
+    @ViewBuilder
+    fileprivate func midgarFooterAlignment() -> some View {
+        #if os(macOS)
+        multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        #else
+        self
         #endif
     }
 }

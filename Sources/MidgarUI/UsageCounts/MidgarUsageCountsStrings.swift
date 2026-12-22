@@ -10,7 +10,7 @@ extension MidgarUIStrings {
         String(
             localized: "Usage counts are counts, not people. Nothing in them identifies your device or you, and small numbers are never shown.",
             bundle: .module,
-            comment: "Short intro paragraph at the top of the Usage Counts screen, about anonymous analytics"
+            comment: "What anonymous usage counts are, under the on/off switch at the top of the Usage Counts screen"
         )
     }
 
@@ -18,19 +18,15 @@ extension MidgarUIStrings {
         String(
             localized: "Turning this off stops the app from sending counts and deletes any that are waiting.",
             bundle: .module,
-            comment: "Footer under the on/off switch for anonymous usage counts"
+            comment: "Last line under the on/off switch for anonymous usage counts, while it is on"
         )
-    }
-
-    static var whatThisAppSends: String {
-        String(localized: "What this app sends", bundle: .module, comment: "Section header above the list of anonymous counts the app can send")
     }
 
     static var nothingIsSent: String {
         String(
             localized: "Counts are turned off, so none of these are sent.",
             bundle: .module,
-            comment: "Footer under the list of counts while the switch is off"
+            comment: "Last line under the on/off switch while it is off, above the list of counts"
         )
     }
 
@@ -100,7 +96,7 @@ extension MidgarUIStrings {
         Bundle.module.localizedString(forKey: entry.purpose, value: entry.purpose, table: nil)
     }
 
-    /// How often one install may send an event, in words.
+    /// How often one install may send an event, in words: the title over the events it holds for.
     static func frequency(of uniqueness: MidgarSignal.Uniqueness) -> String {
         switch uniqueness {
         case .each:

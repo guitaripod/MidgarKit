@@ -30,7 +30,7 @@ import MidgarCore
     private static var screenKeys: [String] {
         let fixed = [
             MidgarUIStrings.usageCountsTitle, MidgarUIStrings.usageCountsIntro, MidgarUIStrings.usageCountsSwitchFooter,
-            MidgarUIStrings.whatThisAppSends, MidgarUIStrings.nothingIsSent, MidgarUIStrings.installWeekNote,
+            MidgarUIStrings.nothingIsSent, MidgarUIStrings.installWeekNote,
             MidgarUIStrings.thisAppsNumbers, MidgarUIStrings.weeklyActiveInstalls, MidgarUIStrings.newInstalls,
             MidgarUIStrings.allOfMidgarsNumbers, MidgarUIStrings.onOff(isEnabled: true), MidgarUIStrings.onOff(isEnabled: false),
             MidgarUIStrings.crashReports, MidgarUIStrings.crashReportsDetail, MidgarUIStrings.lastReportSent

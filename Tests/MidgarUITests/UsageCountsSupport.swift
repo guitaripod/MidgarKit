@@ -91,3 +91,6 @@ let fixtureCatalog: [MidgarSignalCatalog.Entry] = [
     .init(name: "fixture.beta", purpose: "Only beta sends this.", uniqueness: .lifetime, apps: ["beta"]),
     .init(name: "fixture.reserved", purpose: "Nothing sends this yet.", uniqueness: .each, isReserved: true)
 ]
+
+/// The fixture catalog of an app that counts its crashes, so it sends reports of them.
+let crashingCatalog = fixtureCatalog + [.init(name: "health.crashed", purpose: "How often the app crashes.", uniqueness: .each)]

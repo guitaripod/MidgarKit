@@ -312,6 +312,8 @@ public struct MidgarSettingsSection: Identifiable, Sendable {
     public var title: String?
     public var footer: String?
     public var rows: [MidgarSettingsRow]
+    /// Whether the title is shown as it is written. iOS 18 and earlier, and the Apple TV layout, put titles in capitals, which suits a word or two and not a sentence.
+    var keepsTitleCase = false
 
     public init(id: String, title: String? = nil, footer: String? = nil, rows: [MidgarSettingsRow]) {
         self.id = id

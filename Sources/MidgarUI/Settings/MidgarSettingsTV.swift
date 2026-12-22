@@ -86,14 +86,14 @@ struct MidgarSettingsTVLayout<PortalCard: View>: View {
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(theme.label.color)
                     .multilineTextAlignment(.center)
-                    .lineLimit(2)
+                    .lineLimit(described?.words == nil ? 8 : 4)
                 if let words = described?.words {
                     Text(verbatim: words)
                         .font(.body)
                         .foregroundStyle(theme.secondaryLabel.color)
                         .multilineTextAlignment(.center)
                         .lineSpacing(5)
-                        .lineLimit(7)
+                        .lineLimit(10)
                         .transition(.opacity)
                 }
                 if let address = described.flatMap({ Self.webAddress(of: $0.row) }) {
@@ -142,7 +142,7 @@ struct MidgarSettingsTVLayout<PortalCard: View>: View {
             LazyVStack(alignment: .leading, spacing: 12) {
                 ForEach(sections) { section in
                     if let header = section.title {
-                        Text(verbatim: header.uppercased())
+                        Text(verbatim: section.keepsTitleCase ? header : header.uppercased())
                             .font(.caption.weight(.semibold))
                             .tracking(1.2)
                             .foregroundStyle(theme.secondaryLabel.color)
