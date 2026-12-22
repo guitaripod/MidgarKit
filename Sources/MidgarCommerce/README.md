@@ -65,7 +65,13 @@ A purchase the customer starts on the App Store product page reaches the running
 
 ## StoreKit views
 
-`SubscriptionStoreView`, `StoreView` and `ProductView` run their own purchase sheet. Two calls make the store own the result: `purchaseOptions()` returns `.appAccountToken(<Midgar ID>)` for the view's `.inAppPurchaseOptions`, and `complete(_:)` takes the `Product.PurchaseResult` from `.onInAppPurchaseCompletion` through the same path as `purchase(_:)` (verification, report queue, finish, signal, events). `complete` refuses a product the store is not configured with. MidgarCommerceUI wraps both in `.midgarPurchases(store:onEvent:)`.
+`SubscriptionStoreView`, `StoreView` and `ProductView` run their own purchase sheet. Three calls make the store own the purchase: `noteCheckoutStarted(_:)` from `.onInAppPurchaseStart` counts its start, `purchaseOptions()` returns `.appAccountToken(<Midgar ID>)` for the view's `.inAppPurchaseOptions`, and `complete(_:of:)` takes the result from `.onInAppPurchaseCompletion` through the same path as `purchase(_:)` (verification, report queue, finish, signals, events). `complete` refuses a product the store is not configured with. MidgarCommerceUI wraps all three in `.midgarPurchases(store:onEvent:)`.
+
+A SwiftUI view with a buy button of its own calls `purchase(_:showing:)` with its `\.purchase` action, which confirms in the view's scene: `try await store.purchase(id) { options in try await purchase(product, options: options) }`.
+
+## What is counted
+
+The store counts every purchase, so an app never does. `paywall.checkout` is sent when a checkout starts and once more by how it ended (`purchased`, `pending`, `cancelled` or `failed`), whichever of the calls above ran it, a promoted purchase and a credit pack included. `paywall.purchase` is sent for a purchase made on this install and for the Ask to Buy or offer code it was waiting for. StoreKit throws some cancels instead of returning them; they end as `cancelled` and `purchase` returns `.cancelled`, so an app shows no error for them. An app that sends either event itself counts everything twice, which `midgar signals coverage` reports.
 
 ## Trial policy
 

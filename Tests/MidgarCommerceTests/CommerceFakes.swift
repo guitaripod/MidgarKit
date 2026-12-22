@@ -61,7 +61,7 @@ final class FinishLog: @unchecked Sendable {
 /// A scripted StoreKit. Every field is touched only inside `lock`; the update stream is created once and buffers unread values.
 final class FakeStoreKit: MidgarStoreKit, @unchecked Sendable {
     private let lock = NSLock()
-    private var outcomes: [StorePurchaseOutcome] = []
+    private var outcomes: [Result<StorePurchaseOutcome, any Error>] = []
     private var current: [StoreVerification] = []
     private var purchaseCalls: [(productID: String, token: UUID?, confirmed: Bool)] = []
     private var syncCalls = 0
@@ -82,7 +82,8 @@ final class FakeStoreKit: MidgarStoreKit, @unchecked Sendable {
     var purchases: [(productID: String, token: UUID?, confirmed: Bool)] { lock.withLock { purchaseCalls } }
     var syncCount: Int { lock.withLock { syncCalls } }
 
-    func queue(_ outcome: StorePurchaseOutcome) { lock.withLock { outcomes.append(outcome) } }
+    func queue(_ outcome: StorePurchaseOutcome) { lock.withLock { outcomes.append(.success(outcome)) } }
+    func fail(_ error: any Error) { lock.withLock { outcomes.append(.failure(error)) } }
     func setCurrent(_ verifications: [StoreVerification]) { lock.withLock { current = verifications } }
     func emit(_ verification: StoreVerification) { continuation.yield(verification) }
     func intend(_ productID: String) { intentContinuation.yield(productID) }
@@ -95,9 +96,9 @@ final class FakeStoreKit: MidgarStoreKit, @unchecked Sendable {
     }
 
     func purchase(productID: String, appAccountToken: UUID?, confirmation: StoreConfirmation?) async throws -> StorePurchaseOutcome {
-        lock.withLock {
+        try lock.withLock {
             purchaseCalls.append((productID, appAccountToken, confirmation != nil))
-            return outcomes.isEmpty ? .userCancelled : outcomes.removeFirst()
+            return outcomes.isEmpty ? .userCancelled : try outcomes.removeFirst().get()
         }
     }
 
@@ -164,10 +165,39 @@ actor NoteCapture {
 }
 
 actor SignalCapture {
-    private(set) var events: [(name: String, props: [String: MidgarSignalValue])] = []
+    private var signals: [MidgarSignal] = []
+
+    /// The products bought, as `paywall.purchase` counted them.
+    var purchases: [String] {
+        signals.compactMap { signal in
+            guard case .paywallPurchase(let product) = signal else {
+                return nil
+            }
+            return product
+        }
+    }
+
+    /// What `paywall.checkout` counted, in order.
+    var checkouts: [Checkout] {
+        signals.compactMap { signal in
+            guard case .paywallCheckout(let outcome, let product) = signal else {
+                return nil
+            }
+            return Checkout(outcome: outcome, product: product)
+        }
+    }
 
     func record(_ signal: MidgarSignal) {
-        events.append((signal.name, signal.props))
+        signals.append(signal)
+    }
+
+    struct Checkout: Equatable {
+        let outcome: MidgarSignal.Outcome
+        let product: String
+
+        static func pro(_ outcome: MidgarSignal.Outcome) -> Checkout {
+            Checkout(outcome: outcome, product: Products.pro)
+        }
     }
 }
 

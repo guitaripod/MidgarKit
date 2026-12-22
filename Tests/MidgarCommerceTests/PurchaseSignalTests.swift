@@ -21,20 +21,20 @@ import Testing
 
         #expect(await h.store.isEntitled(to: "pro"))
         #expect(h.ledger.reports == ["jws-40-active"])
-        #expect(await h.signals.events.isEmpty)
+        #expect(await h.signals.purchases.isEmpty)
     }
 
     @Test func anApprovedAskToBuyStartedHereCountsOnce() async throws {
         let h = StoreHarness()
         h.storeKit.queue(.pending)
         #expect(try await h.store.purchase(Products.pro) == .pending)
-        #expect(await h.signals.events.isEmpty)
+        #expect(await h.signals.purchases.isEmpty)
 
         await arrive(h.transaction(id: 41), in: h)
-        #expect(await h.signals.events.map(\.name) == ["paywall.purchase"])
+        #expect(await h.signals.purchases == [Products.pro])
 
         await arrive(h.transaction(id: 42), in: h)
-        #expect(await h.signals.events.count == 1)
+        #expect(await h.signals.purchases.count == 1)
     }
 
     @Test func anApprovalIsWaitedForAcrossARelaunch() async throws {
@@ -46,7 +46,7 @@ import Testing
         let relaunched = StoreHarness(directory: directory)
         await arrive(relaunched.transaction(id: 43), in: relaunched)
 
-        #expect(await relaunched.signals.events.count == 1)
+        #expect(await relaunched.signals.purchases.count == 1)
         #expect(CommerceStorage(directory: directory, appID: "app-test").load().awaited == nil)
     }
 
@@ -57,7 +57,7 @@ import Testing
 
         await arrive(h.transaction(id: 44, product: Products.monthly, kind: .autoRenewableSubscription, expires: commerceEpoch.addingTimeInterval(30 * day)), in: h)
 
-        #expect(await h.signals.events.isEmpty)
+        #expect(await h.signals.purchases.isEmpty)
     }
 
     @Test func anApprovalThatComesAfterAMonthIsNoLongerWaitedFor() async throws {
@@ -68,16 +68,18 @@ import Testing
 
         await arrive(h.transaction(id: 45), in: h)
 
-        #expect(await h.signals.events.isEmpty)
+        #expect(await h.signals.purchases.isEmpty)
     }
 
-    @Test func aPendingPurchaseFromAStoreKitViewWaitsForAnyProduct() async throws {
+    @Test func aPendingPurchaseFromAStoreKitViewIsWaitedForByItsProduct() async throws {
         let h = StoreHarness()
-        #expect(try await h.store.complete(StorePurchaseOutcome.pending) == .pending)
+        #expect(try await h.store.complete(.success(.pending), of: Products.monthly) == .pending)
 
+        await arrive(h.transaction(id: 45), in: h)
+        #expect(await h.signals.purchases.isEmpty)
         await arrive(h.transaction(id: 46, product: Products.monthly, kind: .autoRenewableSubscription, expires: commerceEpoch.addingTimeInterval(30 * day)), in: h)
 
-        #expect(await h.signals.events.count == 1)
+        #expect(await h.signals.purchases == [Products.monthly])
     }
 
     @Test func aRedemptionIsWaitedForOnlyBriefly() async throws {
@@ -87,7 +89,7 @@ import Testing
 
         await arrive(h.transaction(id: 47), in: h)
 
-        #expect(await h.signals.events.isEmpty)
+        #expect(await h.signals.purchases.isEmpty)
     }
 
     @Test func aPurchaseThatSucceedsHereAfterAPendingOneLeavesNothingWaiting() async throws {
@@ -98,11 +100,25 @@ import Testing
         h.storeKit.setCurrent([.verified(bought)])
         h.storeKit.queue(.success(.verified(bought)))
         #expect(try await h.store.purchase(Products.pro) == .purchased)
-        #expect(await h.signals.events.count == 1)
+        #expect(await h.signals.purchases.count == 1)
 
         await arrive(h.transaction(id: 49), in: h)
 
-        #expect(await h.signals.events.count == 1)
+        #expect(await h.signals.purchases.count == 1)
+    }
+
+    @Test func aPurchaseTheListenerDeliversBeforeThePurchaseCallReturnsCountsOnce() async throws {
+        let h = StoreHarness()
+        h.storeKit.queue(.pending)
+        #expect(try await h.store.purchase(Products.pro) == .pending)
+        let bought = h.transaction(id: 50)
+        await arrive(bought, in: h)
+        #expect(await h.signals.purchases == [Products.pro])
+
+        h.storeKit.queue(.success(.verified(bought)))
+        #expect(try await h.store.purchase(Products.pro) == .purchased)
+
+        #expect(await h.signals.purchases == [Products.pro])
     }
 
     @Test func aRenewalOrARefundIsNeverCountedEvenWhileAPurchaseIsWaitedFor() async throws {
@@ -112,6 +128,6 @@ import Testing
         await arrive(h.transaction(id: 51, original: 50, product: Products.monthly, kind: .autoRenewableSubscription, expires: commerceEpoch.addingTimeInterval(30 * day)), in: h)
         await arrive(h.transaction(id: 52, revoked: commerceEpoch), in: h)
 
-        #expect(await h.signals.events.isEmpty)
+        #expect(await h.signals.purchases.isEmpty)
     }
 }

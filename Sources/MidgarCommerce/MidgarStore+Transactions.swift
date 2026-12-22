@@ -33,7 +33,7 @@ extension MidgarStore {
         }
         await finishOnce(transaction)
         let isNewPurchase = Self.isNewPurchase(transaction)
-        if isMadeHere(transaction, origin: origin, isNewPurchase: isNewPurchase) {
+        if isMadeHere(transaction, origin: origin, isNewPurchase: isNewPurchase), countedPurchases.insert(transaction.id).inserted {
             await signal(.paywallPurchase(product: transaction.productID))
             await note(.purchased)
         }

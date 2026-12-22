@@ -69,7 +69,7 @@ final class BundleToken {}
         }
         #expect(token == UUID(uuidString: FakeIdentity.first))
         #expect(live.session.allTransactions().count == 1)
-        #expect(await live.signals.events.count == 1)
+        #expect(await live.signals.purchases.count == 1)
         #expect(live.ledger.reports.isEmpty)
         await live.store.stop()
     }
@@ -88,7 +88,7 @@ final class BundleToken {}
             }
             return expiry > firstExpiry
         })
-        #expect(await live.signals.events.count == 1)
+        #expect(await live.signals.purchases.count == 1)
         await live.store.stop()
     }
 

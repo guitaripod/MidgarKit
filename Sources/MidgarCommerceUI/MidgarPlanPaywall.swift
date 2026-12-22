@@ -28,7 +28,7 @@ enum MidgarPaywallArrangement: Equatable {
 ///
 /// The picker marks the selected plan and states, from StoreKit prices, what the longer plans save against monthly and how many years of the yearly plan the one-time product costs. A free trial the customer may use (``MidgarTrialPolicy``) gets a timeline of today, the reminder and the first charge. The content scrolls above a pinned purchase bar with the guideline 3.1.2 footer, in two columns when the window is wide.
 ///
-/// Every purchase goes through the ``MidgarStore``: the purchase options carry the Midgar ID as `appAccountToken` and the result goes to ``MidgarStore/complete(_:)``, so verification, the ledger report queue and the entitlements are the same as for ``MidgarStore/purchase(_:)``. Restore runs ``MidgarStore/restore()``. visionOS needs nothing extra, because the StoreKit purchase action confirms in the view's own scene.
+/// Every purchase goes through ``MidgarStore/purchase(_:showing:)``: the store gives it the Midgar ID as `appAccountToken`, and verification, the ledger report queue, the signals and the entitlements are the same as for ``MidgarStore/purchase(_:)``. Restore runs ``MidgarStore/restore()``. visionOS needs nothing extra, because the StoreKit purchase action confirms in the view's own scene.
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
 public struct MidgarPlanPaywall: View {
     private let configuration: MidgarPlanPaywallConfiguration

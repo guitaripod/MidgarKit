@@ -25,10 +25,7 @@ import AppKit
         #expect(h.ledger.reports == ["jws-1-active"])
         #expect(h.pendingReports.isEmpty)
         #expect(await h.store.isEntitled(to: "pro"))
-        let events = await h.signals.events
-        #expect(events.count == 1)
-        #expect(events.first?.name == "paywall.purchase")
-        #expect(events.first?.props["product"] == .string(Products.pro))
+        #expect(await h.signals.purchases == [Products.pro])
     }
 
     @Test func aPurchaseTheCustomerMadeMakesThemAPayerForTheReviewPolicy() async throws {
@@ -117,7 +114,7 @@ import AppKit
         #expect(h.ledger.reports.isEmpty)
         #expect(!(await h.store.isEntitled(to: "pro")))
         #expect(h.logs.lines.contains { $0.contains("unverified") })
-        #expect(await h.signals.events.isEmpty)
+        #expect(await h.signals.purchases.isEmpty)
         var iterator = events.makeAsyncIterator()
         #expect(await iterator.next() == .refused(productID: Products.pro))
     }
@@ -153,7 +150,7 @@ import AppKit
         await h.store.refresh()
 
         #expect(h.finishes.ids == [1])
-        #expect(await h.signals.events.count == 1)
+        #expect(await h.signals.purchases.count == 1)
     }
 
     @Test func xcodeSignedAndFamilySharedTransactionsAreNeverReported() async throws {
@@ -200,7 +197,7 @@ import AppKit
         #expect(h.finishes.ids == [1])
         #expect(h.ledger.reports == ["jws-1-active"])
         #expect(await h.store.isEntitled(to: "pro"))
-        #expect(await h.signals.events.count == 1)
+        #expect(await h.signals.purchases.count == 1)
         var iterator = events.makeAsyncIterator()
         #expect(await iterator.next() == .entitlementsChanged)
     }

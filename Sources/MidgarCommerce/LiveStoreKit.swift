@@ -32,17 +32,7 @@ actor LiveStoreKit: MidgarStoreKit {
         if let appAccountToken {
             options.insert(.appAccountToken(appAccountToken))
         }
-        let result = try await Self.purchase(product, options: options, confirmation: confirmation)
-        switch result {
-        case .success(let verification):
-            return .success(Self.map(verification))
-        case .pending:
-            return .pending
-        case .userCancelled:
-            return .userCancelled
-        @unknown default:
-            throw MidgarStoreError.storeKit("StoreKit returned a purchase result this version does not know.")
-        }
+        return try Self.map(try await Self.purchase(product, options: options, confirmation: confirmation))
     }
 
     /// Runs the purchase on the main actor, confirming in the scene or window when one is given. Where the SDK offers no plain `purchase(options:)` (visionOS) a purchase without a scene is refused, and a scene or window of the wrong kind for the platform is too. Before the OS versions that offer `confirmIn` (iOS 17, macOS 15.2) the plain purchase is used.
@@ -163,6 +153,19 @@ actor LiveStoreKit: MidgarStoreKit {
             throw MidgarStoreError.unknownProduct(id)
         }
         return product
+    }
+
+    static func map(_ result: Product.PurchaseResult) throws -> StorePurchaseOutcome {
+        switch result {
+        case .success(let verification):
+            return .success(map(verification))
+        case .pending:
+            return .pending
+        case .userCancelled:
+            return .userCancelled
+        @unknown default:
+            throw MidgarStoreError.storeKit("StoreKit returned a purchase result this version does not know.")
+        }
     }
 
     static func map(_ result: VerificationResult<Transaction>) -> StoreVerification {

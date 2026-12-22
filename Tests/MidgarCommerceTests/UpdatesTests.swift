@@ -24,7 +24,7 @@ import Testing
         #expect(pro?.expirationDate == commerceEpoch.addingTimeInterval(60 * day))
         #expect(pro?.kind == .subscription)
         #expect(h.finishes.ids == [10, 11])
-        #expect(await h.signals.events.count == 1)
+        #expect(await h.signals.purchases.count == 1)
     }
 
     @Test func anApprovalThatStoreKitListsLateStillGrantsAndPublishesOnce() async throws {
@@ -172,7 +172,7 @@ import Testing
             }
         }
         #expect(seen.contains(.purchaseApproved(productID: Products.pro)))
-        #expect(await h.signals.events.count == 1)
+        #expect(await h.signals.purchases.count == 1)
     }
 
     @Test func anUnverifiedUpdateIsRefusedNotFinishedAndNotGranted() async throws {
@@ -193,7 +193,7 @@ import Testing
         h.storeKit.setCurrent([.verified(redeemed)])
         h.storeKit.emit(.verified(redeemed))
         #expect(await eventually { await h.store.isEntitled(to: "pro") && h.finishes.ids == [20] })
-        #expect(await eventually { await h.signals.events.count == 1 })
+        #expect(await eventually { await h.signals.purchases.count == 1 })
     }
 }
 

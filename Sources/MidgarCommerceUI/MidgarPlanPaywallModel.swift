@@ -11,7 +11,7 @@ typealias MidgarPurchaseExecutor = @MainActor (Product, Set<Product.PurchaseOpti
 
 /// The state behind a plan paywall: the plans StoreKit reports, the selected one, the purchase and restore in flight, and the toast and alert for outcomes.
 ///
-/// A purchase goes through the ``MidgarStore``: its purchase options carry the Midgar ID as `appAccountToken`, and the result goes to ``MidgarStore/complete(_:)``, so verification, the report queue, finish, the signal and the entitlements are the same as for ``MidgarStore/purchase(_:)``.
+/// A purchase goes through ``MidgarStore/purchase(_:showing:)``: the store gives it the Midgar ID as `appAccountToken`, and verification, the report queue, finish, the signals and the entitlements are the same as for ``MidgarStore/purchase(_:)``.
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
 @MainActor @Observable
 final class MidgarPlanPaywallModel {
@@ -95,7 +95,7 @@ final class MidgarPlanPaywallModel {
         selection.select(id, in: catalog, isBusy: isBusy)
     }
 
-    /// Buys the selected plan with `execute`, then hands the result to the store.
+    /// Buys the selected plan with the sheet `execute` shows.
     func purchase(using execute: MidgarPurchaseExecutor) async {
         guard let plan = selectedPlan, !isBusy else {
             return
@@ -103,13 +103,12 @@ final class MidgarPlanPaywallModel {
         isPurchasing = true
         defer { isPurchasing = false }
         do {
-            guard let product = try await loadProduct(plan.id) else {
-                receive(.failed(message: MidgarCommerceUIStrings.purchaseFailed))
-                return
+            let outcome = try await store.purchase(plan.id) { options in
+                guard let product = try await loadProduct(plan.id) else {
+                    throw MidgarStoreError.unknownProduct(plan.id)
+                }
+                return try await execute(product, options)
             }
-            let options = await store.purchaseOptions()
-            let result = try await execute(product, options)
-            let outcome = try await store.complete(result)
             receive(MidgarPaywallEvent.event(for: .success(outcome), productID: plan.id))
         } catch {
             receive(MidgarPaywallEvent.event(for: .failure(error), productID: plan.id))

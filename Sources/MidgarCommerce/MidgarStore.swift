@@ -42,6 +42,8 @@ public actor MidgarStore {
     var resolvedEnvironment: StoreEnvironment?
     var seenTransactions: Set<String> = []
     var finishedTransactions: Set<String> = []
+    /// The transactions counted as `paywall.purchase` in this run, so one that arrives by both the updates listener and the purchase call counts once.
+    var countedPurchases: Set<UInt64> = []
     var syncTask: Task<Void, Never>?
     var rerunRequested = false
     var retryTask: Task<Void, Never>?
@@ -219,51 +221,14 @@ public actor MidgarStore {
 
     /// The one purchase path every public variant goes through: the account token, the verified-transaction handling and the events are the same whatever confirms the sheet.
     func purchase(_ productID: String, confirmation: StoreConfirmation?) async throws -> MidgarPurchaseResult {
-        switch try await purchaseReceipt(productID, confirmation: confirmation) {
-        case .purchased:
-            return .purchased
-        case .pending:
-            return .pending
-        case .cancelled:
-            return .cancelled
-        }
+        try await purchaseReceipt(productID, confirmation: confirmation).result
     }
 
     /// ``purchase(_:confirmation:)`` with the verified transaction handed back, for callers that must tell another service about the purchase (MidgarCredits validates a credit pack with it). The transaction has already been queued, finished and granted when this returns.
     func purchaseReceipt(_ productID: String, confirmation: StoreConfirmation?) async throws -> MidgarReceiptResult {
-        try requirePurchases()
-        guard handledProducts.contains(productID) else {
-            throw MidgarStoreError.unknownProduct(productID)
-        }
-        let token = await accountToken()
-        let outcome: StorePurchaseOutcome
-        do {
-            outcome = try await storeKit.purchase(productID: productID, appAccountToken: token, confirmation: confirmation)
-        } catch let error as MidgarStoreError {
-            MidgarStoreFault.report(error, domain: .purchase, operation: "purchase failed")
-            throw error
-        } catch {
-            MidgarStoreFault.report(error, domain: .purchase, operation: "purchase failed")
-            throw MidgarStoreError.storeKit(String(describing: error))
-        }
-        switch outcome {
-        case .pending:
-            log("commerce: purchase of \(productID) is pending approval")
-            expectPurchase(of: productID, for: Self.approvalLifetime)
-            return .pending
-        case .userCancelled:
-            return .cancelled
-        case .success(let verification):
-            do {
-                try await handle(verification, origin: .purchase)
-            } catch {
-                MidgarStoreFault.report(error, domain: .purchase, operation: "purchase could not be verified")
-                throw error
-            }
-            guard case .verified(let transaction) = verification else {
-                throw MidgarStoreError.unverifiedTransaction(productID: productID)
-            }
-            return .purchased(MidgarPurchaseReceipt(transaction))
+        try await checkout(productID) {
+            let token = await accountToken()
+            return try await storeKit.purchase(productID: productID, appAccountToken: token, confirmation: confirmation)
         }
     }
 
@@ -319,15 +284,16 @@ public actor MidgarStore {
         guard configuration.mode == .purchases else {
             throw MidgarStoreError.readOnly
         }
-        await expectPurchase(of: nil, for: Self.redemptionLifetime)
         do {
             if #available(iOS 27.0, visionOS 27.0, *) {
+                await expectPurchase(of: nil, for: Self.redemptionLifetime)
                 let result = try await AppStore.presentOfferCodeRedeemSheet(from: viewController)
                 try await handle(LiveStoreKit.map(result), origin: .update)
             } else {
                 guard let scene = viewController.view.window?.windowScene else {
                     throw MidgarStoreError.unsupportedPlatform
                 }
+                await expectPurchase(of: nil, for: Self.redemptionLifetime)
                 try await AppStore.presentOfferCodeRedeemSheet(in: scene)
                 await refresh()
             }
