@@ -4,7 +4,7 @@ import StoreKit
 
 /// The `error.hit` a failed store operation carries: the domain of the operation and the code from the closed set that fits the error, or no code when the person cancelled.
 enum MidgarStoreFault {
-    /// The code for a failure. A cancelled request, a StoreKit `userCancelled` answer or a cancelled App Store sign-in is the person changing their mind, not a failure, so it has none.
+    /// The code for a failure. A cancelled request, a StoreKit `userCancelled` answer or a cancelled App Store sign-in is the person changing their mind, not a failure, so it has none. Nor has a request that never left because there was no session to sign it with: ``MidgarIdentity`` has already counted why.
     static func code(for error: any Error) -> MidgarSignal.FaultCode? {
         if error is CancellationError {
             return nil
@@ -51,9 +51,9 @@ enum MidgarStoreFault {
             return .denied
         case .rateLimited, .server:
             return .server
-        case .decoding, .invalidRequest, .tokenUnavailable:
+        case .decoding, .invalidRequest:
             return .unknown
-        case .cancelled:
+        case .cancelled, .tokenUnavailable:
             return nil
         }
     }
@@ -100,11 +100,11 @@ enum MidgarStoreFault {
         return .unknown
     }
 
-    /// Writes one failed store operation to the log and counts it once a day as `error.hit`. The message names the operation, never a product id or a customer.
-    static func report(_ error: any Error, domain: MidgarSignal.FaultDomain, operation: String) {
+    /// Writes one failed store operation to the log and counts it once a day as `error.hit`. The message names the operation, never a product id or a customer. `felt` is false for work the person did not ask for.
+    static func report(_ error: any Error, domain: MidgarSignal.FaultDomain, operation: String, felt: Bool = true) {
         guard let code = code(for: error) else {
             return
         }
-        MidgarLog.failure(domain, code, "commerce: \(operation)", category: .commerce)
+        MidgarLog.failure(domain, code, "commerce: \(operation)", category: .commerce, felt: felt)
     }
 }

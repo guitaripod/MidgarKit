@@ -369,11 +369,11 @@ extension MidgarIdentity {
         }
     }
 
-    /// Writes one failed session flow to the log and counts it once a day as `error.hit` under domain `network`. The message names the failure case, never a token, credential or Midgar ID.
+    /// Writes one failed session flow to the log and counts it once a day as `error.hit` under domain `network`. The message names the failure case, never a token, credential or Midgar ID. A session is made ahead of need and nobody sees it fail, so it is not noted as friction; a request the person made that fails for want of one reports itself.
     func reportFault(_ error: any Error) {
         guard let code = Self.faultCode(for: error) else {
             return
         }
-        MidgarLog.failure(.network, code, "identity: no session (\(Self.failureKind(error)))", category: .account)
+        MidgarLog.failure(.network, code, "identity: no session (\(Self.failureKind(error)))", category: .account, felt: false)
     }
 }

@@ -65,6 +65,14 @@ private struct CrashDay: MidgarDiagnosticPayload {
         #expect(recorder.contains(.failure, domain: .import))
     }
 
+    @Test func aFailureNobodySawIsCountedButIsNotFriction() {
+        let recorder = FrictionRecorder()
+
+        MidgarLog.failure(.setup, .corrupt, "friction test", felt: false)
+
+        #expect(!recorder.contains(.failure, domain: .setup))
+    }
+
     @Test func aDayWithACrashIsNotedAsFriction() async {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }

@@ -104,7 +104,7 @@ extension MidgarStore {
         }
     }
 
-    /// Fetches the ledger's entitlements for this Midgar ID and keeps them with the time. When the ledger cannot answer the last snapshot stays, and with `reportingFailure` the failure is counted as `error.hit` if the app stayed in front of the person while the request ran (``AppPresence``): one iOS cut off by suspending the app says nothing about the ledger. A snapshot for another Midgar ID or another environment is discarded first, so it can never grant anything.
+    /// Fetches the ledger's entitlements for this Midgar ID and keeps them with the time. When the ledger cannot answer the last snapshot stays, and with `reportingFailure` the failure is counted as `error.hit` if the app stayed in front of the person while the request ran (``AppPresence``): one iOS cut off by suspending the app says nothing about the ledger. It is never friction (``MidgarFriction``): the app asks by itself at every return to the front, and someone who opens a music player offline has not had a purchase fail. A snapshot for another Midgar ID or another environment is discarded first, so it can never grant anything.
     func refreshLedger(reportingFailure: Bool) async {
         let current: String
         do {
@@ -133,7 +133,7 @@ extension MidgarStore {
         } catch {
             log("commerce: the ledger entitlements are unavailable (\(Self.describe(error))), using the cache and StoreKit")
             if reportingFailure, presence.stayedInFront(since: mark) {
-                MidgarStoreFault.report(error, domain: .restore, operation: "entitlement refresh failed")
+                MidgarStoreFault.report(error, domain: .restore, operation: "entitlement refresh failed", felt: false)
             }
         }
     }

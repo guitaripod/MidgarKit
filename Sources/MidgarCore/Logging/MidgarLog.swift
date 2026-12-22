@@ -46,9 +46,15 @@ public enum MidgarLog {
     }
 
     /// A failure the person ran into: written to the log as an error, noted as ``MidgarFriction`` so no review is asked while it stings, and counted once a day for this install as `error.hit`, by what failed and why, both from fixed lists. The message stays in the log on the device and is never sent.
-    public static func failure(_ domain: MidgarSignal.FaultDomain, _ code: MidgarSignal.FaultCode, _ message: String, category: Category = .general) {
+    ///
+    /// Pass `felt: false` for work nobody asked for that failed out of sight, such as a refresh the app makes by itself: it is written and counted all the same, but it soured nothing, so it holds no review ask back.
+    public static func failure(
+        _ domain: MidgarSignal.FaultDomain, _ code: MidgarSignal.FaultCode, _ message: String, category: Category = .general, felt: Bool = true
+    ) {
         record(.error, "\(domain.rawValue) \(code.rawValue): \(message)", category: category)
-        MidgarFriction.note(.failure, domain: domain)
+        if felt {
+            MidgarFriction.note(.failure, domain: domain)
+        }
         Task {
             await MidgarSignals.shared?.send(.errorHit(domain: domain, code: code))
         }
