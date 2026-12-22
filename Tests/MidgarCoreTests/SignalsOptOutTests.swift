@@ -45,6 +45,18 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: signals.diagnosticsStore.fileURL.path))
     }
 
+    @Test func turningThemOffForgetsTheScreensPassedThrough() async {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        let signals = harness.makeSignals()
+        MidgarTrailStore.shared.mark("opt_out_probe", at: Date())
+
+        signals.setEnabled(false)
+        await signals.applyConsent()
+
+        #expect(!MidgarTrailStore.shared.current.contains("opt_out_probe"))
+    }
+
     @Test func nothingIsRecordedOrSentWhileTheyAreOff() async {
         let harness = SignalsHarness()
         defer { harness.cleanUp() }

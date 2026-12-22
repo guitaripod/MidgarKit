@@ -160,6 +160,22 @@ private final class StoreStub: @unchecked Sendable {
     }
 }
 
+/// The signals of a test, for a stub that is made before them and answers with something the person does meanwhile.
+private final class RunningSignals: @unchecked Sendable {
+    private let lock = NSLock()
+    private var signals: MidgarSignals?
+
+    func run(_ signals: MidgarSignals) {
+        lock.withLock { self.signals = signals }
+    }
+
+    func turnOff() async {
+        let running = lock.withLock { signals }
+        running?.setEnabled(false)
+        await running?.applyConsent()
+    }
+}
+
 @Suite struct CrashReplyFlowTests {
     private func statusRequests(_ harness: SignalsHarness) -> [CapturedRequest] {
         harness.host.requests.filter { $0.url.path.hasSuffix("/signals/diagnostics/status") }
@@ -274,6 +290,27 @@ private final class StoreStub: @unchecked Sendable {
         #expect(recorder.replies.map(\.news) == [.fixedInUpdate(version: "2.2", storeURL: URL(string: "https://apps.apple.com/app/id6787493695")!)])
         #expect(statusRequests(harness).count == 1)
         #expect(reported(harness).isEmpty)
+    }
+
+    @Test func countsTurnedOffWhileTheAppStoreIsAskedShowNothingAndKeepNothing() async {
+        let harness = SignalsHarness()
+        defer { harness.cleanUp() }
+        let recorder = ReplyRecorder()
+        seedReported(harness, [fault(first, version: "2.1")])
+        harness.host.enqueue([.json(200, #"{"fixed":{"0123456789abcdef":"2.2"}}"#)])
+        let running = RunningSignals()
+        let lookup = MidgarAppStoreLookup {
+            await running.turnOff()
+            return MidgarAppStoreLookup.Listing(version: "2.2", page: URL(string: "https://apps.apple.com/app/id6787493695")!)
+        }
+        let signals = harness.makeSignals(appVersion: "2.1", appStore: lookup, crashReplyPresenter: recorder.present)
+        running.run(signals)
+
+        await signals.offerCrashReply()
+
+        #expect(statusRequests(harness).count == 1)
+        #expect(recorder.replies.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: signals.diagnosticsStore.fileURL.path))
     }
 
     @Test func aFaultReportedFromTheFixingVersionIsNeverCalledFixed() async {

@@ -12,7 +12,7 @@ extension MidgarSignals {
         guard !isSuppressed else {
             return
         }
-        guard let reply = await nextCrashReply(), await present(reply) else {
+        guard let reply = await nextCrashReply(), !isSuppressed, await present(reply) else {
             return
         }
         var state = diagnosticsStore.load()
@@ -20,7 +20,7 @@ extension MidgarSignals {
         diagnosticsStore.save(state)
     }
 
-    /// The reply to show now, if any, keeping what the server and the App Store answered on disk.
+    /// The reply to show now, if any, keeping what the server and the App Store answered on disk. Counts turned off while either is asked leave the emptied file empty.
     func nextCrashReply() async -> MidgarCrashReply? {
         let today = Self.dayKey(now())
         var state = diagnosticsStore.load()
@@ -37,13 +37,16 @@ extension MidgarSignals {
             return received
         }
         await learnFixes(&state, today: today)
+        guard !isSuppressed else {
+            return nil
+        }
         return await fixReply(&state, today: today)
     }
 
     /// Asks the server which open faults are fixed, once a day, and keeps the answer.
     private func learnFixes(_ state: inout MidgarDiagnosticsState, today: String) async {
         let open = MidgarCrashReplies.unresolved(state.reported)
-        guard !open.isEmpty, state.fixesAsked != today, let fixed = await fetchFixes(open.map(\.fingerprint)) else {
+        guard !open.isEmpty, state.fixesAsked != today, let fixed = await fetchFixes(open.map(\.fingerprint)), !isSuppressed else {
             return
         }
         state = diagnosticsStore.load()
