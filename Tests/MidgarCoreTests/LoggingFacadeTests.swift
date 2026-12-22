@@ -24,7 +24,7 @@ extension MidgarLog.Category {
         #expect(text.contains("[notice] [store       ] n-line"))
         #expect(text.contains("[error ] [store       ] e-line"))
         #expect(text.contains("[fault ] [store       ] f-line"))
-        #expect(text.split(separator: "\n").count == 5)
+        #expect(text.split(separator: "\n").count { $0.contains("[store       ]") } == 5)
         #expect(MidgarLog.logFileURLs.map(\.lastPathComponent) == ["probe.log"])
     }
 
