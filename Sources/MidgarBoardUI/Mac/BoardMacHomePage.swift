@@ -8,7 +8,8 @@ import MidgarUI
 final class BoardMacHomePage: BoardMacPage {
     var onBegan: ((UUID) -> Void)?
     var onOpen: ((UUID) -> Void)?
-    var onFacts: (() -> Void)?
+    /// Shows what goes along with the report as it is now.
+    var onFacts: ((BoardFactsSubject) -> Void)?
 
     private var entrance: BoardEntrance
     private lazy var meadow = BoardMacMeadow(theme: theme, height: 120)
@@ -16,7 +17,7 @@ final class BoardMacHomePage: BoardMacPage {
     private lazy var intro = centred("", .body, theme.nsSecondaryLabel)
     private lazy var trouble = centred("", .footnote, theme.nsSecondaryLabel)
     private lazy var note = centred(BoardVoice.comesAlong(model.configuration.audience), .footnote, theme.nsSecondaryLabel)
-    private lazy var facts = BoardMacFlow([BoardMacButton(BoardStrings.seeWhatGoesAlong, kind: .plain, theme: theme) { [weak self] in self?.onFacts?() }], theme: theme)
+    private lazy var facts = BoardMacFlow([BoardMacButton(BoardStrings.seeWhatGoesAlong, kind: .plain, theme: theme) { [weak self] in self?.showFacts() }], theme: theme)
     private lazy var copying = BoardMacFlow([BoardMacButton(BoardStrings.copyAddress, symbol: "doc.on.doc", kind: .quiet, theme: theme) { [weak self] in self?.copyAddress() }], theme: theme)
     private lazy var starterButtons = MidgarBoardStarter.allCases.map { starter in
         (starter: starter, button: BoardMacButton(BoardVoice.title(starter), symbol: BoardVoice.symbol(starter), kind: .choice(theme.nsSurface), theme: theme) { [weak self] in self?.begin(with: starter) })
@@ -81,6 +82,10 @@ final class BoardMacHomePage: BoardMacPage {
 
     private func centred(_ text: String, _ style: MidgarTextStyle, _ color: NSColor, isHeading: Bool = false) -> BoardMacText {
         BoardMacText(.make(text, style, color, theme: theme), theme: theme, isCentred: true, isHeading: isHeading, widest: 420)
+    }
+
+    func showFacts() {
+        onFacts?(.draft(composer.draft, through: entrance.door))
     }
 
     /// Chooses how to begin, or takes the choice back. The field then asks the question that fits.

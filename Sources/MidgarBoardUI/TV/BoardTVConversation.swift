@@ -156,7 +156,7 @@ struct BoardTVConversation: View {
     @ViewBuilder private func others(_ conversation: MidgarBoardConversation) -> some View {
         Group {
             if let context = conversation.context, !BoardVoice.facts(context).isEmpty {
-                other(BoardStrings.whatWentAlong, symbol: "info.circle") { route.places.append(.facts(of: id)) }
+                other(BoardStrings.whatWentAlong, symbol: "info.circle") { route.places.append(.facts(.sent(context))) }
                     .padding(.top, 40)
             }
             if model.offersHelper, model.helper != .unasked {
@@ -422,14 +422,13 @@ private struct BoardTVNotice: View {
 struct BoardTVFacts: View {
     @ObservedObject var route: BoardTVRoute
     let theme: MidgarTheme
-    /// The conversation whose report is meant; nil shows what would go along now.
-    let conversation: UUID?
+    let subject: BoardFactsSubject
     let privacyPolicy: URL?
 
     var body: some View {
         let audience = route.model.configuration.audience
         BoardTVColumns(theme: theme) {
-            Text(conversation == nil ? BoardStrings.whatGoesAlong : BoardStrings.whatWentAlong)
+            Text(subject.title)
                 .font(theme.font(.title2))
                 .foregroundStyle(theme.label.color)
                 .accessibilityAddTraits(.isHeader)
@@ -437,7 +436,7 @@ struct BoardTVFacts: View {
                 .font(theme.font(.callout))
                 .foregroundStyle(theme.secondaryLabel.color)
         } choices: {
-            ForEach(facts) { fact in
+            ForEach(subject.facts(in: route.model)) { fact in
                 BoardTVReadable(theme: theme) {
                     HStack(alignment: .firstTextBaseline, spacing: 30) {
                         Text(fact.name)
@@ -468,15 +467,10 @@ struct BoardTVFacts: View {
             }
         }
         .task {
-            if conversation == nil {
+            if subject.isUnsent {
                 await route.model.gather()
             }
         }
-    }
-
-    private var facts: [BoardFact] {
-        let context = conversation.map { route.model.conversation($0)?.context } ?? route.model.alongside
-        return context.map(BoardVoice.facts) ?? []
     }
 }
 #endif

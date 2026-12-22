@@ -5,17 +5,16 @@ import MidgarUI
 
 /// Everything that goes along with a report, readable before it is sent and afterwards, and where all of it goes.
 final class BoardMacFactsPage: BoardMacPage {
-    /// What went along with a report that was sent; nil shows what would go along now.
-    private let sent: MidgarBoardContext?
+    private let subject: BoardFactsSubject
     private let privacyPolicy: URL?
     private lazy var card = BoardMacCard(theme: theme)
     private var shown: [BoardFact] = []
 
-    init(model: MidgarBoardModel, theme: MidgarTheme, sent: MidgarBoardContext?, privacyPolicy: URL?) {
-        self.sent = sent
+    init(model: MidgarBoardModel, theme: MidgarTheme, subject: BoardFactsSubject, privacyPolicy: URL?) {
+        self.subject = subject
         self.privacyPolicy = privacyPolicy
         super.init(model: model, theme: theme)
-        title = sent == nil ? BoardStrings.whatGoesAlong : BoardStrings.whatWentAlong
+        title = subject.title
         takesWords = false
     }
 
@@ -23,7 +22,7 @@ final class BoardMacFactsPage: BoardMacPage {
         super.viewDidLoad()
         refresh()
         model.observe(self) { [weak self] in self?.refresh() }
-        if sent == nil {
+        if subject.isUnsent {
             Task { [model] in await model.gather() }
         }
     }
@@ -31,7 +30,7 @@ final class BoardMacFactsPage: BoardMacPage {
     override func takeUpDraft() {}
 
     private func refresh() {
-        let facts = (sent ?? model.alongside).map(BoardVoice.facts) ?? []
+        let facts = subject.facts(in: model)
         guard facts != shown || pile.pieces.isEmpty else {
             return
         }

@@ -58,7 +58,7 @@ private extension BoardMacWindow {
         page.title = BoardVoice.wayIn(model.configuration.wording)
         page.onBegan = { [weak self] id in self?.begin(id) }
         page.onOpen = { [weak self] id in self?.show(id) }
-        page.onFacts = { [weak self] in self?.showFacts(nil) }
+        page.onFacts = { [weak self] report in self?.showFacts(of: report) }
         return page
     }
 
@@ -78,9 +78,9 @@ private extension BoardMacWindow {
         go(to: Array(pages.prefix(1)) + [conversationPage(id, isFresh: true)])
     }
 
-    func showFacts(_ context: MidgarBoardContext?) {
+    func showFacts(of report: BoardFactsSubject) {
         let isForKids = model.configuration.audience == .grownUps
-        go(to: pages + [BoardMacFactsPage(model: model, theme: theme, sent: context, privacyPolicy: isForKids ? nil : privacyPolicy)])
+        go(to: pages + [BoardMacFactsPage(model: model, theme: theme, subject: report, privacyPolicy: isForKids ? nil : privacyPolicy)])
     }
 
     @objc func goBack() {
@@ -184,7 +184,7 @@ extension BoardMacWindow: NSMenuDelegate {
             return
         }
         if let context = conversation.context, !BoardVoice.facts(context).isEmpty {
-            menu.addItem(BoardMacMenuItem(BoardStrings.whatWentAlong, symbol: "info.circle") { [weak self] in self?.showFacts(context) })
+            menu.addItem(BoardMacMenuItem(BoardStrings.whatWentAlong, symbol: "info.circle") { [weak self] in self?.showFacts(of: .sent(context)) })
         }
         let isOn = model.helper == .on
         if model.offersHelper {

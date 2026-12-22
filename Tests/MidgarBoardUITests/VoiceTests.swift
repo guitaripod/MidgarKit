@@ -222,6 +222,28 @@ struct VoiceTests {
         #expect(Set(facts.map(\.id)).count == facts.count)
     }
 
+    @Test("everything that is sent is listed, whatever it is")
+    func everyFact() {
+        let context = MidgarBoardContext(
+            version: "2.4.0", build: "88", channel: .testFlight, system: "iOS 27.2", device: "iPhone18,4", language: "en", textSize: "XL", assists: ["voiceover"],
+            connection: "wifi", lowPower: true, plan: "pro", crash: "abc123", starter: .slow, from: .crash
+        )
+        let sent = Mirror(reflecting: context).children.filter { child in Mirror(reflecting: child.value).children.first != nil }
+        let facts = BoardVoice.facts(context)
+        #expect(sent.count == Mirror(reflecting: context).children.count, "a new fact is missing in this test")
+        #expect(facts.count == sent.count - 1, "the version and the build are one line, everything else has its own")
+        #expect(facts.contains(BoardFact(name: BoardStrings.factStarter, value: BoardStrings.itIsSlow)))
+        #expect(facts.contains(BoardFact(name: BoardStrings.factDoor, value: BoardStrings.doorCrash)))
+        #expect(facts.last == BoardFact(name: BoardStrings.factCrash, value: "abc123"))
+    }
+
+    @Test("every way to the board has a name of its own")
+    func doors() {
+        let doors: [MidgarBoardDoor] = [.settings, .screenshot, .crash, .shortcut, .menu, .answer]
+        #expect(Set(doors.flatMap { BoardVoice.facts(MidgarBoardContext(from: $0)) }.map(\.value)).count == doors.count)
+        #expect(BoardVoice.facts(MidgarBoardContext(starter: .unknown, from: .unknown)).isEmpty)
+    }
+
     @Test("a children's app names neither GitHub nor the helper")
     func whereItGoes() {
         #expect(BoardVoice.whereItGoes(.everyone, helperReads: true).hasSuffix(BoardStrings.helperReadsToo))

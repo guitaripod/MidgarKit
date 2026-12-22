@@ -7,7 +7,7 @@ import UIKit
 final class BoardConversationPage: BoardPage {
     let id: UUID
     /// Shows what went along with the report.
-    var onFacts: ((MidgarBoardContext) -> Void)?
+    var onFacts: ((BoardFactsSubject) -> Void)?
     /// Goes on in a new conversation that begins with what this one could not take.
     var onStartedOver: ((UUID) -> Void)?
     /// The conversation is gone, here or on another device.
@@ -436,7 +436,7 @@ private extension BoardConversationPage {
     func updateMenu(_ conversation: MidgarBoardConversation) {
         var actions: [UIMenuElement] = []
         if let context = conversation.context, !BoardVoice.facts(context).isEmpty {
-            actions.append(UIAction(title: BoardStrings.whatWentAlong, image: UIImage(systemName: "info.circle")) { [weak self] _ in self?.onFacts?(context) })
+            actions.append(UIAction(title: BoardStrings.whatWentAlong, image: UIImage(systemName: "info.circle")) { [weak self] _ in self?.onFacts?(.sent(context)) })
         }
         let helper = model.helper
         if model.offersHelper {

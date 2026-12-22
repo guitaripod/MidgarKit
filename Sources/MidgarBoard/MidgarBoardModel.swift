@@ -28,8 +28,8 @@ public final class MidgarBoardModel {
     private(set) var isLoaded = false
     /// Whether the app is on screen.
     var isActive = true
-    /// What goes along with a report written now, once it is gathered.
-    public internal(set) var alongside: MidgarBoardContext?
+    /// The facts of the device that go along with a report, once they are gathered.
+    var alongside: MidgarBoardContext?
     var listing: MidgarAppStoreLookup.Listing?
     var listedAt: Date?
 

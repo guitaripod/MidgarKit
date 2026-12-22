@@ -222,6 +222,11 @@ extension MidgarBoardModel {
         update(id) { $0.context = context(crash: letter.context?.crash, starter: letter.context?.starter, from: letter.context?.from) }
     }
 
+    /// Everything that goes along with a draft that begins a conversation now, down to the crash it is about and how the person came. Nil until it is gathered.
+    public func alongside(_ draft: MidgarBoardDraft, through door: MidgarBoardDoor) -> MidgarBoardContext? {
+        alongside == nil ? nil : context(crash: draft.crash, starter: draft.starter, from: door)
+    }
+
     /// The facts of the device with how the person came, which a Kids app keeps to itself.
     private func context(crash: String?, starter: MidgarBoardStarter?, from door: MidgarBoardDoor?) -> MidgarBoardContext {
         var context = alongside ?? MidgarBoardContext()

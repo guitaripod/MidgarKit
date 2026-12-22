@@ -20,6 +20,19 @@ struct OutboxTests {
         #expect(world.model.conversations.map(\.id) == [id])
     }
 
+    @Test("can be read as a whole before it is sent, down to the crash it is about and how the person came", arguments: [MidgarBoardConfiguration.Audience.everyone, .grownUps])
+    func alongside(audience: MidgarBoardConfiguration.Audience) async throws {
+        let world = BoardWorld(audience: audience)
+        let draft = MidgarBoardDraft(text: "The clock is wrong", starter: .looks, crash: "abc123")
+        #expect(world.model.alongside(draft, through: .crash) == nil)
+        await world.model.gather()
+        let read = try #require(world.model.alongside(draft, through: .crash))
+        world.model.send(draft, through: .crash)
+        try await until("the letter arrived") { world.model.record.letters.isEmpty }
+        #expect(await world.board.letters.first?.context == read)
+        #expect(read.version == "2.4.0" && (read.crash == "abc123") == (audience == .everyone) && (read.from == .crash) == (audience == .everyone))
+    }
+
     @Test("is not sent when there is nothing in it")
     func empty() async throws {
         let world = BoardWorld()

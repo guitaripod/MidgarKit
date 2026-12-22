@@ -614,6 +614,38 @@ extension BoardStrings {
         text("Ended", "Beside Purchase in the list of facts: what the person had bought is over, such as a subscription that ran out")
     }
 
+    static var factStarter: String {
+        text("You Chose", "A fact sent with a report: the beginning the person tapped, such as It's slow")
+    }
+
+    static var factDoor: String {
+        text("Opened From", "A fact sent with a report: from where the person came to this page, such as Settings or a screenshot")
+    }
+
+    static var doorSettings: String {
+        text("Settings", "Beside Opened From in the list of facts: the person came from the app's settings")
+    }
+
+    static var doorScreenshot: String {
+        text("Screenshot", "Beside Opened From in the list of facts: the person came from the question the app asks after a screenshot")
+    }
+
+    static var doorCrash: String {
+        text("Message After a Crash", "Beside Opened From in the list of facts: the person came from the message the app shows after it crashed")
+    }
+
+    static var doorHomeScreen: String {
+        text("Home Screen", "Beside Opened From in the list of facts: the person touched and held the app's icon; use the name Apple gives the Home Screen in this language")
+    }
+
+    static var doorHelpMenu: String {
+        text("Help Menu", "Beside Opened From in the list of facts: the person came from the Mac's Help menu; use the name Apple gives it in this language")
+    }
+
+    static var doorAnswer: String {
+        text("Answer", "Beside Opened From in the list of facts: the person came from an answer to an earlier report")
+    }
+
     static var factCrash: String {
         text("Crash Report", "A fact sent with a report: the number of the crash the person came from")
     }

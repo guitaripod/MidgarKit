@@ -70,7 +70,7 @@ import Testing
 
     @Test func drawsWhatGoesAlongAndRightToLeft() async throws {
         let facts = try await window(.busy)
-        (facts.pages.first as? BoardMacHomePage)?.onFacts?()
+        (facts.pages.first as? BoardMacHomePage)?.showFacts()
         try await settle(facts)
         try draw(facts, "facts")
         BoardMacDirection.override = true

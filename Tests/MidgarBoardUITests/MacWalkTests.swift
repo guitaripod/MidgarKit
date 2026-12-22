@@ -159,10 +159,20 @@ struct MacWalkTests {
         #expect(stage.page is BoardMacHomePage)
     }
 
+    @Test("someone who comes because of a crash reads which one it is before anything is sent")
+    func factsBeforehand() async throws {
+        let stage = try await Stage(.fresh, entrance: BoardEntrance(door: .crash, crash: "abc123"))
+        try #require(stage.button(BoardStrings.seeWhatGoesAlong)).performClick(nil)
+        try await stage.settle()
+        #expect(stage.stops.contains { $0.words == "\(BoardStrings.factCrash): abc123" })
+        #expect(stage.stops.contains { $0.words == "\(BoardStrings.factDoor): \(BoardStrings.doorCrash)" })
+        #expect(await stage.board.letters.isEmpty)
+    }
+
     @Test("a children's board leads nowhere else and a closed one gives the address")
     func limits() async throws {
         let kids = try await Stage(.kids)
-        (kids.page as? BoardMacHomePage)?.onFacts?()
+        (kids.page as? BoardMacHomePage)?.showFacts()
         try await kids.settle()
         #expect(kids.page is BoardMacFactsPage)
         #expect(kids.button(BoardStrings.privacyPolicy) == nil)

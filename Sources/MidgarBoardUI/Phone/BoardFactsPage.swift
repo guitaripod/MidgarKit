@@ -7,21 +7,20 @@ import UIKit
 final class BoardFactsPage: UIViewController {
     private let model: MidgarBoardModel
     private let theme: MidgarTheme
-    /// What went along with a report that was sent; nil shows what would go along now.
-    private let sent: MidgarBoardContext?
+    private let subject: BoardFactsSubject
     private let privacyPolicy: URL?
     private let scroll = UIScrollView()
     private let content = UIStackView.board(.vertical, spacing: 0)
     private lazy var card = BoardCard(theme: theme)
     private var shown: [BoardFact] = []
 
-    init(model: MidgarBoardModel, theme: MidgarTheme, sent: MidgarBoardContext?, privacyPolicy: URL?) {
+    init(model: MidgarBoardModel, theme: MidgarTheme, subject: BoardFactsSubject, privacyPolicy: URL?) {
         self.model = model
         self.theme = theme
-        self.sent = sent
+        self.subject = subject
         self.privacyPolicy = privacyPolicy
         super.init(nibName: nil, bundle: nil)
-        title = sent == nil ? BoardStrings.whatGoesAlong : BoardStrings.whatWentAlong
+        title = subject.title
     }
 
     @available(*, unavailable)
@@ -40,13 +39,13 @@ final class BoardFactsPage: UIViewController {
         build()
         refresh()
         model.observe(self) { [weak self] in self?.refresh() }
-        if sent == nil {
+        if subject.isUnsent {
             Task { [model] in await model.gather() }
         }
     }
 
     private func refresh() {
-        let facts = (sent ?? model.alongside).map(BoardVoice.facts) ?? []
+        let facts = subject.facts(in: model)
         card.isHidden = facts.isEmpty
         guard facts != shown else {
             return

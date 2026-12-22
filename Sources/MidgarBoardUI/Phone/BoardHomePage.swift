@@ -8,7 +8,8 @@ import UIKit
 final class BoardHomePage: BoardPage {
     var onBegan: ((UUID) -> Void)?
     var onOpen: ((UUID) -> Void)?
-    var onFacts: (() -> Void)?
+    /// Shows what goes along with the report as it is now.
+    var onFacts: ((BoardFactsSubject) -> Void)?
 
     private var entrance: BoardEntrance
     private let meadow = BoardMeadowView(height: 150)
@@ -17,7 +18,7 @@ final class BoardHomePage: BoardPage {
     private lazy var trouble = BoardBalancedLabel("", .footnote, theme.uiSecondaryLabel, theme: theme)
     private lazy var starters = BoardStartersView(theme: theme)
     private lazy var note = BoardBalancedLabel(BoardVoice.comesAlong(model.configuration.audience), .footnote, theme.uiSecondaryLabel, theme: theme)
-    private lazy var factsButton = BoardButton(BoardStrings.seeWhatGoesAlong, kind: .plain, theme: theme) { [weak self] in self?.onFacts?() }
+    private lazy var factsButton = BoardButton(BoardStrings.seeWhatGoesAlong, kind: .plain, theme: theme) { [weak self] in self?.showFacts() }
     private lazy var facts = UIStackView.board(.vertical, spacing: 0, [note, factsButton])
     private lazy var copying = UIStackView.board(.vertical, spacing: 0, alignment: .center, [
         BoardButton(BoardStrings.copyAddress, symbol: "doc.on.doc", kind: .choice(theme.uiSurface), theme: theme) { [weak self] in self?.copyAddress() }
@@ -96,6 +97,10 @@ final class BoardHomePage: BoardPage {
         draftChanged(composer.draft)
         view.endEditing(true)
         onBegan?(id)
+    }
+
+    func showFacts() {
+        onFacts?(.draft(composer.draft, through: entrance.door))
     }
 }
 

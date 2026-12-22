@@ -354,10 +354,22 @@ struct PhoneTests {
         #expect(stage.view("board.text") != nil)
         #expect(stage.view("board.addPicture") == nil)
         #expect(stage.button(BoardStrings.meToo) == nil)
-        stage.home?.onFacts?()
+        stage.home?.showFacts()
         try await stage.settle()
         #expect(stage.sheet.topViewController is BoardFactsPage)
         #expect(stage.button(BoardStrings.privacyPolicy) == nil)
+    }
+
+    @Test("someone who comes because of a crash reads which one it is before anything is sent")
+    func factsBeforehand() async throws {
+        let stage = try await Stage(.fresh, entrance: BoardEntrance(door: .crash, crash: "abc123"))
+        try #require(stage.button(BoardStrings.seeWhatGoesAlong)).sendActions(for: .primaryActionTriggered)
+        try await stage.settle()
+        let listed = stage.views(BoardFactRow.self).map { [$0.accessibilityLabel, $0.accessibilityValue] }
+        #expect(listed.contains([BoardStrings.factCrash, "abc123"]))
+        #expect(listed.contains([BoardStrings.factDoor, BoardStrings.doorCrash]))
+        #expect(listed.contains([BoardStrings.factStarter, BoardStrings.itCrashed]))
+        #expect(await stage.board.letters.isEmpty)
     }
 
     @Test("an address and an update lead out of an app, but never out of a children's app")

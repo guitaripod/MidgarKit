@@ -79,7 +79,7 @@ private extension BoardSheet {
             guard let self else { return }
             pushViewController(conversationPage(id, isFresh: false), animated: true)
         }
-        page.onFacts = { [weak self] in self?.showFacts(nil) }
+        page.onFacts = { [weak self] report in self?.showFacts(of: report) }
         return page
     }
 
@@ -87,7 +87,7 @@ private extension BoardSheet {
         let page = BoardConversationPage(model: model, theme: theme, id: id, isFresh: isFresh)
         page.navigationItem.backButtonDisplayMode = .minimal
         page.navigationItem.rightBarButtonItems = [closeItem()]
-        page.onFacts = { [weak self] context in self?.showFacts(context) }
+        page.onFacts = { [weak self] report in self?.showFacts(of: report) }
         page.onStartedOver = { [weak self] new in self?.begin(new) }
         page.onGone = { [weak self, weak page] in self?.leave(page) }
         return page
@@ -108,9 +108,9 @@ private extension BoardSheet {
         setViewControllers([home, conversationPage(id, isFresh: true)], animated: true)
     }
 
-    func showFacts(_ context: MidgarBoardContext?) {
+    func showFacts(of report: BoardFactsSubject) {
         let isForKids = model.configuration.audience == .grownUps
-        pushViewController(BoardFactsPage(model: model, theme: theme, sent: context, privacyPolicy: isForKids ? nil : privacyPolicy), animated: true)
+        pushViewController(BoardFactsPage(model: model, theme: theme, subject: report, privacyPolicy: isForKids ? nil : privacyPolicy), animated: true)
     }
 
     /// Goes back to the first screen from a conversation that no longer exists.

@@ -408,6 +408,35 @@ struct BoardFact: Equatable, Identifiable {
     }
 }
 
+/// The report whose facts a person reads.
+enum BoardFactsSubject: Hashable {
+    /// The one they are writing, and how they came to the board.
+    case draft(MidgarBoardDraft, through: MidgarBoardDoor)
+    /// One they sent, with what went along with it.
+    case sent(MidgarBoardContext)
+
+    var title: String {
+        switch self {
+        case .draft: BoardStrings.whatGoesAlong
+        case .sent: BoardStrings.whatWentAlong
+        }
+    }
+
+    /// Whether the facts are still to be gathered.
+    var isUnsent: Bool {
+        if case .draft = self { true } else { false }
+    }
+
+    /// Everything that is in the report besides what the person wrote and attached.
+    @MainActor
+    func facts(in model: MidgarBoardModel) -> [BoardFact] {
+        switch self {
+        case .draft(let draft, let door): model.alongside(draft, through: door).map(BoardVoice.facts) ?? []
+        case .sent(let context): BoardVoice.facts(context)
+        }
+    }
+}
+
 extension BoardVoice {
     /// Everything in a report's context, in words. A fact the device does not have is not listed.
     static func facts(_ context: MidgarBoardContext) -> [BoardFact] {
@@ -423,6 +452,8 @@ extension BoardVoice {
             (BoardStrings.factConnection, context.connection.map(connection)),
             (BoardStrings.factLowPower, context.lowPower == true ? BoardStrings.on : nil),
             (BoardStrings.factPlan, context.plan.map(plan)),
+            (BoardStrings.factStarter, context.starter.map(title)),
+            (BoardStrings.factDoor, context.from.flatMap(door)),
             (BoardStrings.factCrash, context.crash)
         ]
         return facts.compactMap { name, value in value.flatMap { $0.isEmpty ? nil : BoardFact(name: name, value: $0) } }
@@ -433,6 +464,18 @@ extension BoardVoice {
         case .appStore: "App Store"
         case .testFlight: "TestFlight"
         case .debug: BoardStrings.factDevelopment
+        case .unknown: nil
+        }
+    }
+
+    private static func door(_ door: MidgarBoardDoor) -> String? {
+        switch door {
+        case .settings: BoardStrings.doorSettings
+        case .screenshot: BoardStrings.doorScreenshot
+        case .crash: BoardStrings.doorCrash
+        case .shortcut: BoardStrings.doorHomeScreen
+        case .menu: BoardStrings.doorHelpMenu
+        case .answer: BoardStrings.doorAnswer
         case .unknown: nil
         }
     }

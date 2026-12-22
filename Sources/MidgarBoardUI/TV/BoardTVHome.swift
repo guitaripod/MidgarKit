@@ -59,7 +59,7 @@ struct BoardTVHome: View {
                 .font(theme.font(.caption))
                 .foregroundStyle(theme.secondaryLabel.color)
                 .padding(.top, 12)
-            Button(BoardStrings.seeWhatGoesAlong) { route.places.append(.facts(of: nil)) }
+            Button(BoardStrings.seeWhatGoesAlong) { route.showFacts() }
                 .buttonStyle(BoardTVButtonStyle(theme: theme, kind: .plain))
                 .font(theme.font(.caption))
                 .padding(.leading, -20)

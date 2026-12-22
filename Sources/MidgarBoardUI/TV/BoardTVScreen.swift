@@ -35,8 +35,7 @@ final class BoardTVRoute: ObservableObject {
     enum Place: Hashable {
         case writing(MidgarBoardStarter)
         case conversation(UUID)
-        /// What would go along with a report, or what went along with this conversation's.
-        case facts(of: UUID?)
+        case facts(BoardFactsSubject)
     }
 
     let model: MidgarBoardModel
@@ -66,7 +65,12 @@ final class BoardTVRoute: ObservableObject {
         model.send(draft(text, starter).worded, through: entrance.door).map(show)
     }
 
-    private func draft(_ text: String, _ starter: MidgarBoardStarter) -> MidgarBoardDraft {
+    /// Shows what goes along with a new report, before the person chose how to begin.
+    func showFacts() {
+        places.append(.facts(.draft(draft("", nil), through: entrance.door)))
+    }
+
+    private func draft(_ text: String, _ starter: MidgarBoardStarter?) -> MidgarBoardDraft {
         MidgarBoardDraft(text: text, starter: starter, crash: entrance.crash ?? model.draft(in: nil).crash)
     }
 
@@ -91,7 +95,7 @@ struct BoardTVRoot: View {
                     switch place {
                     case .writing(let starter): BoardTVWriting(route: route, theme: theme, starter: starter)
                     case .conversation(let id): BoardTVConversation(route: route, theme: theme, id: id).id(id)
-                    case .facts(let conversation): BoardTVFacts(route: route, theme: theme, conversation: conversation, privacyPolicy: privacyPolicy)
+                    case .facts(let report): BoardTVFacts(route: route, theme: theme, subject: report, privacyPolicy: privacyPolicy)
                     }
                 }
         }
