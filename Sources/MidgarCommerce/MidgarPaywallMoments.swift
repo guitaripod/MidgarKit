@@ -4,8 +4,9 @@ import MidgarCore
 /// The two commerce moments the rest of an app reacts to: a paywall came on screen, and the customer bought something.
 ///
 /// They are posted on a `NotificationCenter` so every ``MidgarReviewPolicy`` in the process hears them without wiring: a
-/// review prompt waits out a session in which a paywall went unanswered, and a purchase makes the customer a payer. The
-/// app reports a paywall with ``noteShown(placement:)``; ``MidgarStore`` posts a purchase itself.
+/// review prompt waits out a session in which a paywall went unanswered, and a purchase makes the customer a payer.
+/// MidgarKit's own purchase screens report themselves with the placement they are given, an app reports a purchase screen
+/// of its own with ``noteShown(placement:)``, and ``MidgarStore`` posts a purchase itself.
 public enum MidgarPaywallMoments {
     /// Posted each time a paywall comes on screen.
     public static let shown = Notification.Name("cc.midgarcorp.commerce.paywall-shown")

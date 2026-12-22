@@ -102,6 +102,7 @@ import AppKit
             MidgarPaywall(
                 groupID: Self.group,
                 store: live.store,
+                placement: .feature,
                 links: Self.links,
                 title: "Go Pro",
                 subtitle: "Everything unlocked, on every device.",
@@ -118,6 +119,7 @@ import AppKit
             MidgarStorefront(
                 productIDs: [Self.lifetime],
                 store: live.store,
+                placement: .feature,
                 links: Self.links,
                 title: "Own it forever",
                 subtitle: "One payment, no subscription.",
@@ -283,6 +285,7 @@ extension PaywallSnapshotTests {
                 systemImage: "sparkles"
             ),
             store: store,
+            placement: .feature,
             theme: PaywallSnapshotTests.theme
         ) { results.append($0) }
         let window = try present(controller)

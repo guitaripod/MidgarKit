@@ -1,5 +1,6 @@
 #if canImport(UIKit)
 import MidgarCommerce
+import MidgarCore
 import MidgarUI
 import SwiftUI
 import UIKit
@@ -27,19 +28,21 @@ public final class MidgarPaywallViewController: UIViewController, UIAdaptivePres
     private var hasCompleted = false
 
     /// - Parameters:
+    ///   - placement: Where the person opened it from: `settings`, `entry` for a button they pressed to see what is sold, `feature` or `limit` for a locked feature or a used-up allowance they ran into, `moment` for an offer the app made, `onboarding` or `launch` for the first run. The paywall counts itself as shown with it, so the app does not.
     ///   - theme: The look of the paywall. Defaults to the theme installed with `MidgarTheme.install(_:)`.
     ///   - showsCloseButton: Whether to draw a close button. Turn it off when the app puts the paywall in a navigation controller with its own.
     ///   - completion: Called once, on the main actor.
     public init(
         configuration: MidgarPaywallConfiguration,
         store: MidgarStore,
+        placement: MidgarSignal.Placement,
         theme: MidgarTheme = .current,
         trialPolicy: MidgarTrialPolicy = MidgarTrialPolicy(),
         showsCloseButton: Bool = true,
         completion: @escaping @MainActor (MidgarPaywallResult) -> Void
     ) {
         self.makeScreen = { onEvent in
-            AnyView(MidgarPaywallScreen(configuration: configuration, store: store, trialPolicy: trialPolicy, onEvent: onEvent))
+            AnyView(MidgarPaywallScreen(configuration: configuration, store: store, placement: placement, trialPolicy: trialPolicy, onEvent: onEvent))
         }
         self.theme = theme
         self.showsCloseButton = showsCloseButton
@@ -51,19 +54,21 @@ public final class MidgarPaywallViewController: UIViewController, UIAdaptivePres
     ///
     /// - Parameters:
     ///   - plans: The products to sell and the hero the app shows.
+    ///   - placement: Where the person opened it from: `settings`, `entry` for a button they pressed to see what is sold, `feature` or `limit` for a locked feature or a used-up allowance they ran into, `moment` for an offer the app made, `onboarding` or `launch` for the first run. The paywall counts itself as shown with it, so the app does not.
     ///   - theme: The look of the paywall. Defaults to the theme installed with `MidgarTheme.install(_:)`.
     ///   - showsCloseButton: Whether to draw a close button. Turn it off when the app puts the paywall in a navigation controller with its own.
     ///   - completion: Called once, on the main actor.
     public init(
         plans: MidgarPlanPaywallConfiguration,
         store: MidgarStore,
+        placement: MidgarSignal.Placement,
         theme: MidgarTheme = .current,
         trialPolicy: MidgarTrialPolicy = MidgarTrialPolicy(),
         showsCloseButton: Bool = true,
         completion: @escaping @MainActor (MidgarPaywallResult) -> Void
     ) {
         self.makeScreen = { onEvent in
-            AnyView(MidgarPlanPaywall(configuration: plans, store: store, trialPolicy: trialPolicy, onEvent: onEvent))
+            AnyView(MidgarPlanPaywall(configuration: plans, store: store, placement: placement, trialPolicy: trialPolicy, onEvent: onEvent))
         }
         self.theme = theme
         self.showsCloseButton = showsCloseButton

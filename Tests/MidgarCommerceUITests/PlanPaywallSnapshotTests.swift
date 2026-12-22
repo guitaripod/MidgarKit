@@ -79,16 +79,16 @@ extension PaywallSnapshotTests {
         let live = try await makeLive()
         for window in [("xs", CGSize(width: 375, height: 750)), ("se", CGSize(width: 375, height: 647)), ("small", CGSize(width: 320, height: 548))] {
             try await capture(
-                MidgarPlanPaywall(configuration: Self.tourConfiguration(featured: Self.monthly), store: live.store),
+                MidgarPlanPaywall(configuration: Self.tourConfiguration(featured: Self.monthly), store: live.store, placement: .feature),
                 name: "tour-paywall-\(window.0)", size: window.1
             )
             try await capture(
-                MidgarPlanPaywall(configuration: Self.tourConfiguration(), store: live.store),
+                MidgarPlanPaywall(configuration: Self.tourConfiguration(), store: live.store, placement: .feature),
                 name: "tour-paywall-trial-\(window.0)", size: window.1
             )
         }
         try await capture(
-            MidgarPlanPaywall(configuration: Self.tourConfiguration(featured: Self.lifetime), store: live.store),
+            MidgarPlanPaywall(configuration: Self.tourConfiguration(featured: Self.lifetime), store: live.store, placement: .feature),
             name: "tour-paywall-end", size: CGSize(width: 375, height: 750), scrolledToEnd: true
         )
         await live.store.stop()
@@ -99,7 +99,7 @@ extension PaywallSnapshotTests {
         let live = try await makeLive()
         for layout in Self.planLayouts {
             try await capture(
-                MidgarPlanPaywall(configuration: Self.planConfiguration, store: live.store),
+                MidgarPlanPaywall(configuration: Self.planConfiguration, store: live.store, placement: .feature),
                 name: "plan-paywall-\(layout.name)",
                 size: layout.size
             )
@@ -133,7 +133,7 @@ extension PaywallSnapshotTests {
     @Test func thePlanPaywallScrolledToTheEndShowsTheTimelineTheComparisonAndTheLegalText() async throws {
         let live = try await makeLive()
         try await capture(
-            MidgarPlanPaywall(configuration: Self.planConfiguration, store: live.store),
+            MidgarPlanPaywall(configuration: Self.planConfiguration, store: live.store, placement: .feature),
             name: "plan-paywall-scrolled",
             scrolledToEnd: true
         )
@@ -184,7 +184,7 @@ extension PaywallSnapshotTests {
 
         #expect(model.phase == .unavailable)
         #expect(model.selectedPlan == nil)
-        try await capture(MidgarPlanPaywall(configuration: configuration, store: live.store), name: "plan-paywall-unavailable", size: Self.unavailableSize)
+        try await capture(MidgarPlanPaywall(configuration: configuration, store: live.store, placement: .feature), name: "plan-paywall-unavailable", size: Self.unavailableSize)
         await live.store.stop()
     }
 
@@ -200,7 +200,7 @@ extension PaywallSnapshotTests {
     @Test func thePlanPaywallRendersAtAnAccessibilityTextSize() async throws {
         let live = try await makeLive()
         try await capture(
-            MidgarPlanPaywall(configuration: Self.planConfiguration, store: live.store).environment(\.dynamicTypeSize, .accessibility2),
+            MidgarPlanPaywall(configuration: Self.planConfiguration, store: live.store, placement: .feature).environment(\.dynamicTypeSize, .accessibility2),
             name: "plan-paywall-accessibility"
         )
         await live.store.stop()

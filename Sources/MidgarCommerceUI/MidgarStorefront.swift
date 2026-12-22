@@ -1,4 +1,5 @@
 import MidgarCommerce
+import MidgarCore
 import MidgarUI
 import StoreKit
 import SwiftUI
@@ -10,6 +11,7 @@ import SwiftUI
 public struct MidgarStorefront<Header: View>: View {
     private let productIDs: [String]
     private let store: MidgarStore
+    private let placement: MidgarSignal.Placement
     private let links: MidgarPaywallLinks
     private let header: Header
     @State private var model: MidgarPaywallModel
@@ -18,18 +20,21 @@ public struct MidgarStorefront<Header: View>: View {
     /// - Parameters:
     ///   - productIDs: The one-time products to sell, in display order. Each must be one of the store's configured products.
     ///   - store: The app's store.
+    ///   - placement: Where the person opened it from: `settings`, `entry` for a button they pressed to see what is sold, `feature` or `limit` for a locked feature or a used-up allowance they ran into, `moment` for an offer the app made, `onboarding` or `launch` for the first run. The paywall counts itself as shown with it, so the app does not.
     ///   - links: The app's Terms of Use and Privacy Policy.
     ///   - onEvent: Called on the main actor for every outcome. Close the storefront on ``MidgarPaywallEvent/isSuccess``.
     ///   - header: The header above the products.
     public init(
         productIDs: [String],
         store: MidgarStore,
+        placement: MidgarSignal.Placement,
         links: MidgarPaywallLinks,
         onEvent: @escaping @MainActor (MidgarPaywallEvent) -> Void = { _ in },
         @ViewBuilder header: () -> Header
     ) {
         self.productIDs = productIDs
         self.store = store
+        self.placement = placement
         self.links = links
         self.header = header()
         _model = State(initialValue: MidgarPaywallModel(store: store, trialPolicy: MidgarTrialPolicy(), groupID: nil, productIDs: Set(productIDs), onEvent: onEvent))
@@ -62,6 +67,7 @@ public struct MidgarStorefront<Header: View>: View {
         .midgarToast($model.toast)
         .midgarFailureAlert($model.failureMessage)
         .task { await model.loadPlans() }
+        .midgarPaywallShown(from: placement)
     }
 }
 
@@ -71,13 +77,14 @@ extension MidgarStorefront where Header == MidgarPaywallHeader {
     public init(
         productIDs: [String],
         store: MidgarStore,
+        placement: MidgarSignal.Placement,
         links: MidgarPaywallLinks,
         title: String,
         subtitle: String? = nil,
         systemImage: String? = nil,
         onEvent: @escaping @MainActor (MidgarPaywallEvent) -> Void = { _ in }
     ) {
-        self.init(productIDs: productIDs, store: store, links: links, onEvent: onEvent) {
+        self.init(productIDs: productIDs, store: store, placement: placement, links: links, onEvent: onEvent) {
             MidgarPaywallHeader(title: title, subtitle: subtitle, systemImage: systemImage)
         }
     }

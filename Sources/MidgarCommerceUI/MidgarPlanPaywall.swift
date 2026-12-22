@@ -1,4 +1,5 @@
 import MidgarCommerce
+import MidgarCore
 import MidgarUI
 import StoreKit
 import SwiftUI
@@ -33,6 +34,7 @@ enum MidgarPaywallArrangement: Equatable {
 public struct MidgarPlanPaywall: View {
     private let configuration: MidgarPlanPaywallConfiguration
     private let store: MidgarStore
+    private let placement: MidgarSignal.Placement
     private let trialPolicy: MidgarTrialPolicy
     private let dismiss: MidgarPaywallDismissButton?
     private let onEvent: @MainActor (MidgarPaywallEvent) -> Void
@@ -42,18 +44,21 @@ public struct MidgarPlanPaywall: View {
     /// - Parameters:
     ///   - configuration: The products to sell and the hero the app shows.
     ///   - store: The app's store. Its configured products must include every product of the configuration.
+    ///   - placement: Where the person opened it from: `settings`, `entry` for a button they pressed to see what is sold, `feature` or `limit` for a locked feature or a used-up allowance they ran into, `moment` for an offer the app made, `onboarding` or `launch` for the first run. The paywall counts itself as shown with it, so the app does not.
     ///   - trialPolicy: Where offers and renewal prices come from. The default asks StoreKit.
     ///   - dismiss: A button that leaves the paywall, drawn with the footer links. Pass one where the platform has no close control of its own, such as tvOS.
     ///   - onEvent: Called on the main actor for every outcome. Close the paywall on ``MidgarPaywallEvent/isSuccess``.
     public init(
         configuration: MidgarPlanPaywallConfiguration,
         store: MidgarStore,
+        placement: MidgarSignal.Placement,
         trialPolicy: MidgarTrialPolicy = MidgarTrialPolicy(),
         dismiss: MidgarPaywallDismissButton? = nil,
         onEvent: @escaping @MainActor (MidgarPaywallEvent) -> Void = { _ in }
     ) {
         self.configuration = configuration
         self.store = store
+        self.placement = placement
         self.trialPolicy = trialPolicy
         self.dismiss = dismiss
         self.onEvent = onEvent
@@ -62,6 +67,7 @@ public struct MidgarPlanPaywall: View {
     public var body: some View {
         MidgarPlanPaywallContent(configuration: configuration, store: store, trialPolicy: trialPolicy, dismiss: dismiss, onEvent: onEvent)
             .midgarTheme(accented)
+            .midgarPaywallShown(from: placement)
     }
 
     private var accented: MidgarTheme {

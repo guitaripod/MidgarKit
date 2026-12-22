@@ -1,4 +1,5 @@
 import MidgarCommerce
+import MidgarCore
 import MidgarUI
 import StoreKit
 import SwiftUI
@@ -12,6 +13,7 @@ import SwiftUI
 public struct MidgarPaywall<Marketing: View>: View {
     private let groupID: String
     private let store: MidgarStore
+    private let placement: MidgarSignal.Placement
     private let links: MidgarPaywallLinks
     private let marketing: Marketing
     @State private var model: MidgarPaywallModel
@@ -20,6 +22,7 @@ public struct MidgarPaywall<Marketing: View>: View {
     /// - Parameters:
     ///   - groupID: The subscription group id from App Store Connect.
     ///   - store: The app's store. Its configured products must include the group's subscriptions.
+    ///   - placement: Where the person opened it from: `settings`, `entry` for a button they pressed to see what is sold, `feature` or `limit` for a locked feature or a used-up allowance they ran into, `moment` for an offer the app made, `onboarding` or `launch` for the first run. The paywall counts itself as shown with it, so the app does not.
     ///   - links: The app's Terms of Use and Privacy Policy.
     ///   - trialPolicy: Where offers and renewal prices come from. The default asks StoreKit.
     ///   - onEvent: Called on the main actor for every outcome. Close the paywall on ``MidgarPaywallEvent/isSuccess``.
@@ -27,6 +30,7 @@ public struct MidgarPaywall<Marketing: View>: View {
     public init(
         groupID: String,
         store: MidgarStore,
+        placement: MidgarSignal.Placement,
         links: MidgarPaywallLinks,
         trialPolicy: MidgarTrialPolicy = MidgarTrialPolicy(),
         onEvent: @escaping @MainActor (MidgarPaywallEvent) -> Void = { _ in },
@@ -34,6 +38,7 @@ public struct MidgarPaywall<Marketing: View>: View {
     ) {
         self.groupID = groupID
         self.store = store
+        self.placement = placement
         self.links = links
         self.marketing = marketing()
         _model = State(initialValue: MidgarPaywallModel(store: store, trialPolicy: trialPolicy, groupID: groupID, onEvent: onEvent))
@@ -54,6 +59,7 @@ public struct MidgarPaywall<Marketing: View>: View {
         .midgarToast($model.toast)
         .midgarFailureAlert($model.failureMessage)
         .task { await model.loadPlans() }
+        .midgarPaywallShown(from: placement)
     }
 
     private var storeView: some View {
@@ -73,6 +79,7 @@ extension MidgarPaywall where Marketing == MidgarPaywallHeader {
     public init(
         groupID: String,
         store: MidgarStore,
+        placement: MidgarSignal.Placement,
         links: MidgarPaywallLinks,
         title: String,
         subtitle: String? = nil,
@@ -80,7 +87,7 @@ extension MidgarPaywall where Marketing == MidgarPaywallHeader {
         trialPolicy: MidgarTrialPolicy = MidgarTrialPolicy(),
         onEvent: @escaping @MainActor (MidgarPaywallEvent) -> Void = { _ in }
     ) {
-        self.init(groupID: groupID, store: store, links: links, trialPolicy: trialPolicy, onEvent: onEvent) {
+        self.init(groupID: groupID, store: store, placement: placement, links: links, trialPolicy: trialPolicy, onEvent: onEvent) {
             MidgarPaywallHeader(title: title, subtitle: subtitle, systemImage: systemImage)
         }
     }

@@ -1,5 +1,6 @@
 import MidgarCommerce
 import MidgarCommerceUI
+import MidgarCore
 import MidgarCredits
 import MidgarStage
 import MidgarUI
@@ -17,13 +18,13 @@ import SwiftUI
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
 public struct MidgarCreditStoreView: View {
     @State private var model: MidgarCreditStoreModel
-    @State private var hasNotedShown = false
     @State private var cards: [MidgarHeroCard] = []
     @State private var storeHeight: CGFloat = 0
     private let allowanceTitles: [String: String]
     private let allowancesTitle: String?
     private let unit: MidgarCreditUnit
     private let stage: MidgarPaywallStage?
+    private let placement: MidgarSignal.Placement
 
     @Environment(\.midgarTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -35,24 +36,27 @@ public struct MidgarCreditStoreView: View {
     ///   - allowancesTitle: The header over the allowances, or nil for "Free allowances".
     ///   - unit: What the app calls its credits: credits, or minutes.
     ///   - stage: The app's moving hero for the top of the store, or nil for a store without one.
+    ///   - placement: Where the person opened the store from, with which it counts itself as shown. Nil reads as `limit` with a shortfall and as `feature` without one. A store that is a page of a paywall takes the paywall's own, so one visit counts once.
     public init(
         credits: any MidgarCreditStoreSource, shortfall: Int? = nil, allowanceTitles: [String: String] = [:],
-        allowancesTitle: String? = nil, unit: MidgarCreditUnit = .credits, stage: MidgarPaywallStage? = nil
+        allowancesTitle: String? = nil, unit: MidgarCreditUnit = .credits, stage: MidgarPaywallStage? = nil,
+        placement: MidgarSignal.Placement? = nil
     ) {
         self.init(
             model: MidgarCreditStoreModel(source: credits, shortfall: shortfall), allowanceTitles: allowanceTitles,
-            allowancesTitle: allowancesTitle, unit: unit, stage: stage)
+            allowancesTitle: allowancesTitle, unit: unit, stage: stage, placement: placement)
     }
 
     init(
         model: MidgarCreditStoreModel, allowanceTitles: [String: String] = [:], allowancesTitle: String? = nil,
-        unit: MidgarCreditUnit = .credits, stage: MidgarPaywallStage? = nil
+        unit: MidgarCreditUnit = .credits, stage: MidgarPaywallStage? = nil, placement: MidgarSignal.Placement? = nil
     ) {
         _model = State(initialValue: model)
         self.allowanceTitles = allowanceTitles
         self.allowancesTitle = allowancesTitle
         self.unit = unit
         self.stage = stage
+        self.placement = placement ?? (model.shortfall == nil ? .feature : .limit)
     }
 
     public var body: some View {
@@ -90,7 +94,7 @@ public struct MidgarCreditStoreView: View {
         .task { await model.observe() }
         .task { await model.load() }
         .task { cards = await stage?.cards() ?? [] }
-        .onAppear(perform: noteShownOnce)
+        .midgarPaywallShown(from: placement)
     }
 
     /// The app's hero over the balance. Its light reaches up to the top of the store, out to its edges and down behind the balance.
@@ -111,13 +115,6 @@ public struct MidgarCreditStoreView: View {
         #else
         min(max(storeHeight * 0.2, 96), 168)
         #endif
-    }
-
-    /// Reports the store once per presentation through ``MidgarPaywallMoments``: a `limit` when an action ran short of credits, otherwise a `feature`.
-    private func noteShownOnce() {
-        guard !hasNotedShown else { return }
-        hasNotedShown = true
-        MidgarPaywallMoments.noteShown(placement: model.shortfall == nil ? .feature : .limit)
     }
 
     @ViewBuilder

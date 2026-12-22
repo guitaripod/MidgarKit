@@ -6,6 +6,7 @@ The paywall parts of every Midgar app (roadmap P2.08), on top of MidgarCommerce 
 MidgarPaywall(
     groupID: "21345678",
     store: store,
+    placement: .settings,
     links: MidgarPaywallLinks(termsOfUse: termsURL, privacyPolicy: privacyURL),
     title: "Go Pro",
     subtitle: "Everything unlocked.",
@@ -32,13 +33,16 @@ MidgarPlanPaywall(
         ),
         accent: MidgarColor(hex: 0x2A9D8F)
     ),
-    store: store
+    store: store,
+    placement: .feature
 ) { event in
     if event.isSuccess { dismiss() }
 }
 ```
 
-UIKit apps use `MidgarPaywallViewController(plans:store:completion:)`.
+UIKit apps use `MidgarPaywallViewController(plans:store:placement:completion:)`.
+
+Every purchase screen here takes the `placement` it was opened from and counts itself as shown with it, once for each time it is presented (`paywall.view`), so an app does not call `MidgarPaywallMoments.noteShown(placement:)` for them.
 
 - **Plans and captions.** A product that is an auto-renewable subscription is sold as a subscription, any other as a one-time purchase. Every caption comes from `StoreProduct.price` and the storefront's currency and locale: `Save 33%` on a plan longer than a month against the monthly plan (whole percent, plain rounding), `Just $3.33 a month, billed yearly`, and `2 years of Yearly costs $79.98. Lifetime is $79.99 and never renews.` (the years round down to a half year, so the line understates what the subscription costs, and it needs the lifetime price to be at least one and a half yearly prices). Without a monthly plan there is no saving; without a yearly plan or a currency there is no comparison. Nothing is a constant.
 - **Trial timeline.** `MidgarTrialTimeline` (public, usable alone) shows today, the reminder day and the day billing starts for a free trial that `MidgarTrialPolicy` presents, so only to a customer StoreKit says may use it. The reminder step is shown only when `promisesTrialReminder` is true (the default; set it false when the app posts no reminder) and never on tvOS. The button reads `Try 1 week free` for such a plan and `Continue` otherwise.
