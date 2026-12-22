@@ -1,4 +1,5 @@
 import Foundation
+import MidgarCore
 
 /// What the review policy remembers between launches.
 public struct MidgarReviewState: Codable, Sendable, Equatable {
@@ -61,29 +62,18 @@ public struct MidgarReviewFileStorage: MidgarReviewStorage {
     public let fileURL: URL
 
     public init(appID: String, directory: URL? = nil) {
-        let base = directory ?? CommerceStorage.defaultDirectory
-        fileURL = base.appendingPathComponent("review-\(Self.safeName(appID)).json")
+        let base = directory ?? MidgarStateFile.defaultDirectory
+        fileURL = base.appendingPathComponent("review-\(MidgarStateFile.safeName(appID)).json")
     }
 
     /// The saved state, or an empty one when the file is missing or unreadable.
     public func load() -> MidgarReviewState {
-        guard let data = try? Data(contentsOf: fileURL),
-              let state = try? Self.decoder.decode(MidgarReviewState.self, from: data)
-        else {
-            return MidgarReviewState()
-        }
-        return state
+        MidgarStateFile(fileURL).load(decoder: Self.decoder) ?? MidgarReviewState()
     }
 
     @discardableResult
     public func save(_ state: MidgarReviewState) -> Bool {
-        do {
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Self.encoder.encode(state).write(to: fileURL, options: .atomic)
-            return true
-        } catch {
-            return false
-        }
+        MidgarStateFile(fileURL).save(state, encoder: Self.encoder)
     }
 
     private static var encoder: JSONEncoder {
@@ -96,10 +86,5 @@ public struct MidgarReviewFileStorage: MidgarReviewStorage {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return decoder
-    }
-
-    /// Keeps an app id from escaping the directory.
-    private static func safeName(_ appID: String) -> String {
-        String(appID.map { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") ? $0 : "_" })
     }
 }

@@ -38,20 +38,18 @@ struct MidgarDiagnosticsStore: Sendable {
     let fileURL: URL
 
     func load() -> MidgarDiagnosticsState {
-        guard let data = try? Data(contentsOf: fileURL), let state = try? JSONDecoder().decode(MidgarDiagnosticsState.self, from: data) else {
-            return MidgarDiagnosticsState()
-        }
-        return state
+        MidgarStateFile(fileURL).load() ?? MidgarDiagnosticsState()
     }
 
-    /// Replaces the file, or removes it when nothing is worth keeping.
-    func save(_ state: MidgarDiagnosticsState) {
+    /// Replaces the file, or removes it when nothing is worth keeping. Returns false when the disk refused.
+    @discardableResult
+    func save(_ state: MidgarDiagnosticsState) -> Bool {
+        let file = MidgarStateFile(fileURL)
         guard state != MidgarDiagnosticsState() else {
-            try? FileManager.default.removeItem(at: fileURL)
-            return
+            file.remove()
+            return true
         }
-        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(state).write(to: fileURL, options: .atomic)
+        return file.save(state)
     }
 }
 

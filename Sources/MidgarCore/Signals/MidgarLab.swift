@@ -58,14 +58,14 @@ struct MidgarLabState: Codable, Sendable, Equatable {
 
 /// The lab's state for one app, shared by the signals actor and the views that ask which version to show. Every field is touched only under `lock`, which is what makes the unchecked conformance sound.
 final class MidgarLab: @unchecked Sendable {
-    private let fileURL: URL
+    private let file: MidgarStateFile
     private let makeSeed: @Sendable () -> UInt64
     private let lock = NSLock()
     private var state: MidgarLabState?
     private var forced: [String: String] = [:]
 
     init(store: MidgarSignalsStore, makeSeed: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) }) {
-        fileURL = store.sibling("lab")
+        file = MidgarStateFile(store.sibling("lab"))
         self.makeSeed = makeSeed
     }
 
@@ -106,7 +106,7 @@ final class MidgarLab: @unchecked Sendable {
     func forget() {
         lock.withLock {
             state = nil
-            try? FileManager.default.removeItem(at: fileURL)
+            file.remove()
         }
     }
 
@@ -115,7 +115,7 @@ final class MidgarLab: @unchecked Sendable {
         if let state {
             return state
         }
-        if let data = try? Data(contentsOf: fileURL), let saved = try? JSONDecoder().decode(MidgarLabState.self, from: data) {
+        if let saved = file.load(MidgarLabState.self) {
             state = saved
             return saved
         }
@@ -126,11 +126,6 @@ final class MidgarLab: @unchecked Sendable {
 
     private func save(_ next: MidgarLabState) {
         state = next
-        do {
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(next).write(to: fileURL, options: .atomic)
-        } catch {
-            return
-        }
+        file.save(next)
     }
 }

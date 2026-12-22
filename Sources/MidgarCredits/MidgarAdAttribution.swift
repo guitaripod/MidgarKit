@@ -1,4 +1,5 @@
 import Foundation
+import MidgarCore
 
 #if canImport(AdServices) && !os(tvOS) && !os(watchOS)
 import AdServices
@@ -115,24 +116,16 @@ struct AdAttributionStateStore: Sendable {
     let fileURL: URL
 
     init(directory: URL?, appID: String) {
-        let base = directory ?? CreditsPendingStore.defaultDirectory
-        fileURL = base.appendingPathComponent("attribution-\(CreditsPendingStore.safeName(appID)).json")
+        let base = directory ?? MidgarStateFile.defaultDirectory
+        fileURL = base.appendingPathComponent("attribution-\(MidgarStateFile.safeName(appID)).json")
     }
 
     func load() -> AdAttributionState {
-        guard let data = try? Data(contentsOf: fileURL), let state = try? JSONDecoder().decode(AdAttributionState.self, from: data) else {
-            return AdAttributionState()
-        }
-        return state
+        MidgarStateFile(fileURL).load() ?? AdAttributionState()
     }
 
     func save(_ state: AdAttributionState) {
-        do {
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(state).write(to: fileURL, options: .atomic)
-        } catch {
-            return
-        }
+        MidgarStateFile(fileURL).save(state)
     }
 }
 

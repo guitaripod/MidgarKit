@@ -82,27 +82,21 @@ struct MidgarSignalsLedgerStore: Sendable {
 
     /// What the file holds, or an empty ledger when it is missing or unreadable.
     func load() -> MidgarSignalsLedger {
-        guard let data = try? Data(contentsOf: fileURL), let marks = try? JSONDecoder().decode([String: String].self, from: data) else {
-            return MidgarSignalsLedger()
-        }
-        return MidgarSignalsLedger(marks: marks)
+        MidgarSignalsLedger(marks: MidgarStateFile(fileURL).load() ?? [:])
     }
 
-    func save(_ ledger: MidgarSignalsLedger) {
+    /// Replaces the file, or removes it when the ledger is empty. Returns false when the disk refused.
+    @discardableResult
+    func save(_ ledger: MidgarSignalsLedger) -> Bool {
         guard !ledger.isEmpty else {
             delete()
-            return
+            return true
         }
-        do {
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(ledger.marks).write(to: fileURL, options: .atomic)
-        } catch {
-            return
-        }
+        return MidgarStateFile(fileURL).save(ledger.marks)
     }
 
     func delete() {
-        try? FileManager.default.removeItem(at: fileURL)
+        MidgarStateFile(fileURL).remove()
     }
 }
 
@@ -117,34 +111,26 @@ struct MidgarSignalsCohortStore: Sendable {
     }
 
     func load() -> String? {
-        guard let data = try? Data(contentsOf: fileURL),
-              let cohort = try? JSONDecoder().decode([String: String].self, from: data)["cohort"],
-              !cohort.isEmpty
-        else {
+        guard let cohort = MidgarStateFile(fileURL).load([String: String].self)?["cohort"], !cohort.isEmpty else {
             return nil
         }
         return cohort
     }
 
     func save(_ cohort: String) {
-        do {
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(["cohort": cohort]).write(to: fileURL, options: .atomic)
-        } catch {
-            return
-        }
+        MidgarStateFile(fileURL).save(["cohort": cohort])
     }
 }
 
 /// Whether the person lets this app send usage counts, `<directory>/signals-consent-<app>.json`. The file exists only while counts are off, so the default is on. The flag is read from any thread; the lock guards the one field, which is what makes the unchecked conformance sound.
 final class MidgarSignalsConsent: @unchecked Sendable {
-    private let fileURL: URL
+    private let file: MidgarStateFile
     private let lock = NSLock()
     private var enabled: Bool
 
     init(store: MidgarSignalsStore) {
-        fileURL = store.sibling("consent")
-        enabled = !FileManager.default.fileExists(atPath: fileURL.path)
+        file = MidgarStateFile(store.sibling("consent"))
+        enabled = file.read() == nil
     }
 
     var isEnabled: Bool {
@@ -162,14 +148,9 @@ final class MidgarSignalsConsent: @unchecked Sendable {
     /// Makes the file match the flag.
     func persist() {
         if isEnabled {
-            try? FileManager.default.removeItem(at: fileURL)
-            return
-        }
-        do {
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(#"{"enabled":false}"#.utf8).write(to: fileURL, options: .atomic)
-        } catch {
-            return
+            file.remove()
+        } else {
+            file.write(Data(#"{"enabled":false}"#.utf8))
         }
     }
 }

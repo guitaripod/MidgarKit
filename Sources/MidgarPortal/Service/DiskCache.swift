@@ -1,14 +1,18 @@
 import Foundation
 
 /// Persists the last good catalog and the last fully-enriched snapshot so the storefront paints
-/// instantly on launch and remains useful entirely offline.
+/// instantly on launch and remains useful entirely offline. An Apple TV app may write only to its caches.
 struct DiskCache {
     private let directory: URL
     private let fileManager = FileManager.default
 
     init() {
-        let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? fileManager.temporaryDirectory
+        #if os(tvOS)
+        let folder = FileManager.SearchPathDirectory.cachesDirectory
+        #else
+        let folder = FileManager.SearchPathDirectory.applicationSupportDirectory
+        #endif
+        let base = fileManager.urls(for: folder, in: .userDomainMask).first ?? fileManager.temporaryDirectory
         directory = base.appendingPathComponent("Midgar", isDirectory: true)
         try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
     }

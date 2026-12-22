@@ -95,7 +95,7 @@ enum MidgarThrow {
 
 /// The throw's file and the handler that writes it. The file is written only from the handler, as the process ends, and read once when this run starts, before anything can write it again. The lock guards the binaries the handler marks as the app's, which is what makes the unchecked conformance sound.
 final class MidgarThrowStore: @unchecked Sendable {
-    static let shared = MidgarThrowStore(fileURL: MidgarSignalsStore.defaultDirectory.appendingPathComponent("throw.json"))
+    static let shared = MidgarThrowStore(fileURL: MidgarStateFile.defaultDirectory.appendingPathComponent("throw.json"))
 
     #if canImport(ObjectiveC)
     nonisolated(unsafe) private static var earlierHandler: (@convention(c) (NSException) -> Void)?

@@ -55,7 +55,7 @@ public enum MidgarTrail {
 
 /// The trail's ring and its file. The file holds the current run's trail and is rewritten on every mark, off the caller's thread, so a crash leaves the last screens behind for the next launch to read. The lock guards the ring, which is what makes the unchecked conformance sound.
 final class MidgarTrailStore: @unchecked Sendable {
-    static let shared = MidgarTrailStore(fileURL: MidgarSignalsStore.defaultDirectory.appendingPathComponent("trail.json"))
+    static let shared = MidgarTrailStore(fileURL: MidgarStateFile.defaultDirectory.appendingPathComponent("trail.json"))
 
     private let fileURL: URL
     private let lock = NSLock()

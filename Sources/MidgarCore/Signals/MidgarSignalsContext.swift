@@ -137,22 +137,14 @@ struct MidgarSignalsContextStore: Sendable {
     }
 
     func load() -> MidgarSignalsContext? {
-        guard let data = try? Data(contentsOf: fileURL) else {
-            return nil
-        }
-        return try? JSONDecoder().decode(MidgarSignalsContext.self, from: data)
+        MidgarStateFile(fileURL).load()
     }
 
     func save(_ context: MidgarSignalsContext) {
-        do {
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(context).write(to: fileURL, options: .atomic)
-        } catch {
-            return
-        }
+        MidgarStateFile(fileURL).save(context)
     }
 
     func delete() {
-        try? FileManager.default.removeItem(at: fileURL)
+        MidgarStateFile(fileURL).remove()
     }
 }
