@@ -85,6 +85,11 @@ final class MidgarBannerWindow: UIWindow {
         view.present()
     }
 
+    /// A touch would otherwise make this window the key one. The app would lose its keyboard, and whatever looks for the app's own window, the status bar first of all, would find the banner.
+    override var canBecomeKey: Bool {
+        false
+    }
+
     /// Passes every touch outside the banner to the app underneath.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let hit = super.hitTest(point, with: event)
@@ -139,13 +144,10 @@ final class MidgarBannerHostController: UIViewController {
 
     #if !os(tvOS) && !os(visionOS)
     override var childForStatusBarStyle: UIViewController? {
-        windowScene?.windows.first(where: \.isKeyWindow)?.rootViewController
+        let app = view.window?.windowScene?.windows.first { $0.isKeyWindow && $0 !== view.window }
+        return app?.rootViewController
     }
     #endif
-
-    private var windowScene: UIWindowScene? {
-        view.window?.windowScene
-    }
 }
 
 /// The banner: its mark, the title and the message on glass, a button when there is something to do, and a close button. It leaves by itself after its lifetime, which starts again whenever a finger, a pointer or the keyboard was on it and never runs out for VoiceOver or Switch Control, or with a swipe up or the close button.
