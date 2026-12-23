@@ -1,6 +1,6 @@
 {
   "version": 6,
-  "updatedAt": "2026-10-30T21:55:34Z",
+  "updatedAt": "2026-12-23T02:53:54Z",
   "developer": {
     "name": "Midgar",
     "artistId": "1484270247"
@@ -212,7 +212,7 @@
       "bundleId": "com.guitaripod.payday",
       "slug": "pay-day",
       "name": "Pay Day: E-Invoice & Peppol",
-      "tagline": "E-invoices for Germany: ZUGFeRD and XRechnung.",
+      "tagline": "Invoices, estimates and receipts as clean PDFs.",
       "genre": "Business",
       "accent": "#16A34A",
       "platforms": [
@@ -305,8 +305,8 @@
       "appId": "6736581403",
       "bundleId": "com.marcusziade.doublekick",
       "slug": "double-kick",
-      "name": "Double Kick: Menu Translator",
-      "tagline": "Translate any restaurant menu instantly.",
+      "name": "Gluten Free Scanner: Menus",
+      "tagline": "See what you can eat, on menus and packs.",
       "genre": "Food & Drink",
       "accent": "#F97316",
       "platforms": [
@@ -435,8 +435,8 @@
       "appId": "6785542220",
       "bundleId": "com.guitaripod.helia",
       "slug": "helia",
-      "name": "Helia: UV Index & Sun Safety",
-      "tagline": "The honest solar coach.",
+      "name": "Sunscreen Reminder: Helia",
+      "tagline": "Tells you when to put sunscreen on again.",
       "genre": "Health & Fitness",
       "accent": "#F5A623",
       "platforms": [
@@ -535,7 +535,7 @@
       "appId": "6787688416",
       "bundleId": "com.guitaripod.livingdex",
       "slug": "living-dex",
-      "name": "Living Dex: Animal Identifier",
+      "name": "Bug Identifier & Dex",
       "tagline": "Point your camera, meet the animal.",
       "genre": "Education",
       "accent": "#22C55E",
