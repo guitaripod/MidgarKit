@@ -74,11 +74,28 @@ enum MidgarSidebarGallery {
                 MidgarSidebarItem(id: "server", kind: .status(MidgarSidebarStatus(symbol: "server.rack", health: .good, title: "arch", status: "Ready · Pennyroyal", tallies: ["1,284 episodes matched", "37 recaps written"]))),
                 MidgarSidebarItem(id: "trouble", kind: .status(MidgarSidebarStatus(symbol: "creditcard", health: .trouble, title: "Credits", status: "None left", isAlarming: true))),
                 MidgarSidebarItem(id: "offer", kind: .offer(MidgarSidebarOffer(symbol: "sparkles", title: "Skips that land exactly", body: "And a Previously On before you press play. Free, in about two minutes.", action: "Set Up", tint: MidgarColor(hex: 0xE5A00D)))),
+                MidgarSidebarItem(id: "write", kind: .standing(MidgarSidebarStanding(title: "Report a Bug") { standingCard(follow: $0) })),
                 MidgarSidebarItem(id: "locked.offer", kind: .offer(MidgarSidebarOffer(symbol: "wand.and.stars", title: "What to Watch tonight, picked for you", body: "Picks from your own library.", action: "Try Pro")), access: .locked(feature: "whatToWatch")),
             ]),
         ],
         footer: MidgarSidebarFooter(text: "Crucible 2.18.0 (412)", symbol: "flame")
     )
+
+    /// A stand-in for the card an app stands at the panel's foot.
+    static func standingCard(follow: @escaping @MainActor () -> Void) -> UIView {
+        var look = UIButton.Configuration.filled()
+        look.title = "Report a Bug"
+        look.subtitle = "Write to me"
+        look.image = UIImage(systemName: "ladybug.fill")
+        look.imagePadding = MidgarSidebarStyle.cardSpacing
+        look.baseBackgroundColor = UIColor(red: 0.09, green: 0.36, blue: 0.25, alpha: 1)
+        look.baseForegroundColor = .white
+        look.background.cornerRadius = MidgarSidebarStyle.cardRadius
+        look.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14)
+        let card = UIButton(configuration: look, primaryAction: UIAction { _ in follow() })
+        card.contentHorizontalAlignment = .leading
+        return card
+    }
 
     /// The pictures the gallery's items ask for: a film's still, an app's icon, posters, a face and an album's cover.
     static func image(for art: MidgarSidebarArt) -> UIImage? {

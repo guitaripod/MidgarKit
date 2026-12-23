@@ -98,6 +98,7 @@ extension MidgarBoardModel {
         await ready()
         deliver()
         if followed != nil {
+            brokenLines = 0
             follow(after: 0)
         } else if expectsNews, mayLook {
             await refresh()
@@ -108,6 +109,7 @@ extension MidgarBoardModel {
     public func rest() {
         isActive = false
         following?.cancel()
+        hangUp()
         persist()
     }
 

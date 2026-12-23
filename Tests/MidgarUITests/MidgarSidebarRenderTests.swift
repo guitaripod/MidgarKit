@@ -377,6 +377,42 @@ import UIKit
         #expect(spoken.contains { $0.hasPrefix("See Pro, Crucible Pro, Every film, skipped to the good part. A recap before every episode.") }, "\(spoken)")
     }
 
+    /// The standing card is taken out of the list and stays inside the panel under it, where the list ends, and a tap on
+    /// it goes where a tap on any item does. Without one the list has the whole panel again.
+    @Test func theStandingCardStaysAtThePanelsFoot() async throws {
+        let sizes = [Self.upright, CGSize(width: 852, height: 393)]
+        for size in sizes {
+            let (card, list, panel, ids, followed, bare) = try await withOpenPanel(size: size) { _, overlay in
+                let foot = try #require(Self.views(MidgarSidebarFoot.self, in: overlay).first)
+                let list = try #require(Self.views(MidgarSidebarList.self, in: overlay).first)
+                let button = try #require(Self.views(UIButton.self, in: foot).first)
+                var followed: [String] = []
+                overlay.panel.onSelect = { followed.append($0.id) }
+                button.sendActions(for: .primaryActionTriggered)
+                let frames = (foot.convert(foot.bounds, to: overlay.panel), list.convert(list.bounds, to: overlay.panel))
+                let listed = list.visibleCells.compactMap(\.accessibilityIdentifier)
+                var content = MidgarSidebarGallery.content
+                for index in content.sections.indices { content.sections[index].items.removeAll { $0.id == "write" } }
+                overlay.panel.show(content, standingOn: nil)
+                overlay.panel.layoutIfNeeded()
+                return (frames.0, frames.1, overlay.panel.bounds, listed, followed, (foot.isHidden, list.convert(list.bounds, to: overlay.panel).maxY))
+            }
+            #expect(card.height >= 44 && panel.insetBy(dx: MidgarSidebarStyle.footMargin - 0.5, dy: MidgarSidebarStyle.footMargin - 0.5).contains(card), "\(card) in \(panel)")
+            #expect(abs(card.minY - list.maxY - MidgarSidebarStyle.footGap) < 0.5, "\(card) under \(list)")
+            #expect(!ids.contains("sidebar.write"))
+            #expect(followed == ["write"])
+            #expect(bare.0 && abs(bare.1 - panel.maxY) < 0.5)
+        }
+    }
+
+    /// At the largest accessibility size the standing card keeps to a small part of the panel.
+    @Test func theStandingCardNeverTakesThePanelFromTheList() async throws {
+        let share = try await withOpenPanel(look: MidgarSidebarLook(textSize: .accessibilityExtraExtraExtraLarge)) { _, overlay in
+            try #require(Self.views(MidgarSidebarFoot.self, in: overlay).first).bounds.height / overlay.panel.bounds.height
+        }
+        #expect(share < 0.15, "\(share) of the panel")
+    }
+
     /// A stage whose cards carry captions tours them: the line under the headline names the card in front and follows
     /// the hand, the tier keeping its height whichever caption it shows.
     @Test func premiumToursItsCardsCaptions() async throws {

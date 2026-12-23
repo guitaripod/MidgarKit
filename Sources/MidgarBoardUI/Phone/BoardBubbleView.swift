@@ -17,6 +17,13 @@ protocol BoardRowDelegate: AnyObject {
     func rowAnswers(_ choice: String)
     func rowLetsHelper(_ isOn: Bool)
     func rowSettles(_ outcome: MidgarBoardOutcome)
+    /// Begins an answer to a message.
+    func rowReplies(to seq: Int)
+    /// Goes to the message another one answers.
+    func rowShows(_ seq: Int)
+    /// Whether messages take a heart or another reaction; a children's board has words only.
+    var rowsTakeReactions: Bool { get }
+    func rowReacts(_ reaction: MidgarBoardReaction?, to seq: Int)
     /// A row the person changed may need more room than it had.
     func rowGrew(_ row: UIView)
 }
@@ -33,6 +40,10 @@ final class BoardBubbleView: UIView {
     private lazy var face = BoardLadybugView(side: 18)
     private lazy var name = makeNote()
     private lazy var pictures = UIStackView.board(.vertical, spacing: 6)
+    private lazy var quote = makeQuote()
+    private lazy var badge = makeBadge()
+    private lazy var wordsTop = words.topAnchor.constraint(equalTo: bubble.topAnchor, constant: 10)
+    private lazy var wordsUnderQuote = words.topAnchor.constraint(equalTo: quote.bottomAnchor, constant: 6)
     private lazy var foot = makeNote()
     private lazy var buttons = UIStackView.board(.vertical, spacing: 4, alignment: .trailing)
     private var leading: NSLayoutConstraint?
@@ -85,7 +96,14 @@ final class BoardBubbleView: UIView {
     private func build() {
         bubble.layer.cornerRadius = theme.radius.card
         bubble.layer.cornerCurve = .continuous
-        bubble.fill(with: words, insets: NSDirectionalEdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
+        words.translatesAutoresizingMaskIntoConstraints = false
+        bubble.addSubview(words)
+        NSLayoutConstraint.activate([
+            wordsTop,
+            words.leadingAnchor.constraint(equalTo: bubble.leadingAnchor, constant: 14),
+            words.trailingAnchor.constraint(equalTo: bubble.trailingAnchor, constant: -14),
+            words.bottomAnchor.constraint(equalTo: bubble.bottomAnchor, constant: -10)
+        ])
         column.translatesAutoresizingMaskIntoConstraints = false
         addSubview(column)
         let leading = column.leadingAnchor.constraint(equalTo: leadingAnchor)
@@ -109,6 +127,22 @@ final class BoardBubbleView: UIView {
         return note
     }
 
+    private func makeQuote() -> BoardQuoteView {
+        let quote = BoardQuoteView(theme: theme, lines: 2)
+        quote.translatesAutoresizingMaskIntoConstraints = false
+        quote.addAction(UIAction { [weak self] _ in
+            guard let self, let seq = content?.bubble.quote?.seq else { return }
+            delegate?.rowShows(seq)
+        }, for: .touchUpInside)
+        return quote
+    }
+
+    private func makeBadge() -> BoardReactionBadge {
+        let badge = BoardReactionBadge(theme: theme)
+        badge.onTap = { [weak self] in self?.react(nil) }
+        return badge
+    }
+
     private func refresh() {
         guard let (message, place) = content else {
             return
@@ -116,7 +150,8 @@ final class BoardBubbleView: UIView {
         leading?.isActive = !isMine
         trailing?.isActive = isMine
         column.alignment = isMine ? .trailing : .leading
-        let text = showsOriginal ? message.text : message.translation ?? message.text
+        let markup = BoardVoice.markup(message, showingOriginal: showsOriginal, leadsOut: delegate?.rowsLeadOut == true)
+        let hasBubble = !markup.words.isEmpty || message.quote != nil
         var parts: [UIView] = []
         if !isMine, place.isFirst {
             showSpeaker(message.author)
@@ -126,11 +161,19 @@ final class BoardBubbleView: UIView {
             showPictures(of: message)
             parts.append(pictures)
         }
-        if !text.isEmpty {
-            showWords(text)
+        if hasBubble {
+            showWords(markup)
+            showQuote(message.quote)
             parts.append(bubble)
         }
-        if place.isLast || message.delivery != .sent || message.translation != nil {
+        if let reaction = message.mine ?? message.his, let above = parts.last {
+            parts.append(badge)
+            badge.show(reaction, isMine: message.mine != nil)
+            column.setCustomSpacing(-BoardReactionBadge.overlap, after: above)
+        } else if let last = column.arrangedSubviews.last(where: { $0 === bubble || $0 === pictures }) {
+            column.setCustomSpacing(UIStackView.spacingUseDefault, after: last)
+        }
+        if place.isLast || message.delivery != .sent || message.translation != nil || message.isEdited || message.isRead {
             showFoot(message)
             parts.append(foot)
         }
@@ -140,7 +183,7 @@ final class BoardBubbleView: UIView {
         }
         let isFocusLost = column.arrangedSubviews.contains { !parts.contains($0) && BoardFocus.rests(in: $0) }
         column.hold(parts)
-        let speaker = text.isEmpty ? parts.first { $0 === foot } : words
+        let speaker = markup.words.isEmpty ? parts.first { $0 === foot } : words
         describe(message, at: speaker)
         if isFocusLost {
             BoardFocus.move(to: speaker ?? self)
@@ -152,10 +195,32 @@ final class BoardBubbleView: UIView {
         speaker.hold(author == .helper ? [face, name] : [name])
     }
 
-    private func showWords(_ text: String) {
+    private func showWords(_ markup: BoardMarkup) {
         let ink = isMine ? theme.accent.ink.uiColor : theme.uiLabel
         bubble.backgroundColor = isMine ? theme.uiAccent : theme.uiSurface
-        words.show(text, links: delegate?.rowsLeadOut == true ? BoardLinks.find(in: text) : [], font: theme.uiFont(.body), color: ink, link: isMine ? ink : theme.accentWords.uiColor)
+        words.show(markup, font: { [theme] in theme.uiFont(.body) }, color: ink, link: isMine ? ink : theme.accentWords.uiColor)
+    }
+
+    private func showQuote(_ quoted: MidgarBoardQuote?) {
+        guard let quoted else {
+            if wordsUnderQuote.isActive {
+                wordsUnderQuote.isActive = false
+                wordsTop.isActive = true
+                quote.removeFromSuperview()
+            }
+            return
+        }
+        if quote.superview == nil {
+            bubble.addSubview(quote)
+            wordsTop.isActive = false
+            NSLayoutConstraint.activate([
+                quote.topAnchor.constraint(equalTo: bubble.topAnchor, constant: 10),
+                quote.leadingAnchor.constraint(equalTo: bubble.leadingAnchor, constant: 12),
+                quote.trailingAnchor.constraint(equalTo: bubble.trailingAnchor, constant: -14),
+                wordsUnderQuote
+            ])
+        }
+        quote.show(quoted, ink: isMine ? theme.accent.ink.uiColor : nil)
     }
 
     private func showFoot(_ message: MidgarBoardBubble) {
@@ -166,6 +231,49 @@ final class BoardBubbleView: UIView {
 
     private var trailingAlignment: NSTextAlignment {
         effectiveUserInterfaceLayoutDirection == .rightToLeft ? .left : .right
+    }
+}
+
+// MARK: - Answering and reacting
+
+extension BoardBubbleView {
+    /// Whether the message is on the board, so that another one can answer it.
+    var takesReply: Bool {
+        content?.bubble.seq != nil
+    }
+
+    /// Whether the person can put something on it: on what others wrote, not on their own words.
+    var takesReactions: Bool {
+        !isMine && takesReply && delegate?.rowsTakeReactions == true
+    }
+
+    /// Moves the message aside under a finger; its row stays where it is.
+    func pull(by distance: CGFloat) {
+        column.transform = CGAffineTransform(translationX: distance, y: 0)
+    }
+
+    func reply() {
+        content?.bubble.seq.map { delegate?.rowReplies(to: $0) }
+    }
+
+    /// A heart, or none where there was one.
+    func heart() {
+        react(content?.bubble.mine == .heart ? nil : .heart)
+    }
+
+    func react(_ reaction: MidgarBoardReaction?) {
+        guard takesReactions, let seq = content?.bubble.seq else {
+            return
+        }
+        delegate?.rowReacts(reaction, to: seq)
+    }
+
+    /// Shows for a moment that this is the message the person went to.
+    func glow() {
+        let target = content?.bubble.text.isEmpty == true && content?.bubble.quote == nil ? pictures : bubble
+        let glow = CABasicAnimation(keyPath: "opacity")
+        (glow.fromValue, glow.toValue, glow.duration, glow.autoreverses, glow.repeatCount) = (1, 0.45, 0.22, true, 2)
+        target.layer.add(glow, forKey: "glow")
     }
 }
 
@@ -253,10 +361,31 @@ extension BoardBubbleView: UIContextMenuInteractionDelegate {
     }
 
     private func spokenActions(_ message: MidgarBoardBubble) -> [UIAccessibilityCustomAction] {
-        var actions = [UIAccessibilityCustomAction(name: BoardStrings.copy) { [weak self] _ in
+        var actions: [UIAccessibilityCustomAction] = []
+        if takesReply {
+            actions.append(UIAccessibilityCustomAction(name: BoardStrings.reply) { [weak self] _ in
+                self?.reply()
+                return true
+            })
+        }
+        if takesReactions {
+            actions += MidgarBoardReaction.allCases.filter { $0 != message.mine }.map { reaction in
+                UIAccessibilityCustomAction(name: "\(BoardStrings.react) \(reaction.emoji)") { [weak self] _ in
+                    self?.react(reaction)
+                    return true
+                }
+            }
+            if message.mine != nil {
+                actions.append(UIAccessibilityCustomAction(name: BoardStrings.removeReaction) { [weak self] _ in
+                    self?.react(nil)
+                    return true
+                })
+            }
+        }
+        actions.append(UIAccessibilityCustomAction(name: BoardStrings.copy) { [weak self] _ in
             self?.copyWords()
             return true
-        }]
+        })
         if message.translation != nil {
             actions.append(UIAccessibilityCustomAction(name: showsOriginal ? BoardStrings.showTranslation : BoardStrings.showOriginal) { [weak self] _ in
                 self?.flip()
@@ -273,12 +402,21 @@ extension BoardBubbleView: UIContextMenuInteractionDelegate {
     }
 
     func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
-        guard let message = content?.bubble, !message.text.isEmpty else {
+        guard let message = content?.bubble, !message.text.isEmpty || takesReply else {
             return nil
         }
         let showsOriginal = showsOriginal
         return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
-            var items: [UIMenuElement] = [UIAction(title: BoardStrings.copy, image: UIImage(systemName: "doc.on.doc")) { _ in self?.copyWords() }]
+            var items: [UIMenuElement] = []
+            if self?.takesReactions == true {
+                items.append(Self.palette(chosen: message.mine) { self?.react($0) })
+            }
+            if self?.takesReply == true {
+                items.append(UIAction(title: BoardStrings.reply, image: UIImage(systemName: "arrowshape.turn.up.left")) { _ in self?.reply() })
+            }
+            if !message.text.isEmpty {
+                items.append(UIAction(title: BoardStrings.copy, image: UIImage(systemName: "doc.on.doc")) { _ in self?.copyWords() })
+            }
             if message.translation != nil {
                 items.append(UIAction(title: showsOriginal ? BoardStrings.showTranslation : BoardStrings.showOriginal, image: UIImage(systemName: "globe")) { _ in self?.flip() })
             }
@@ -294,11 +432,24 @@ extension BoardBubbleView: UIContextMenuInteractionDelegate {
         .board(bubble, corner: theme.radius.card)
     }
 
+    /// The reactions side by side; the one that is on the message takes itself off.
+    private static func palette(chosen: MidgarBoardReaction?, _ choose: @escaping @MainActor (MidgarBoardReaction?) -> Void) -> UIMenu {
+        let actions = MidgarBoardReaction.allCases.map { reaction in
+            UIAction(title: reaction.emoji, image: reaction.picture, state: reaction == chosen ? .on : .off) { _ in choose(reaction == chosen ? nil : reaction) }
+        }
+        guard #available(iOS 17, *) else {
+            let menu = UIMenu(options: .displayInline, children: actions)
+            menu.preferredElementSize = .small
+            return menu
+        }
+        return UIMenu(options: [.displayInline, .displayAsPalette], children: actions)
+    }
+
     private func copyWords() {
         guard let message = content?.bubble else {
             return
         }
-        UIPasteboard.general.string = showsOriginal ? message.text : message.translation ?? message.text
+        UIPasteboard.general.string = BoardVoice.markup(message, showingOriginal: showsOriginal, leadsOut: false).words
     }
 
     private func flip() {
@@ -311,10 +462,22 @@ extension BoardBubbleView: UIContextMenuInteractionDelegate {
 
 /// A message's words, which begin at the side their own language begins at. They are a plain label, and a text view only once there is a link in them, since a text view costs many times as much.
 final class BoardWords: UIView {
+    /// What the words were drawn from, to draw them again in another size.
+    private struct Look {
+        let markup: BoardMarkup
+        let font: () -> UIFont
+        let color: UIColor
+        let link: UIColor
+    }
+
     var onOpen: ((URL) -> Void)?
-    private(set) var links: [URL] = []
     private let label = UILabel()
     private var linked: UITextView?
+    private var look: Look?
+
+    var links: [URL] {
+        look?.markup.links.map(\.url) ?? []
+    }
 
     init() {
         super.init(frame: .zero)
@@ -329,24 +492,41 @@ final class BoardWords: UIView {
         fatalError("init(coder:) is not supported")
     }
 
-    func show(_ text: String, links found: [BoardLinks.Link], font: UIFont, color: UIColor, link: UIColor) {
-        links = found.map(\.url)
-        let alignment = Self.alignment(of: text)
-        label.isHidden = !links.isEmpty
-        label.text = text
+    func show(_ markup: BoardMarkup, font: @escaping () -> UIFont, color: UIColor, link: UIColor) {
+        look = Look(markup: markup, font: font, color: color, link: link)
+        draw()
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if previous?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory, look.map({ !$0.markup.runs.isEmpty || !$0.markup.links.isEmpty }) == true {
+            draw()
+        }
+    }
+
+    private func draw() {
+        guard let look else {
+            return
+        }
+        let markup = look.markup
+        let alignment = Self.alignment(of: markup.words)
+        label.isHidden = !markup.links.isEmpty
+        if markup.runs.isEmpty {
+            label.text = markup.words
+            label.font = look.font()
+            label.textColor = markup.links.isEmpty ? look.color : .clear
+        } else {
+            label.attributedText = markup.attributed(font: look.font(), color: markup.links.isEmpty ? look.color : .clear)
+        }
         label.textAlignment = alignment
-        label.font = font
-        label.textColor = links.isEmpty ? color : .clear
-        guard !links.isEmpty else {
+        guard !markup.links.isEmpty else {
             linked?.removeFromSuperview()
             linked = nil
             return
         }
         let view = linked ?? makeLinked()
-        view.font = font
-        view.textColor = color
-        view.linkTextAttributes = [.foregroundColor: link, .underlineStyle: NSUnderlineStyle.single.rawValue]
-        view.text = text
+        view.linkTextAttributes = [.foregroundColor: look.link, .underlineStyle: NSUnderlineStyle.single.rawValue]
+        view.attributedText = markup.attributed(font: look.font(), color: look.color)
         view.textAlignment = alignment
     }
 
@@ -365,8 +545,6 @@ final class BoardWords: UIView {
         view.backgroundColor = .clear
         view.textContainerInset = .zero
         view.textContainer.lineFragmentPadding = 0
-        view.adjustsFontForContentSizeCategory = true
-        view.dataDetectorTypes = .link
         view.isAccessibilityElement = false
         view.delegate = self
         fill(with: view)

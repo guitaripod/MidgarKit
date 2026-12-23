@@ -28,6 +28,11 @@ public struct MidgarSidebarContent: Hashable, Sendable {
         sections.lazy.flatMap(\.items).first { if case .premium = $0.kind { true } else { false } }
     }
 
+    /// The card standing at the panel's foot: the first standing item listed, taken out of its section.
+    public var foot: MidgarSidebarItem? {
+        sections.lazy.flatMap(\.items).first { if case .standing = $0.kind { true } else { false } }
+    }
+
     /// Each section as its title (or an empty string) followed by its item ids. Two contents of the same structure show
     /// the same cells in the same places, so the list keeps its folds and scroll position and only redraws.
     public var structure: [[String]] {
@@ -105,6 +110,9 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         case shelf(MidgarSidebarShelf)
         /// Something of the app's that moves, across the panel: a game under way, a camera, a map with somebody on it.
         case window(MidgarSidebarWindow)
+        /// A card of the app's own that stands still at the panel's foot under the list, wherever its section lists it.
+        /// One per sidebar.
+        case standing(MidgarSidebarStanding)
     }
 
     public enum Access: Hashable, Sendable {
@@ -167,6 +175,7 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         case .premium(let premium): premium.title
         case .shelf(let shelf): shelf.title
         case .window(let window): window.title
+        case .standing(let standing): standing.title
         }
     }
 
@@ -176,7 +185,7 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         case .row(let row): row.art
         case .lead(let lead): lead.art
         case .window(let window): window.art
-        case .status, .offer, .premium, .shelf: nil
+        case .status, .offer, .premium, .shelf, .standing: nil
         }
     }
 }

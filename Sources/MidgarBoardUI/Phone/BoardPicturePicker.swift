@@ -58,6 +58,41 @@ extension BoardPicturePicker: PHPickerViewControllerDelegate, UIAdaptivePresenta
     }
 }
 
+/// Lets the person choose pictures from the Files app. The system hands over copies, which are read once and removed.
+@MainActor
+final class BoardFilePicker: NSObject, UIDocumentPickerDelegate {
+    private var ended: CheckedContinuation<[URL], Never>?
+
+    func pick(from presenter: UIViewController) async -> [URL] {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.image], asCopy: true)
+        picker.allowsMultipleSelection = true
+        picker.delegate = self
+        end(with: [])
+        return await withCheckedContinuation { continuation in
+            ended = continuation
+            presenter.present(picker, animated: true)
+        }
+    }
+
+    nonisolated static func data(from file: URL) -> Data? {
+        defer { try? FileManager.default.removeItem(at: file) }
+        return try? Data(contentsOf: file)
+    }
+
+    private func end(with files: [URL]) {
+        ended?.resume(returning: files)
+        ended = nil
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        end(with: urls)
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        end(with: [])
+    }
+}
+
 /// Shows pictures large, and lets the person draw on one before it is sent. The copies it needs lie in a folder of their own for as long as they are on screen.
 @MainActor
 final class BoardPictureShow: NSObject {

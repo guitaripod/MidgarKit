@@ -32,7 +32,9 @@ public final class MidgarEntryView: UIControl {
         isAccessibilityElement = true
         accessibilityTraits = .button
         accessibilityLabel = "Midgar"
+        #if !os(tvOS)
         addTarget(self, action: #selector(tapped), for: .touchUpInside)
+        #endif
         reload()
         PortalEntryContent.refreshIfStale(config: config)
     }
@@ -71,19 +73,51 @@ public final class MidgarEntryView: UIControl {
     }
 
     #if os(tvOS)
+    /// The remote's button, which a plain control never turns into an event of its own.
+    public override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        guard presses.contains(where: { $0.type == .select }) else {
+            return super.pressesBegan(presses, with: event)
+        }
+        isHighlighted = true
+    }
+
+    public override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        guard presses.contains(where: { $0.type == .select }) else {
+            return super.pressesEnded(presses, with: event)
+        }
+        isHighlighted = false
+        tapped()
+    }
+
+    public override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        isHighlighted = false
+        super.pressesCancelled(presses, with: event)
+    }
+
     public override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         super.didUpdateFocus(in: context, with: coordinator)
         coordinator.addCoordinatedAnimations {
-            self.transform = self.isFocused ? CGAffineTransform(scaleX: 1.06, y: 1.06) : .identity
+            self.layer.sublayerTransform = self.restingScale
             self.layer.shadowOpacity = self.isFocused ? 0.5 : 0.28
+            self.clip.borderWidth = self.isFocused ? 5 : 1
+            self.clip.borderColor = UIColor(white: 1, alpha: self.isFocused ? 0.95 : 0.14).cgColor
         }
     }
     #endif
 
+    /// How large the card is drawn while no finger is on it. What it holds grows and not the view itself, whose frame a host may set at any time.
+    private var restingScale: CATransform3D {
+        #if os(tvOS)
+        isFocused ? CATransform3DMakeScale(1.06, 1.06, 1) : CATransform3DIdentity
+        #else
+        CATransform3DIdentity
+        #endif
+    }
+
     public override var isHighlighted: Bool {
         didSet {
             UIView.animate(withDuration: 0.18, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
-                self.transform = self.isHighlighted ? CGAffineTransform(scaleX: 0.975, y: 0.975) : .identity
+                self.layer.sublayerTransform = self.isHighlighted ? CATransform3DMakeScale(0.975, 0.975, 1) : self.restingScale
                 self.alpha = self.isHighlighted ? 0.92 : 1
             }
         }
@@ -131,10 +165,12 @@ public final class MidgarEntryView: UIControl {
     private func configureLayers() {
         layer.cornerRadius = 26 * PortalMetrics.scale
         layer.cornerCurve = .continuous
+        #if os(tvOS)
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0.28
         layer.shadowRadius = 14
         layer.shadowOffset = CGSize(width: 0, height: 6)
+        #endif
         clip.masksToBounds = true
         clip.cornerCurve = .continuous
         clip.borderWidth = 1

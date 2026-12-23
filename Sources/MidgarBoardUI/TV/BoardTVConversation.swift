@@ -87,7 +87,7 @@ struct BoardTVConversation: View {
             case .verdict: verdict
             case .notice(let notice, _): update(notice)
             case .bubble(let bubble): repairs(bubble, row: row.id)
-            case .writing: EmptyView()
+            case .writing, .marcusWriting, .unseen: EmptyView()
             }
         }
         if !model.isBlocked, !conversation.isClosedToWords {
@@ -216,7 +216,7 @@ private extension MidgarBoardRow {
     var asksSomething: Bool {
         switch content {
         case .consent, .choices, .verdict: true
-        case .bubble, .notice, .writing: false
+        case .bubble, .notice, .writing, .marcusWriting, .unseen: false
         }
     }
 }
@@ -234,7 +234,7 @@ private struct BoardTVMessages: View {
     private var said: [BoardItem] {
         items.filter { item in
             switch item.content {
-            case .day, .bubble, .notice, .writing: true
+            case .day, .bubble, .notice, .writing, .marcusWriting, .unseen: true
             case .consent, .choices, .verdict: false
             }
         }
@@ -287,6 +287,13 @@ private struct BoardTVMessages: View {
         }
     }
 
+    private func busy(_ words: String) -> some View {
+        Text(words)
+            .font(theme.font(.caption))
+            .foregroundStyle(theme.secondaryLabel.color)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     @ViewBuilder private func row(_ item: BoardItem) -> some View {
         switch item.content {
         case .day(let day):
@@ -299,10 +306,14 @@ private struct BoardTVMessages: View {
         case .notice(let notice, let date):
             BoardTVNotice(notice: notice, date: date, theme: theme)
         case .writing:
-            Text(BoardStrings.readingYourWords)
+            busy(BoardStrings.readingYourWords)
+        case .marcusWriting:
+            busy(BoardStrings.marcusIsWriting)
+        case .unseen:
+            Text(BoardStrings.newMessages)
                 .font(theme.font(.caption))
-                .foregroundStyle(theme.secondaryLabel.color)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .foregroundStyle(theme.accentWords.color)
+                .accessibilityAddTraits(.isHeader)
         case .consent, .choices, .verdict:
             EmptyView()
         }
@@ -336,7 +347,16 @@ private struct BoardTVBubble: View {
             ForEach(Array(bubble.pictures.enumerated()), id: \.element.id) { index, picture in
                 BoardTVPicture(picture: picture, label: BoardVoice.picture(index + 1, of: bubble), load: load)
             }
-            ForEach(Array(BoardVoice.parts(of: bubble.translation ?? bubble.text).enumerated()), id: \.offset) { index, words in
+            if let quote = bubble.quote {
+                Text(BoardStrings.said(BoardVoice.name(quote.author), BoardVoice.text(quote)))
+                    .font(theme.font(.caption))
+                    .foregroundStyle(theme.secondaryLabel.color)
+                    .lineLimit(1)
+                    .padding(.leading, 18)
+                    .overlay(alignment: .leading) { Capsule().fill(theme.accent.color).frame(width: 5) }
+                    .accessibilityLabel(BoardStrings.answers(BoardStrings.said(BoardVoice.name(quote.author), BoardVoice.text(quote))))
+            }
+            ForEach(Array(BoardVoice.parts(of: BoardVoice.markup(bubble, leadsOut: false).words).enumerated()), id: \.offset) { index, words in
                 BoardTVReadable(theme: theme) {
                     Text(words)
                         .font(theme.font(.callout))
@@ -347,7 +367,12 @@ private struct BoardTVBubble: View {
                 }
                 .accessibilityLabel(index == 0 ? BoardStrings.said(BoardVoice.name(bubble.author), words) : words)
             }
-            if place.isLast || bubble.delivery != .sent || bubble.translation != nil {
+            if let reaction = bubble.his ?? bubble.mine {
+                Text(reaction.emoji)
+                    .font(theme.font(.callout))
+                    .accessibilityLabel(bubble.his == nil ? BoardStrings.youReacted(reaction.emoji) : BoardStrings.marcusReacted(reaction.emoji))
+            }
+            if place.isLast || bubble.delivery != .sent || bubble.translation != nil || bubble.isEdited || bubble.isRead {
                 Text(BoardVoice.foot(bubble))
                     .font(theme.font(.caption))
                     .foregroundStyle(bubble.isRefused ? theme.destructive.color : theme.secondaryLabel.color)

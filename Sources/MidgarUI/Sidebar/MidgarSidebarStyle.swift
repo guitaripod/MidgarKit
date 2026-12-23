@@ -71,6 +71,9 @@ enum MidgarSidebarStyle {
     static let onAvatar = UIColor.white
     static let pressedAlpha: CGFloat = 0.55
     static let footerMarkSide: CGFloat = 22
+    /// How far the standing card at the panel's foot keeps from the panel's edges, and from the list above it.
+    static let footMargin: CGFloat = 12
+    static let footGap: CGFloat = 6
 
     static let cardRadius: CGFloat = 18
     static let cardInset: CGFloat = 12

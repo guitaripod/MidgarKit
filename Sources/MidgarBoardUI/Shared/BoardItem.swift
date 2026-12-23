@@ -21,6 +21,9 @@ struct BoardItem: Equatable, Identifiable {
         case notice(MidgarBoardNotice, at: Date)
         case consent
         case writing
+        case marcusWriting
+        /// Everything below came since the person last looked.
+        case unseen
         case choices([String])
         case verdict
     }
@@ -45,13 +48,23 @@ struct BoardItem: Equatable, Identifiable {
         if case .day = content { true } else { false }
     }
 
+    /// The number of the message on the board.
+    var seq: Int? {
+        if case .bubble(let bubble, _) = content { bubble.seq } else { nil }
+    }
+
+    /// Whether somebody other than the person wrote it.
+    var isAnswer: Bool {
+        if case .bubble(let bubble, _) = content { bubble.author != .person } else { false }
+    }
+
     static func items(for rows: [MidgarBoardRow], now: Date = Date(), calendar: Calendar = .current) -> [BoardItem] {
         var items: [BoardItem] = []
         var days = BoardDays(calendar)
         var day: Date?
         var named: [Date: Int] = [:]
         for (index, row) in rows.enumerated() {
-            if let date = row.date, case let start = days.start(of: date), start != day {
+            if let date = row.date ?? (row.id == .unseen ? rows.dropFirst(index + 1).first?.date : nil), case let start = days.start(of: date), start != day {
                 if day != nil || !calendar.isDate(date, inSameDayAs: now) {
                     items.append(BoardItem(id: .day(start, named[start, default: 0]), content: .day(BoardVoice.day(date)), gap: .day))
                     named[start, default: 0] += 1
@@ -73,19 +86,21 @@ struct BoardItem: Equatable, Identifiable {
         case .notice(let notice, let date): .notice(notice, at: date)
         case .consent: .consent
         case .writing: .writing
+        case .marcusWriting: .marcusWriting
+        case .unseen: .unseen
         case .choices(let choices): .choices(choices)
         case .verdict: .verdict
         }
     }
 
-    /// What a screen reader says once the conversation went from `old` to `new`: everything that came, and what holds up the person's own words from now on.
+    /// What a screen reader says once the conversation went from `old` to `new`: everything that came, what holds up the person's own words from now on, and what Marcus put on them.
     static func news(in new: [BoardItem], since old: [BoardItem]) -> String {
         let before = Dictionary(old.map { ($0.id, $0) }) { first, _ in first }
         return BoardVoice.sentences(new.map { item in
             guard let known = before[item.id] else {
                 return item.announcement
             }
-            return item.holdup == known.holdup ? nil : item.holdup
+            return BoardVoice.sentences([item.holdup == known.holdup ? nil : item.holdup, item.reaction == known.reaction ? nil : item.reaction])
         })
     }
 
@@ -96,10 +111,15 @@ struct BoardItem: Equatable, Identifiable {
         case .notice(let notice, _): BoardVoice.text(notice)
         case .consent: BoardStrings.wantAnAnswer
         case .writing: BoardStrings.readingYourWords
+        case .marcusWriting: BoardStrings.marcusIsWriting
         case .choices(let choices): BoardVoice.sentences(choices)
         case .verdict: BoardStrings.isItGone
-        case .day: nil
+        case .day, .unseen: nil
         }
+    }
+
+    private var reaction: String? {
+        if case .bubble(let bubble, _) = content { bubble.his.map { BoardStrings.marcusReacted($0.emoji) } } else { nil }
     }
 
     private var holdup: String? {
@@ -133,7 +153,7 @@ private extension MidgarBoardRow {
         switch content {
         case .bubble(let bubble): bubble.at
         case .notice(_, let date): date
-        case .consent, .writing, .choices, .verdict: nil
+        case .consent, .writing, .marcusWriting, .unseen, .choices, .verdict: nil
         }
     }
 

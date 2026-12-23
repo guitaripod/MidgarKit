@@ -23,6 +23,8 @@ extension MidgarBoardModel {
             helper: helper,
             awaitsHelper: record.choice == MidgarBoardRecord.Choice(on: true, thread: id),
             translations: translations[id] ?? [:],
+            firstUnseen: firstUnseen[id],
+            isMarcusTyping: marcusTypes == id,
             sending: sending,
             trouble: trouble,
             running: surroundings.version,
@@ -49,7 +51,7 @@ extension MidgarBoardModel {
         guard let conversation else {
             return pictures <= Self.maximumPictures
         }
-        let there = (thread(conversation)?.messages ?? []).reduce(0) { $0 + $1.pictures.count }
+        let there = (thread(conversation)?.messages ?? []).filter { $0.author == .person }.reduce(0) { $0 + $1.pictures.count }
         let waiting = record.letters.filter { $0.thread == conversation && !$0.isPosted }.reduce(0) { $0 + $1.pictures.count }
         return pictures <= Self.maximumPictures && there + waiting + pictures <= Self.maximumPicturesOfConversation
     }
@@ -61,6 +63,9 @@ extension MidgarBoardModel {
         }
         followed = id
         glancing?.cancel()
+        hangUp()
+        brokenLines = 0
+        firstUnseen[id] = nil
         follow(after: 0)
         Task {
             await lookAtStore()
@@ -74,10 +79,12 @@ extension MidgarBoardModel {
         }
         followed = nil
         following?.cancel()
+        hangUp()
+        firstUnseen[id] = nil
         expectAnswer(in: id)
     }
 
-    /// Reads the followed conversation now or in a while, and again for as long as the service expects something new.
+    /// Reads the followed conversation now or in a while, and again for as long as the service expects something new. Once a line is open the conversation comes over that by itself.
     func follow(after delay: TimeInterval) {
         following?.cancel()
         following = Task { [weak self, sleep = surroundings.sleep] in
@@ -94,30 +101,40 @@ extension MidgarBoardModel {
         }
     }
 
-    /// Reads what is new in the followed conversation and returns when to ask again, if ever. The first reading brings all of it; the later ones ask for a little more than what is new, because a picture or a translation may have arrived for an older message.
+    /// Reads what is new in the followed conversation, opens a line to it and returns when to ask again, if ever. Whatever this device has of it counts, also from an earlier run, so only the first reading ever brings all of it.
     private func readFollowed() async -> TimeInterval? {
         await ready()
         guard let id = followed, isActive, letter(id)?.isPosted != false else {
             return nil
         }
-        let last = readWhole.contains(id) ? thread(id)?.messages.last?.seq ?? 0 : 0
         do {
-            let answer = try await service.thread(id, after: max(0, last - 4))
+            let answer = try await service.thread(id, since: thread(id)?.knownTo ?? 0)
             guard !Task.isCancelled else {
                 return nil
             }
-            readWhole.insert(id)
-            readingTrouble[id] = nil
-            merge(answer)
-            persist()
-            translate(id)
+            take(answer)
             guard followed == id else {
                 return nil
             }
-            see(id)
-            return answer.pollAfter > 0 ? answer.pollAfter : nil
+            listen(to: id)
+            return line == nil && answer.pollAfter > 0 ? answer.pollAfter : nil
         } catch {
             return failedToRead(id, with: error)
+        }
+    }
+
+    /// Takes in what was read of a conversation, or came over its line.
+    func take(_ answer: MidgarBoardThread) {
+        let id = answer.id
+        readingTrouble[id] = nil
+        if marcusTypes == id, answer.messages.contains(where: { $0.author == .marcus }) {
+            marcusTypes = nil
+        }
+        merge(answer, isReading: true)
+        persist()
+        translate(id)
+        if followed == id {
+            see(id)
         }
     }
 
@@ -144,6 +161,9 @@ extension MidgarBoardModel {
         guard thread.summary.unread > 0 else {
             return
         }
+        if firstUnseen[id] == nil {
+            firstUnseen[id] = thread.messages.filter { $0.author != .person && !$0.isWithdrawn }.suffix(thread.summary.unread).first?.seq
+        }
         change(id) { $0.unread = 0 }
         persist()
         changed()
@@ -164,6 +184,9 @@ extension MidgarBoardModel {
     /// Goes on watching for an answer: on screen as often as the service says, or at once when it could not know yet, and with a few glances once the person left while one was being written.
     func expectAnswer(in id: UUID, atOnce: Bool = false) {
         guard followed != id else {
+            guard line == nil || atOnce else {
+                return
+            }
             let pause = atOnce ? 0 : thread(id)?.pollAfter ?? 0
             if atOnce || pause > 0 {
                 follow(after: pause)
@@ -276,7 +299,7 @@ extension MidgarBoardModel {
         guard configuration.audience == .everyone, let language = surroundings.language, !translating.contains(id) else {
             return
         }
-        let foreign = (thread(id)?.messages ?? []).filter { $0.author == .marcus && $0.translation == nil && translations[id]?[$0.seq] == nil && !$0.text.isEmpty }
+        let foreign = (thread(id)?.messages ?? []).filter { $0.author == .marcus && $0.translation == nil && translations[id]?[$0.seq] == nil && !$0.text.isEmpty && !$0.isWithdrawn }
         guard !foreign.isEmpty else {
             return
         }
@@ -315,18 +338,22 @@ extension MidgarBoardModel {
     }
 
     /// Takes in what the service says about a conversation. Two answers may arrive in the wrong order: the older one adds the messages this device lacks and changes nothing else.
-    func merge(_ answer: MidgarBoardThread) {
+    /// - Parameter isReading: Whether it holds everything that changed since the last reading, rather than the newest messages.
+    func merge(_ answer: MidgarBoardThread, isReading: Bool = false) {
         guard !record.deletions.contains(answer.id) else {
             return
         }
         var merged = answer
+        merged.knownTo = isReading ? answer.rev : 0
         if let known = thread(answer.id) {
-            let isOlder = answer.summary.updatedAt < known.summary.updatedAt
+            let isOlder = answer.rev > 0 && known.rev > 0 ? answer.rev < known.rev : answer.summary.updatedAt < known.summary.updatedAt
             merged = isOlder ? known : answer
+            merged.knownTo = isReading ? max(known.knownTo, answer.rev) : known.knownTo
             merged.messages = Self.union(isOlder ? answer.messages : known.messages, isOlder ? known.messages : answer.messages)
             if !isOlder, answer.context == MidgarBoardContext() {
                 merged.context = known.context
             }
+            forgetOldTranslations(in: merged, before: known)
         }
         if home.threads.contains(where: { $0.id == answer.id }) {
             change(answer.id) { $0 = merged.summary }
@@ -338,6 +365,17 @@ extension MidgarBoardModel {
         record.threads.insert(merged, at: 0)
         note(answer.helper)
         changed()
+    }
+
+    /// Drops what this device translated of an answer whose words Marcus has changed since.
+    private func forgetOldTranslations(in thread: MidgarBoardThread, before known: MidgarBoardThread) {
+        guard translations[thread.id] != nil else {
+            return
+        }
+        let words = Dictionary(known.messages.map { ($0.seq, $0.text) }) { _, new in new }
+        for message in thread.messages where words[message.seq].map({ $0 != message.text }) ?? false {
+            translations[thread.id]?[message.seq] = nil
+        }
     }
 
     /// Two runs of messages as one, in order; where both have a message, the newer run's counts.
@@ -358,7 +396,8 @@ extension MidgarBoardMessage {
         guard pictures.contains(where: { $0.id == picture }) else {
             return self
         }
-        let stored = pictures.map { $0.id == picture ? MidgarBoardPicture(id: $0.id, width: $0.width, height: $0.height, stored: true) : $0 }
-        return MidgarBoardMessage(seq: seq, id: id, author: author, event: event, text: text, translation: translation, choices: choices, pictures: stored, at: at)
+        var message = self
+        message.pictures = pictures.map { $0.id == picture ? MidgarBoardPicture(id: $0.id, width: $0.width, height: $0.height, stored: true) : $0 }
+        return message
     }
 }

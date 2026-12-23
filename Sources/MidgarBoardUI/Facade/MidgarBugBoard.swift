@@ -3,13 +3,13 @@ import MidgarBoard
 import MidgarCore
 import MidgarUI
 
-/// The bug board: where the people who use an app tell me what goes wrong, in their own words, and hear back. An app installs it once at launch and puts ``settingsRow()`` into its settings, and has everything else with it: the question after a screenshot, the Home Screen quick action, the item in the Mac's Help menu, and a banner when I answered.
+/// The bug board: where the people who use an app tell me what goes wrong, in their own words, and hear back. An app installs it once at launch and puts a ``MidgarBugBoardEntryView`` at the top of its settings, right under the Midgar portal's card, and has everything else with it: the question after a screenshot, the Home Screen quick action, the item in the Mac's Help menu, and a banner when I answered.
 ///
 /// ```swift
 /// MidgarBugBoard.install(client: account, plan: { await store.purchaseSummary })
 /// ```
 ///
-/// An app that is not connected to Midgar's services, such as one under test, does not install it; every way in then leads to an email.
+/// An app that is not connected to Midgar's services, such as one under test, does not install it; the ways in then lead nowhere, so such an app leaves them out.
 @MainActor
 public enum MidgarBugBoard {
     /// Posted on the main thread whenever ``unread`` may have changed.
@@ -65,7 +65,6 @@ public enum MidgarBugBoard {
 
     private static func tellChange() {
         NotificationCenter.default.post(name: didChange, object: nil)
-        NotificationCenter.default.post(name: MidgarSettingsRow.detailDidChange, object: nil)
     }
 
     /// What the way in is called: Report a Bug, or Report a Problem.
@@ -73,12 +72,17 @@ public enum MidgarBugBoard {
         BoardVoice.wayIn(wording)
     }
 
+    /// What the button of the card at the top of Settings says, for a help page that sends people there.
+    public static var callToAction: String {
+        BoardStrings.writeToMe
+    }
+
     /// The SF Symbol beside ``title``.
     public static var symbolName: String {
         BoardVoice.outline(wording)
     }
 
-    /// A line about what the board is for, for a row with room under its ``title``.
+    /// A line about what the board is for, for a screen of the app's own with room under its ``title``.
     public static var invitation: String {
         BoardVoice.intro(model?.configuration.audience ?? .everyone, app: appName)
     }
@@ -92,31 +96,13 @@ public enum MidgarBugBoard {
         model?.unread ?? 0
     }
 
+    /// The newest conversation with an answer the person has not seen, which is where every way in leads while there is one.
+    static var answered: UUID? {
+        model?.home.threads.first { $0.unread > 0 }?.id
+    }
+
     /// What stands beside ``title`` while there is an answer the person has not seen.
     public static var detail: String? {
         unread > 0 ? BoardStrings.answered : nil
-    }
-
-    #if !os(watchOS)
-    /// The row for the app's settings, for its help or support section. It says so when there is an answer.
-    public static func settingsRow() -> MidgarSettingsRow {
-        MidgarSettingsRow(
-            id: "midgar.board",
-            title: title,
-            systemImage: symbolName,
-            kind: .action { open() },
-            showsDisclosure: true,
-            detailProvider: { detail ?? "" }
-        )
-    }
-    #endif
-
-    /// The email for when there is no board.
-    static var letter: URL? {
-        var parts = URLComponents()
-        parts.scheme = "mailto"
-        parts.path = MidgarSupport.address
-        parts.queryItems = [URLQueryItem(name: "subject", value: appName)]
-        return parts.url
     }
 }

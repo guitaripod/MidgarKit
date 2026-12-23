@@ -183,33 +183,6 @@ extension MidgarSettingsRow {
         )
     }
 
-    /// Shows the support address as text, Midgar's own unless another is given. A tap copies it; the context menu copies it or starts an email.
-    public static func support(address: String = MidgarSupport.address, subject: String? = nil) -> MidgarSettingsRow {
-        var menu = [
-            MenuItem(
-                id: "midgar.support.copy",
-                title: MidgarUIStrings.copyAddress,
-                systemImage: "doc.on.doc",
-                kind: .copy(address),
-                successMessage: MidgarUIStrings.addressCopied
-            )
-        ]
-        if let mailto = mailtoURL(address: address, subject: subject) {
-            menu.append(
-                MenuItem(id: "midgar.support.mail", title: MidgarUIStrings.sendEmail, systemImage: "envelope", kind: .link(mailto))
-            )
-        }
-        return MidgarSettingsRow(
-            id: "midgar.support",
-            title: MidgarUIStrings.support,
-            detail: address,
-            systemImage: "lifepreserver",
-            kind: .copy(address),
-            successMessage: MidgarUIStrings.addressCopied,
-            menu: menu
-        )
-    }
-
     /// Opens the app's App Store page on its Write a Review sheet, so anyone can rate the app whenever they like, not only when the app asks. `appStoreID` is the numeric App Store id.
     public static func rate(appStoreID: String) -> MidgarSettingsRow {
         link(id: "midgar.rate", title: MidgarUIStrings.rateOnAppStore, systemImage: "star", url: writeReviewURL(appStoreID: appStoreID))
@@ -284,19 +257,6 @@ extension MidgarSettingsRow {
             kind: .action(perform),
             confirmation: confirmation
         )
-    }
-
-    /// `mailto:` for an address, or nil when the address cannot form a URL.
-    static func mailtoURL(address: String, subject: String?) -> URL? {
-        let trimmed = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
-        var components = URLComponents()
-        components.scheme = "mailto"
-        components.path = trimmed
-        if let subject, !subject.isEmpty {
-            components.queryItems = [URLQueryItem(name: "subject", value: subject)]
-        }
-        return components.url
     }
 }
 

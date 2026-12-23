@@ -6,7 +6,7 @@ import Testing
 @MainActor
 @Suite("A conversation on screen")
 struct ConversationTests {
-    @Test("is read from its first message, then only for what is new")
+    @Test("is only ever asked for what is new, also after the app started again")
     func reading() async throws {
         let world = BoardWorld()
         let id = try await world.report()
@@ -15,13 +15,17 @@ struct ConversationTests {
         }
         await world.board.change(id) { $0.pollAfter = 30 }
         await world.relaunch()
+        try await until("the disk is read") { world.model.thread(id) != nil }
+        let first = try #require(world.model.thread(id)?.knownTo)
         world.model.follow(id)
         try await until("all of it is here") { world.model.thread(id)?.messages.count == 10 }
+        let second = try #require(world.model.thread(id)?.knownTo)
         try await until("it waits") { world.clock.sleeping == 1 }
         await world.board.say(.marcus, "And one more", in: id)
         world.clock.pass(30)
         try await until("the new one is here") { world.model.thread(id)?.messages.count == 11 }
-        #expect(await world.board.asked.filter { $0.hasPrefix("thread") } == ["thread 0", "thread 6"])
+        #expect(first > 0 && second > first)
+        #expect(await world.board.asked.filter { $0.hasPrefix("thread") } == ["thread \(first)", "thread \(second)"])
     }
 
     @Test("is asked for no longer than the board expects something, and not after it left the screen")
@@ -29,7 +33,7 @@ struct ConversationTests {
         let world = BoardWorld()
         let id = try await world.report()
         world.model.follow(id)
-        try await until("it was read") { await world.board.count("thread 0") == 1 && world.model.readWhole.contains(id) }
+        try await until("it was read") { await world.board.asked.contains { $0.hasPrefix("thread") } && world.model.following?.isCancelled == false }
         try await calm()
         #expect(world.clock.sleeping == 0)
         await world.board.change(id) { $0.pollAfter = 30 }
@@ -248,7 +252,7 @@ struct ConversationTests {
         world.model.rest()
         world.clock.pass(60)
         try await calm()
-        #expect(await world.board.count("thread 0") == 1)
+        #expect(await world.board.asked.filter { $0.hasPrefix("thread") }.count == 1)
         await world.model.wake()
         try await until("it asked again") { await world.board.asked.filter { $0.hasPrefix("thread") }.count == 2 }
     }

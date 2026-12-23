@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The settings screen of a Midgar app: an optional portal card on top, then sections of rows.
+/// The settings screen of a Midgar app: the cards on top, then sections of rows. The Midgar portal's card comes first and the bug board's under it.
 /// Put it in a `NavigationStack`; it sets the navigation title itself.
 public struct MidgarSettings<PortalCard: View>: View {
     private let title: String
@@ -72,7 +72,7 @@ public struct MidgarSettings<PortalCard: View>: View {
     private var groups: some View {
         if PortalCard.self != EmptyView.self {
             Section {
-                portalCard
+                VStack(spacing: 12) { portalCard }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }

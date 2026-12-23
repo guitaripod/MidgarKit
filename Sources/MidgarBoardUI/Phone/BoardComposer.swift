@@ -7,7 +7,9 @@ import UIKit
 protocol BoardComposerDelegate: AnyObject {
     func composer(_ composer: BoardComposer, changed draft: MidgarBoardDraft)
     func composerSends(_ composer: BoardComposer)
-    func composerWantsPictures(_ composer: BoardComposer)
+    func composerWantsPictures(_ composer: BoardComposer, from source: BoardPictureSource)
+    /// The person no longer answers the one message they had chosen.
+    func composerDropsQuote(_ composer: BoardComposer)
     func composer(_ composer: BoardComposer, received pictures: [UIImage])
     func composer(_ composer: BoardComposer, opens picture: MidgarBoardPicture)
     func composer(_ composer: BoardComposer, removes picture: MidgarBoardPicture)
@@ -16,6 +18,11 @@ protocol BoardComposerDelegate: AnyObject {
     func composerWakes(_ composer: BoardComposer)
     /// The person stopped writing, and the keyboard goes.
     func composerRests(_ composer: BoardComposer)
+}
+
+/// Where a picture can come from.
+enum BoardPictureSource {
+    case library, files, clipboard
 }
 
 /// Where the person writes: the pictures that go along, the words, and one button to send. It is one piece of glass that grows with what is in it, up to the room its page has.
@@ -45,6 +52,8 @@ final class BoardComposer: UIView {
     private let placeholder: UILabel
     private let counter: UILabel
     private let strip = BoardPictureStrip()
+    private lazy var quote = makeQuote()
+    private let quoted: BoardQuoteView
     private let addButton = UIButton(configuration: .plain())
     private let sendButton = UIButton(configuration: .filled())
     private let glass: UIVisualEffectView
@@ -70,6 +79,7 @@ final class BoardComposer: UIView {
         self.takesPictures = takesPictures
         placeholder = .board("", .body, theme.uiSecondaryLabel, theme: theme)
         counter = .board("", .caption, theme.uiSecondaryLabel, theme: theme, lines: 1)
+        quoted = BoardQuoteView(theme: theme, lines: 1)
         #if os(iOS)
         glass = MidgarGlass.effectView(fallback: .systemThickMaterial, interactive: true)
         #else
@@ -136,6 +146,23 @@ final class BoardComposer: UIView {
         BoardMotion.exchange(in: placeholder) { placeholder.text = prompt }
         text.accessibilityHint = prompt
         grow()
+    }
+
+    /// Shows which message the words answer, over the field.
+    func answers(_ message: MidgarBoardQuote?) {
+        if let message {
+            quoted.show(message)
+            quoted.accessibilityLabel = BoardStrings.answers(BoardStrings.said(BoardVoice.name(message.author), BoardVoice.text(message)))
+        }
+        guard quote.isHidden != (message == nil) else {
+            return
+        }
+        quote.isHidden = message == nil
+        if message != nil {
+            UIView.performWithoutAnimation { quote.layoutIfNeeded() }
+            BoardMotion.appear(quote)
+        }
+        grow(isOther: true)
     }
 
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
@@ -237,6 +264,47 @@ private extension BoardComposer {
         }
     }
 
+    /// What the words answer, and a button to answer nothing in particular after all.
+    func makeQuote() -> UIView {
+        let close = UIButton(configuration: .plain())
+        close.configuration?.image = UIImage(systemName: "xmark.circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17))
+        close.configuration?.baseForegroundColor = theme.uiSecondaryLabel
+        close.configuration?.contentInsets = .zero
+        close.accessibilityLabel = BoardStrings.cancelReply
+        close.accessibilityIdentifier = "board.cancelReply"
+        close.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        close.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        close.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            delegate?.composerDropsQuote(self)
+            BoardFocus.move(to: text)
+        }, for: .primaryActionTriggered)
+        quoted.isUserInteractionEnabled = false
+        quoted.isAccessibilityElement = true
+        quoted.accessibilityTraits = .staticText
+        let row = UIStackView.board(.horizontal, spacing: 4, alignment: .center, [quoted, close])
+        row.isLayoutMarginsRelativeArrangement = true
+        row.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 0)
+        row.isHidden = true
+        return row
+    }
+
+    /// Everywhere a picture can come from, for a long press on the button that opens the photo library.
+    func makeSources() -> UIMenu {
+        let paste = UIDeferredMenuElement.uncached { [weak self] show in
+            show(UIPasteboard.general.hasImages ? [UIAction(title: BoardStrings.pastePicture, image: UIImage(systemName: "doc.on.clipboard")) { _ in self?.wantPictures(from: .clipboard) }] : [])
+        }
+        return UIMenu(children: [
+            UIAction(title: BoardStrings.photoLibrary, image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.wantPictures(from: .library) },
+            UIAction(title: BoardStrings.filesApp, image: UIImage(systemName: "folder")) { [weak self] _ in self?.wantPictures(from: .files) },
+            paste
+        ])
+    }
+
+    func wantPictures(from source: BoardPictureSource) {
+        delegate?.composerWantsPictures(self, from: source)
+    }
+
     func buildButtons() {
         addButton.configuration?.image = UIImage(systemName: "photo.badge.plus")
         addButton.configuration?.baseForegroundColor = theme.uiSecondaryLabel
@@ -244,10 +312,8 @@ private extension BoardComposer {
         addButton.accessibilityLabel = BoardStrings.addPicture
         addButton.accessibilityIdentifier = "board.addPicture"
         addButton.isHidden = !takesPictures
-        addButton.addAction(UIAction { [weak self] _ in
-            guard let self else { return }
-            delegate?.composerWantsPictures(self)
-        }, for: .primaryActionTriggered)
+        addButton.menu = makeSources()
+        addButton.addAction(UIAction { [weak self] _ in self?.wantPictures(from: .library) }, for: .primaryActionTriggered)
 
         sendButton.configuration?.image = UIImage(systemName: "arrow.up")
         sendButton.configuration?.cornerStyle = .capsule
@@ -287,15 +353,15 @@ private extension BoardComposer {
         case .usual:
             [field, counter].forEach(writing.addArrangedSubview)
             [addButton, writing, sendButton].forEach(row.addArrangedSubview)
-            [strip, row].forEach(column.addArrangedSubview)
+            [quote, strip, row].forEach(column.addArrangedSubview)
         case .tall:
             row.addArrangedSubview(field)
             [addButton, counter, gap, sendButton].forEach(tools.addArrangedSubview)
-            [strip, row, tools].forEach(column.addArrangedSubview)
+            [quote, strip, row, tools].forEach(column.addArrangedSubview)
         case .low:
             [field, counter].forEach(writing.addArrangedSubview)
             [strip, addButton, writing, sendButton].forEach(row.addArrangedSubview)
-            column.addArrangedSubview(row)
+            [quote, row].forEach(column.addArrangedSubview)
             stripWidth.isActive = true
         }
         if wasWriting {
@@ -340,7 +406,7 @@ private extension BoardComposer {
         counter.isHidden = left > 300
         counter.text = left < 0 ? BoardStrings.charactersTooMany(-left) : BoardStrings.charactersLeft(left)
         counter.textColor = left < 0 ? theme.uiDestructive : theme.uiSecondaryLabel
-        let isReady = !draft.isEmpty && left >= 0 && arriving == 0
+        let isReady = draft.saysSomething && left >= 0 && arriving == 0
         guard isReady != sendButton.isEnabled else {
             return
         }
@@ -364,9 +430,9 @@ private extension BoardComposer {
     /// What the pictures, the buttons and the edges take, where they are not beside the field.
     var heightWithoutField: CGFloat {
         let others: [UIView] = switch form {
-        case .tall: [strip, tools]
-        case .low: [counter]
-        case .usual, nil: [strip, counter]
+        case .tall: [quote, strip, tools]
+        case .low: [quote, counter]
+        case .usual, nil: [quote, strip, counter]
         }
         return others.filter { !$0.isHidden }.reduce(8) { $0 + $1.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).height }
     }

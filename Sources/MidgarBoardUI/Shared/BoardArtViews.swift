@@ -42,9 +42,12 @@ final class BoardMeadowView: UIView {
     private var hasWalkedIn = false
     /// Whether the ladybug comes walking in the first time the view is on screen.
     var walksIn = true
+    /// Whether the leaf sways, which keeps the screen drawing for as long as it is there.
+    private let sways: Bool
 
-    init(height: CGFloat) {
+    init(height: CGFloat, sways: Bool = true) {
         self.height = height
+        self.sways = sways
         super.init(frame: .zero)
         layer.addSublayer(meadow.layer)
         isAccessibilityElement = false
@@ -79,7 +82,7 @@ final class BoardMeadowView: UIView {
     @objc private func wake() {
         wiggling?.cancel()
         let isAlive = window != nil && !UIAccessibility.isReduceMotionEnabled
-        meadow.setSwaying(isAlive)
+        meadow.setSwaying(isAlive && sways)
         guard isAlive else {
             return
         }

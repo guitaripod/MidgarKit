@@ -4,19 +4,31 @@ The bug board: a place in every app where a person tells me in their own words w
 
 ## Put it into an app
 
-One line at launch, after the app's Midgar ID is set up, and one row in Settings:
+One line at launch, after the app's Midgar ID is set up, and the board's card at the top of Settings, right under the Midgar apps card:
 
 ```swift
 MidgarBugBoard.install(client: account, plan: { await store.purchaseSummary })
 ```
 
 ```swift
-MidgarSettingsSection(rows: [MidgarBugBoard.settingsRow(), .support()])
+let cards = UIStackView(arrangedSubviews: [MidgarEntryView(config: portal), MidgarBugBoardEntryView()])
+cards.axis = .vertical
+cards.spacing = 12
 ```
+
+`MidgarBugBoardEntryView` is a view in UIKit and AppKit; `MidgarBugBoardEntryCard` is the same for a list built with SwiftUI and for Apple TV. It keeps itself up to date: it invites, and says so once I have answered. A tap opens the board, or does what `open:` says, which an app with a parental gate in front uses. `style: .compact` is the small one. `MidgarSettingsViewController` takes both cards as `portalCards`.
+
+An app with a sidebar puts the small card at its foot, so the board is one tap away from everywhere:
+
+```swift
+sidebar.bottomBarView = MidgarBugBoard.sidebarFoot()
+```
+
+The iPhone's `MidgarSidebar` takes `MidgarBugBoard.sidebarItem()` in any section, stands the same card at the panel's foot, and the app gives a chosen item to `open(sidebarItem:)`. Whatever text sends somebody to the card names `MidgarBugBoard.callToAction`, so the two never disagree. There is no email row beside it: the chat is the one way to reach me from inside an app.
 
 The board wears what the app calls its own look: `MidgarTheme.install(_:)` at launch, and again whenever that look changes. An app that never does it gets a board in the kit's indigo.
 
-`client` is the app's `MidgarHTTPClient` whose requests carry the Midgar ID. `name` is what the app calls itself, for one whose icon carries only a short form of that. `plan` says what the person bought: the store's `purchaseSummary`, or the app's own word for it. A list built with SwiftUI takes `MidgarBugBoardRow()`. A settings screen of another make draws the row itself from `MidgarBugBoard.title`, `symbolName` and `detail`, redraws it on `MidgarBugBoard.didChange` and calls `MidgarBugBoard.open()`; a row with room for a line under its title takes `invitation` there.
+`client` is the app's `MidgarHTTPClient` whose requests carry the Midgar ID. `name` is what the app calls itself, for one whose icon carries only a short form of that. `plan` says what the person bought: the store's `purchaseSummary`, or the app's own word for it. A settings screen of another make draws the row itself from `MidgarBugBoard.title`, `symbolName` and `detail`, redraws it on `MidgarBugBoard.didChange` and calls `MidgarBugBoard.open()`; a row with room for a line under its title takes `invitation` there.
 
 On iPhone and iPad the scene delegate hands the Home Screen quick action over, cold and warm:
 
@@ -35,7 +47,7 @@ The board opened this way waits until the app has something on screen, and comes
 
 On the Mac the item in the Help menu comes by itself, when the app has set `NSApp.helpMenu`.
 
-An app that does not reach Midgar's services, such as one under test, installs nothing; every way in then writes an email.
+An app that does not reach Midgar's services, such as one under test, installs nothing; the card is drawn and a tap on it does nothing.
 
 | Parameter | For |
 | --- | --- |
@@ -49,7 +61,7 @@ Each needs one tap, and none asks for anything the app knows already.
 
 | Way | When |
 | --- | --- |
-| Settings row | Always. It says *Answered* while there is something new to read |
+| The card at the top of Settings, and the small one at the foot of a sidebar | Always. It says so while there is an answer to read |
 | A small question after a screenshot | The person took a screenshot of the app: *Something wrong here?* It asks at most once in two weeks, and after two refusals in a row not for ninety days |
 | *Tell Me What Happened* on the crash banner | The app crashed and I got the report; the two are joined by the crash's number |
 | Home Screen quick action | A long press on the app's icon |
@@ -64,12 +76,13 @@ A conversation and *What Goes Along* are left with the system's own swipe back. 
 
 The first screen asks one question, offers five beginnings (*It crashed*, *It looks wrong*, *It's slow*, *Something's missing*, *I have an idea*) and one text field. A tap on a beginning is enough to send. Under it stand the person's conversations and the bugs I know about, each with *Me Too*. What goes along (version, device, language and the like) can be read before anything is sent, and nothing is asked.
 
-After sending, the ladybug flies off with the report and the conversation opens. A card offers the helper once; the answer holds until the person takes it back in the conversation's menu. Every message says what keeps it: no connection, a full day, a conversation that is gone.
+After sending, the ladybug flies off with the report and the conversation opens. A card offers the helper once; the answer holds until the person takes it back in the conversation's menu. An answer can be pulled aside to reply to it, tapped twice for a heart, and held for the other reactions, a copy or the words as they were written. Links open, and what I write in bold, italic or code is drawn so. *Seen*, *Typing* and *Edited* say what they say. A picture can be drawn on before it goes; more can be pasted or dropped. Every message says what keeps it: no connection, a full day, a conversation that is gone.
 
 ## How it is built
 
 | Folder | Holds |
 | --- | --- |
+| `Entry` | The card at the top of Settings, its small form and the sidebar's item |
 | `Facade` | `MidgarBugBoard`, and what looks after the board while the app runs |
 | `Shared` | Everything two platforms would otherwise say twice: the words (`BoardStrings`), what is said about each state (`BoardVoice`), the ladybug and her meadow, the rows of a conversation |
 | `Phone` | iPhone, iPad and Apple Vision, in UIKit |

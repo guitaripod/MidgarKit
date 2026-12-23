@@ -142,21 +142,26 @@ final class BoardAnswersView: UIView {
     }
 }
 
-/// Says that the helper is reading, with three dots that breathe; under Reduce Motion they are still.
+/// Says that the helper is reading or that Marcus is typing, with three dots that breathe; under Reduce Motion they are still.
 final class BoardWritingView: UIView {
+    enum Writer {
+        case helper, marcus
+    }
+
     private let dots = BoardDots()
     private let holder = UIView()
     private let face = BoardLadybugView(side: 18)
     private let theme: MidgarTheme
     private var wiggling: Task<Void, Never>?
 
-    init(theme: MidgarTheme) {
+    init(_ writer: Writer, theme: MidgarTheme) {
         self.theme = theme
         super.init(frame: .zero)
-        let label = UILabel.board(BoardStrings.helperName, .caption, theme.uiSecondaryLabel, theme: theme)
+        face.isHidden = writer == .marcus
+        let label = UILabel.board(writer == .helper ? BoardStrings.helperName : BoardStrings.marcus, .caption, theme.uiSecondaryLabel, theme: theme)
         label.isAccessibilityElement = false
         let name = UIStackView.board(.horizontal, spacing: 5, alignment: .center, [face, label])
-        let words = UILabel.board(BoardStrings.readingYourWords, .subheadline, theme.uiSecondaryLabel, theme: theme)
+        let words = UILabel.board(writer == .helper ? BoardStrings.readingYourWords : BoardStrings.marcusIsWriting, .subheadline, theme.uiSecondaryLabel, theme: theme)
         words.accessibilityTraits = .updatesFrequently
         holder.layer.addSublayer(dots.layer)
         holder.widthAnchor.constraint(equalToConstant: BoardDots.size.width).isActive = true
@@ -198,7 +203,7 @@ final class BoardWritingView: UIView {
         let isAlive = window != nil && !UIAccessibility.isReduceMotionEnabled
         dots.setBreathing(isAlive)
         wiggling?.cancel()
-        guard isAlive else {
+        guard isAlive, !face.isHidden else {
             return
         }
         wiggling = Task { [weak self] in

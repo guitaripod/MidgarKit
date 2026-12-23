@@ -143,8 +143,12 @@ final class BoardMacAnswers: BoardMacView {
     }
 }
 
-/// Says that the helper is reading, with three dots that breathe; under Reduce Motion they are still.
+/// Says that the helper is reading or that Marcus is typing, with three dots that breathe; under Reduce Motion they are still.
 final class BoardMacWriting: BoardMacView {
+    enum Writer {
+        case helper, marcus
+    }
+
     private let face = BoardMacLadybug()
     private let name: BoardMacLabel
     private let ground: BoardMacGround
@@ -153,11 +157,12 @@ final class BoardMacWriting: BoardMacView {
     private let words: BoardMacLabel
     private var wiggling: Task<Void, Never>?
 
-    override init(theme: MidgarTheme) {
-        name = .make(BoardStrings.helperName, .caption, theme.nsSecondaryLabel, theme: theme, lines: 1)
+    init(_ writer: Writer, theme: MidgarTheme) {
+        name = .make(writer == .helper ? BoardStrings.helperName : BoardStrings.marcus, .caption, theme.nsSecondaryLabel, theme: theme, lines: 1)
         ground = BoardMacGround(theme.nsSurface, radius: 15, theme: theme)
-        words = .make(BoardStrings.readingYourWords, .body, theme.nsSecondaryLabel, theme: theme)
+        words = .make(writer == .helper ? BoardStrings.readingYourWords : BoardStrings.marcusIsWriting, .body, theme.nsSecondaryLabel, theme: theme)
         super.init(theme: theme)
+        face.isHidden = writer == .marcus
         name.staySilent()
         holder.layer?.addSublayer(dots.layer)
         [face, name, ground, holder, words].forEach(addSubview)
@@ -167,7 +172,7 @@ final class BoardMacWriting: BoardMacView {
     override func fit(_ width: CGFloat) -> CGFloat {
         let title = name.size(in: width - 24)
         place(face, x: 2, y: 0, size: CGSize(width: 16, height: 16), in: width)
-        place(name, x: 22, y: max(0, (16 - title.height) / 2), size: title, in: width)
+        place(name, x: face.isHidden ? 2 : 22, y: max(0, (16 - title.height) / 2), size: title, in: width)
         let size = words.size(in: width - 24 - BoardDots.size.width - 9)
         let tall = max(30, size.height + 14)
         place(ground, x: 0, y: 20, size: CGSize(width: size.width + 33 + BoardDots.size.width, height: tall), in: width)
@@ -194,7 +199,7 @@ final class BoardMacWriting: BoardMacView {
         wiggling?.cancel()
         let isAlive = window != nil && !BoardMacMotion.isReduced
         dots.setBreathing(isAlive)
-        guard isAlive else {
+        guard isAlive, !face.isHidden else {
             return
         }
         wiggling = Task { [weak self] in

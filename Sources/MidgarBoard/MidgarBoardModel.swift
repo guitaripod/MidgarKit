@@ -45,8 +45,18 @@ public final class MidgarBoardModel {
     var followed: UUID?
     var following: Task<Void, Never>?
     var glancing: Task<Void, Never>?
-    /// The conversations read from their first message on since the app started.
-    var readWhole: Set<UUID> = []
+    /// The open line to the conversation on screen, and what listens to it.
+    var line: MidgarBoardLine?
+    var listening: Task<Void, Never>?
+    /// How often in a row the line broke, for the pause before the next try.
+    var brokenLines = 0
+    /// When the person's typing was last passed on.
+    var typedAt: Date?
+    /// Where Marcus is typing right now, until his words or a few seconds end it.
+    var marcusTypes: UUID?
+    var marcusRests: Task<Void, Never>?
+    /// The first message of the followed conversation the person had not seen when they opened it.
+    var firstUnseen: [UUID: Int] = [:]
     /// What kept a conversation from being read, for one that is not here yet.
     var readingTrouble: [UUID: MidgarBoardTrouble] = [:]
     /// When the service was last told how far the person read, so that an answer older than that is no reason to say it again.
@@ -91,6 +101,8 @@ public final class MidgarBoardModel {
         returning?.cancel()
         following?.cancel()
         glancing?.cancel()
+        listening?.cancel()
+        marcusRests?.cancel()
     }
 
     /// Reads what the last run left and goes on with it. Call it once at launch; it returns at once.
@@ -179,7 +191,8 @@ public final class MidgarBoardModel {
     private func connected() {
         failures = 0
         deliver()
-        if let followed, readingTrouble[followed] != nil {
+        if followed != nil, line == nil {
+            brokenLines = 0
             follow(after: 0)
         }
     }
@@ -200,6 +213,7 @@ public final class MidgarBoardModel {
     /// Forgets everything about the person. When the board may ask about screenshots is a matter of this device and stays.
     func erase() async {
         await ready()
+        hangUp()
         for task in [delivering, returning, following, glancing, savingDrafts, refreshing] {
             task?.cancel()
         }
@@ -209,7 +223,7 @@ public final class MidgarBoardModel {
         record = MidgarBoardRecord()
         record.nudges = nudges
         (sending, trouble, followed, homeTrouble) = (nil, nil, nil, nil)
-        (readWhole, readingTrouble, toldSeenAt, bornAt, translations) = ([], [:], [:], [:], [:])
+        (firstUnseen, readingTrouble, toldSeenAt, bornAt, translations) = ([:], [:], [:], [:], [:])
         changed()
         saves += 1
         await store.erase(number: saves)
@@ -229,6 +243,9 @@ extension MidgarBoardModel {
     public func keep(_ draft: MidgarBoardDraft, in conversation: UUID? = nil) {
         guard draft != self.draft(in: conversation) else {
             return
+        }
+        if let conversation, draft.text != self.draft(in: conversation).text, !draft.words.isEmpty {
+            tellTyping(in: conversation)
         }
         record.drafts[MidgarBoardRecord.key(conversation)] = draft.isEmpty ? nil : draft
         savingDrafts?.cancel()

@@ -26,6 +26,13 @@ enum BoardMacMotion {
         entrance.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.3, 1)
         layer.add(entrance, forKey: "entrance")
     }
+
+    /// Lets a view fade in where it is.
+    static func appear(_ view: NSView) {
+        let fade = CABasicAnimation(keyPath: "opacity")
+        (fade.fromValue, fade.duration) = (0, 0.15)
+        view.layer?.add(fade, forKey: "appear")
+    }
 }
 
 /// A view that shows layers drawn with their y growing downwards, as the board's artwork is.

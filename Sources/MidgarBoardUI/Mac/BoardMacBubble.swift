@@ -19,6 +19,13 @@ protocol BoardMacRowDelegate: AnyObject {
     func rowChangedHeight()
     /// Has a screen reader read out what a row shows now.
     func rowSays(_ words: String)
+    /// Begins an answer to a message.
+    func rowReplies(to seq: Int)
+    /// Goes to the message another one answers.
+    func rowShows(_ seq: Int)
+    /// Whether messages take a heart or another reaction; a children's board has words only.
+    var rowsTakeReactions: Bool { get }
+    func rowReacts(_ reaction: MidgarBoardReaction?, to seq: Int)
 }
 
 /// A message's words: they can be selected, and their links clicked.
@@ -40,18 +47,16 @@ final class BoardMacWords: NSTextView {
         return view
     }
 
-    func show(_ text: String, links found: [BoardLinks.Link], font: NSFont, color: NSColor, link: NSColor) {
+    func show(_ markup: BoardMarkup, font: NSFont, color: NSColor, link: NSColor) {
         let paragraph = NSMutableParagraphStyle()
-        switch BoardDirection(of: text) {
+        switch BoardDirection(of: markup.words) {
         case .leftToRight: paragraph.alignment = .left
         case .rightToLeft: paragraph.alignment = .right
         case nil: paragraph.alignment = .natural
         }
-        let words = NSMutableAttributedString(string: text, attributes: [.font: font, .foregroundColor: color, .paragraphStyle: paragraph])
-        for match in found {
-            words.addAttribute(.link, value: match.url, range: match.range)
-        }
-        links = found.map(\.url)
+        let words = NSMutableAttributedString(attributedString: markup.attributed(font: font, color: color))
+        words.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: words.length))
+        links = markup.links.map(\.url)
         linkTextAttributes = [.foregroundColor: link, .underlineStyle: NSUnderlineStyle.single.rawValue, .cursor: NSCursor.pointingHand]
         selectedTextAttributes = [.backgroundColor: color.withAlphaComponent(0.2)]
         textStorage?.setAttributedString(words)
@@ -96,11 +101,19 @@ final class BoardMacBubble: BoardMacView {
     private let words = BoardMacWords.make()
     private let foot: BoardMacLabel
     private let speaker = BoardMacSpeaker()
+    private lazy var quote = BoardMacQuote(theme: theme) { [weak self] in
+        self?.content?.bubble.quote.map { self?.delegate?.rowShows($0.seq) }
+    }
+    private lazy var badge = BoardMacBadge(theme: theme) { [weak self] in self?.react(nil) }
+    private lazy var tools = BoardMacTools(theme: theme, onReply: { [weak self] in self?.reply() }, onReact: { [weak self] in self?.offerReactions(at: $0) })
+    private var hovering: NSTrackingArea?
     private var tiles: [BoardMacTile] = []
     private var buttons: [BoardMacButton] = []
     private var repaired: MidgarBoardRefusal?
     private var content: (bubble: MidgarBoardBubble, place: BoardPlace)?
     private var showsOriginal = false
+    private var hasQuote = false
+    private var hasBadge = false
 
     init(id: MidgarBoardRow.ID, theme: MidgarTheme, delegate: any BoardMacRowDelegate) {
         self.id = id
@@ -139,23 +152,55 @@ final class BoardMacBubble: BoardMacView {
         name.isHidden = isMine || !place.isFirst
         face.isHidden = name.isHidden || message.author != .helper
         ground.color = isMine ? theme.nsAccent : theme.nsSurface
-        let text = shownText(message)
+        let markup = markup(message)
         let ink = isMine ? theme.accent.ink.nsColor : theme.nsLabel
-        words.show(text, links: delegate?.rowsLeadOut == true ? BoardLinks.find(in: text) : [], font: theme.nsFont(.body), color: ink, link: isMine ? ink : theme.accentWords.nsColor)
-        words.isHidden = text.isEmpty
-        ground.isHidden = text.isEmpty
+        words.show(markup, font: theme.nsFont(.body), color: ink, link: isMine ? ink : theme.accentWords.nsColor)
+        words.isHidden = markup.words.isEmpty
+        ground.isHidden = markup.words.isEmpty && message.quote == nil
+        showQuote(message.quote, ink: isMine ? ink : nil)
+        showReaction(message)
         showPictures(of: message)
         let foot = BoardVoice.foot(message, showingOriginal: showsOriginal)
         self.foot.stringValue = foot
         self.foot.textColor = message.isRefused ? theme.nsDestructive : theme.nsSecondaryLabel
         self.foot.alignment = isMine ? (BoardMacDirection.isMirrored ? .left : .right) : .natural
-        self.foot.isHidden = !place.isLast && message.delivery == .sent && message.translation == nil
+        self.foot.isHidden = !place.isLast && message.delivery == .sent && message.translation == nil && !message.isEdited && !message.isRead
         showButtons(message)
         describe(message)
     }
 
-    private func shownText(_ message: MidgarBoardBubble) -> String {
-        showsOriginal ? message.text : message.translation ?? message.text
+    private func markup(_ message: MidgarBoardBubble) -> BoardMarkup {
+        BoardVoice.markup(message, showingOriginal: showsOriginal, leadsOut: delegate?.rowsLeadOut == true)
+    }
+
+    private func showQuote(_ quoted: MidgarBoardQuote?, ink: NSColor?) {
+        guard let quoted else {
+            if hasQuote {
+                quote.removeFromSuperview()
+            }
+            hasQuote = false
+            return
+        }
+        hasQuote = true
+        if quote.superview == nil {
+            addSubview(quote, positioned: .above, relativeTo: words)
+        }
+        quote.show(quoted, ink: ink)
+    }
+
+    private func showReaction(_ message: MidgarBoardBubble) {
+        let reaction = message.mine ?? message.his
+        defer { hasBadge = reaction != nil }
+        guard let reaction else {
+            if hasBadge {
+                badge.removeFromSuperview()
+            }
+            return
+        }
+        if badge.superview == nil {
+            addSubview(badge)
+        }
+        badge.show(reaction, isMine: message.mine != nil)
     }
 
     // MARK: Layout
@@ -171,13 +216,14 @@ final class BoardMacBubble: BoardMacView {
             y += 20
         }
         y = placeTiles(at: y, in: width)
-        if !words.isHidden {
-            let size = words.size(in: widest - 24)
-            let box = CGSize(width: size.width + 24, height: max(30, size.height + 14))
-            let x = isMine ? width - box.width : 0
-            place(ground, x: x, y: y, size: box, in: width)
-            place(words, x: x + 12, y: y + (box.height - size.height) / 2, size: size, in: width)
-            y += box.height
+        if !ground.isHidden {
+            y += placeWords(at: y, widest: widest, in: width)
+        }
+        if hasBadge {
+            let size = badge.size
+            let x = isMine ? width - size.width - 8 : 8
+            place(badge, x: x, y: y - 8, size: size, in: width)
+            y += size.height - 8
         }
         if !foot.isHidden {
             let size = foot.size(in: widest)
@@ -193,9 +239,29 @@ final class BoardMacBubble: BoardMacView {
         return y
     }
 
+    /// Lays the words out in their ground, under what they answer, and answers how tall that is.
+    private func placeWords(at y: CGFloat, widest: CGFloat, in width: CGFloat) -> CGFloat {
+        let size = words.isHidden ? .zero : words.size(in: widest - 24)
+        let quoted = hasQuote ? quote.size(in: widest - 24) : .zero
+        let gap: CGFloat = hasQuote && !words.isHidden ? 6 : 0
+        let inner = quoted.height + gap + size.height
+        let box = CGSize(width: max(size.width, quoted.width) + 24, height: max(30, inner + 14))
+        let x = isMine ? width - box.width : 0
+        let top = y + (box.height - inner) / 2
+        place(ground, x: x, y: y, size: box, in: width)
+        if hasQuote {
+            place(quote, x: x + 12, y: top, size: CGSize(width: box.width - 24, height: quoted.height), in: width)
+        }
+        if !words.isHidden {
+            place(words, x: x + 12, y: top + quoted.height + gap, size: size, in: width)
+        }
+        placeTools(beside: x, width: box.width, y: y, height: box.height, in: width)
+        return box.height
+    }
+
     /// Where VoiceOver finds the message: on its words, on the line under its pictures, or on the pictures themselves.
     private var speakerFrame: CGRect {
-        guard words.isHidden else {
+        guard ground.isHidden else {
             return ground.frame
         }
         return foot.isHidden ? tiles.map(\.frame).reduce(.null) { $0.union($1) } : foot.frame
@@ -263,10 +329,11 @@ final class BoardMacBubble: BoardMacView {
 
     private func describe(_ message: MidgarBoardBubble) {
         speaker.setAccessibilityValue(BoardVoice.spoken(message, showingOriginal: showsOriginal))
-        var actions = [NSAccessibilityCustomAction(name: BoardStrings.copy) { [weak self] in
+        var actions = answering(message)
+        actions.append(NSAccessibilityCustomAction(name: BoardStrings.copy) { [weak self] in
             self?.copyWords()
             return true
-        }]
+        })
         if message.translation != nil {
             actions.append(NSAccessibilityCustomAction(name: flipTitle) { [weak self] in
                 self?.flip()
@@ -289,12 +356,29 @@ final class BoardMacBubble: BoardMacView {
     }
 
     private func menuItems() -> [NSMenuItem] {
-        guard content?.bubble.translation != nil else {
-            return []
+        var items: [NSMenuItem] = []
+        if takesReply {
+            items.append(BoardMacMenuItem(BoardStrings.reply, symbol: "arrowshape.turn.up.left") { [weak self] in self?.reply() })
         }
-        let item = NSMenuItem(title: flipTitle, action: #selector(flip), keyEquivalent: "")
-        item.target = self
-        return [item]
+        if takesReactions {
+            let more = BoardMacMenuItem(BoardStrings.react, symbol: "face.smiling") {}
+            more.submenu = reactions()
+            items.append(more)
+        }
+        if content?.bubble.translation != nil {
+            items.append(BoardMacMenuItem(flipTitle, symbol: "globe") { [weak self] in self?.flip() })
+        }
+        return items
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let items = menuItems()
+        guard !items.isEmpty else {
+            return super.menu(for: event)
+        }
+        let menu = NSMenu()
+        menu.items = items
+        return menu
     }
 
     private func copyWords() {
@@ -302,14 +386,122 @@ final class BoardMacBubble: BoardMacView {
             return
         }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(shownText(message), forType: .string)
+        NSPasteboard.general.setString(markup(message).words, forType: .string)
     }
 
-    @objc private func flip() {
+    private func flip() {
         showsOriginal.toggle()
         refresh()
         delegate?.rowChangedHeight()
         content.map { delegate?.rowSays(BoardVoice.spoken($0.bubble, showingOriginal: showsOriginal)) }
+    }
+}
+
+// MARK: - Answering and reacting
+
+private extension BoardMacBubble {
+    /// Whether the message is on the board, so that another one can answer it.
+    var takesReply: Bool {
+        content?.bubble.seq != nil
+    }
+
+    /// Whether the person can put something on it: on what others wrote, not on their own words.
+    var takesReactions: Bool {
+        !isMine && takesReply && delegate?.rowsTakeReactions == true
+    }
+
+    func reply() {
+        content?.bubble.seq.map { delegate?.rowReplies(to: $0) }
+    }
+
+    func react(_ reaction: MidgarBoardReaction?) {
+        guard takesReactions, let seq = content?.bubble.seq else {
+            return
+        }
+        delegate?.rowReacts(reaction, to: seq)
+    }
+
+    func reactions() -> NSMenu {
+        let menu = NSMenu()
+        let chosen = content?.bubble.mine
+        menu.items = MidgarBoardReaction.allCases.map { reaction in
+            let item = BoardMacMenuItem(reaction.emoji) { [weak self] in self?.react(reaction == chosen ? nil : reaction) }
+            item.state = reaction == chosen ? .on : .off
+            return item
+        }
+        return menu
+    }
+
+    func offerReactions(at button: NSView) {
+        reactions().popUp(positioning: nil, at: CGPoint(x: 0, y: button.bounds.maxY + 4), in: button)
+    }
+
+    func answering(_ message: MidgarBoardBubble) -> [NSAccessibilityCustomAction] {
+        var actions: [NSAccessibilityCustomAction] = []
+        if takesReply {
+            actions.append(NSAccessibilityCustomAction(name: BoardStrings.reply) { [weak self] in
+                self?.reply()
+                return true
+            })
+        }
+        guard takesReactions else {
+            return actions
+        }
+        actions += MidgarBoardReaction.allCases.filter { $0 != message.mine }.map { reaction in
+            NSAccessibilityCustomAction(name: "\(BoardStrings.react) \(reaction.emoji)") { [weak self] in
+                self?.react(reaction)
+                return true
+            }
+        }
+        if message.mine != nil {
+            actions.append(NSAccessibilityCustomAction(name: BoardStrings.removeReaction) { [weak self] in
+                self?.react(nil)
+                return true
+            })
+        }
+        return actions
+    }
+}
+
+// MARK: - Under the pointer
+
+extension BoardMacBubble {
+    /// Puts the two small buttons beside the message, on the side that is free.
+    private func placeTools(beside x: CGFloat, width box: CGFloat, y: CGFloat, height: CGFloat, in width: CGFloat) {
+        guard tools.superview != nil else {
+            return
+        }
+        let size = tools.size
+        place(tools, x: isMine ? x - size.width - 6 : x + box + 6, y: y + (height - size.height) / 2, size: size, in: width)
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        hovering.map(removeTrackingArea)
+        let area = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        hovering = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        guard takesReply, !ground.isHidden else {
+            return
+        }
+        tools.takesReactions = takesReactions
+        addSubview(tools)
+        _ = fit(bounds.width)
+        BoardMacMotion.appear(tools)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        tools.removeFromSuperview()
+    }
+
+    /// Shows for a moment that this is the message the person went to.
+    func glow() {
+        let glow = CABasicAnimation(keyPath: "opacity")
+        (glow.fromValue, glow.toValue, glow.duration, glow.autoreverses, glow.repeatCount) = (1, 0.45, 0.22, true, 2)
+        layer?.add(glow, forKey: "glow")
     }
 }
 

@@ -34,7 +34,7 @@ final class BoardListener {
 }
 
 /// What happens around somebody who has the board read to them, and where a page stays while everything on it changes.
-extension PhoneTests {
+extension OnPhone.PhoneTests {
     @Test("whatever goes away under a screen reader leads it on, and what became of the words is said")
     func led() async throws {
         let listener = BoardListener()

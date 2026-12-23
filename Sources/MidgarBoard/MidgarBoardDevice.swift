@@ -19,7 +19,7 @@ extension MidgarBoardSurroundings {
             version: MidgarBoardDevice.version,
             read: { await MidgarBoardReader.read($0) },
             translate: { await MidgarBoardReader.translate($0, to: $1) },
-            prepare: { await MidgarBoardPictures.prepare($0) },
+            prepare: { await MidgarPictureFit.prepare($0) },
             listing: MidgarAppStoreLookup.live.listing,
             isOnline: { connection.isOnline },
             connections: { connection.returns() },

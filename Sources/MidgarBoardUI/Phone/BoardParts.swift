@@ -65,16 +65,6 @@ final class BoardBalancedLabel: UIView {
 }
 
 extension UIStackView {
-    /// A stack that keeps its own margins wherever it is on the screen, also where a bar covers it.
-    static func board(_ axis: NSLayoutConstraint.Axis, spacing: CGFloat, alignment: Alignment = .fill, _ views: [UIView] = []) -> UIStackView {
-        let stack = UIStackView(arrangedSubviews: views)
-        stack.axis = axis
-        stack.spacing = spacing
-        stack.alignment = alignment
-        stack.insetsLayoutMarginsFromSafeArea = false
-        return stack
-    }
-
     func removeAll() {
         for view in arrangedSubviews {
             view.removeFromSuperview()
@@ -89,20 +79,6 @@ extension UIStackView {
         for (index, view) in views.enumerated() where index >= arrangedSubviews.count || arrangedSubviews[index] !== view {
             insertArrangedSubview(view, at: index)
         }
-    }
-}
-
-extension UIView {
-    /// Fills this view with another one, at a distance from its edges.
-    func fill(with view: UIView, insets: NSDirectionalEdgeInsets = .zero) {
-        view.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(view)
-        NSLayoutConstraint.activate([
-            view.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
-            view.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.leading),
-            view.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.trailing),
-            view.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom)
-        ])
     }
 }
 
@@ -122,12 +98,6 @@ extension UITargetedPreview {
 extension UILayoutPriority {
     /// Gives way only to what is required, not even to what a stack view adds for texts side by side.
     static let almostRequired = UILayoutPriority(999)
-}
-
-extension UITraitCollection {
-    var isAccessibilitySize: Bool {
-        preferredContentSizeCategory.isAccessibilityCategory
-    }
 }
 
 /// A surface that holds rows or words, rounded and in the theme's colour. With Increase Contrast on it gets an outline.

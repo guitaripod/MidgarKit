@@ -4,6 +4,7 @@ import Foundation
 import ImageIO
 import Testing
 @testable import MidgarBoard
+import MidgarCore
 
 @Suite("A picture on its way")
 struct PictureTests {
@@ -47,7 +48,7 @@ struct PictureTests {
         let original = try picture(width: 400, height: 200, colour: [1, 0, 0, 1], properties: notes)
         let noted = try properties(of: original)
         #expect(noted[kCGImagePropertyGPSDictionary] != nil)
-        let prepared = try #require(MidgarBoardPictures.fit(original))
+        let prepared = try #require(MidgarPictureFit.fit(original))
         #expect(prepared.width == 200 && prepared.height == 400)
         let found = try properties(of: prepared.data)
         #expect(found[kCGImagePropertyGPSDictionary] == nil)
@@ -59,15 +60,15 @@ struct PictureTests {
 
     @Test("gets smaller, never bigger")
     func size() throws {
-        let screenshot = try #require(try MidgarBoardPictures.fit(picture(width: 1_320, height: 2_868, colour: [0, 0, 1, 1], type: "public.png")))
+        let screenshot = try #require(try MidgarPictureFit.fit(picture(width: 1_320, height: 2_868, colour: [0, 0, 1, 1], type: "public.png")))
         #expect(screenshot.height == 2_400 && abs(screenshot.width - 1_105) <= 1)
-        let small = try #require(try MidgarBoardPictures.fit(picture(width: 40, height: 30, colour: [0, 0, 1, 1])))
+        let small = try #require(try MidgarPictureFit.fit(picture(width: 40, height: 30, colour: [0, 0, 1, 1])))
         #expect(small.width == 40 && small.height == 30)
     }
 
     @Test("lies on white where it was see-through")
     func transparency() throws {
-        let clear = try #require(try MidgarBoardPictures.fit(picture(width: 50, height: 50, colour: [0, 0, 0, 0], type: "public.png")))
+        let clear = try #require(try MidgarPictureFit.fit(picture(width: 50, height: 50, colour: [0, 0, 0, 0], type: "public.png")))
         let colour = try middle(of: clear.data)
         #expect(colour.allSatisfy { $0 > 250 })
     }
@@ -86,14 +87,14 @@ struct PictureTests {
         let destination = try #require(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
         CGImageDestinationAddImage(destination, image, nil)
         #expect(CGImageDestinationFinalize(destination))
-        let prepared = try #require(MidgarBoardPictures.fit(data as Data))
-        #expect(prepared.data.count <= MidgarBoardPictures.mostBytes)
+        let prepared = try #require(MidgarPictureFit.fit(data as Data))
+        #expect(prepared.data.count <= MidgarPictureFit.mostBytes)
     }
 
     @Test("is not one when it is something else")
     func notAPicture() {
-        #expect(MidgarBoardPictures.fit(Data("%PDF-1.7".utf8)) == nil)
-        #expect(MidgarBoardPictures.fit(Data()) == nil)
+        #expect(MidgarPictureFit.fit(Data("%PDF-1.7".utf8)) == nil)
+        #expect(MidgarPictureFit.fit(Data()) == nil)
     }
 }
 

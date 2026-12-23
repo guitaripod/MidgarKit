@@ -54,6 +54,23 @@ public enum MidgarBoardEvent: String, MidgarBoardWord {
     case unknown
 }
 
+/// What one side puts on a message of the other's. The service has one from each side for a message.
+public enum MidgarBoardReaction: String, Codable, Sendable, Hashable, CaseIterable {
+    case heart, up, laugh, party, wow, sad
+
+    /// The character it is drawn as, the same everywhere.
+    public var emoji: String {
+        switch self {
+        case .heart: "❤️"
+        case .up: "👍"
+        case .laugh: "😂"
+        case .party: "🎉"
+        case .wow: "😮"
+        case .sad: "😢"
+        }
+    }
+}
+
 /// Whether the helper may read what this person writes.
 public enum MidgarBoardHelper: String, MidgarBoardWord {
     /// Not here: a Kids app, a country without the model, or paused for everyone.
