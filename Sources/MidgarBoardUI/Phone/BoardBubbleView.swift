@@ -60,8 +60,14 @@ final class BoardBubbleView: UIView {
         guard content?.bubble != bubble || content?.place != place else {
             return
         }
+        let isReworded = content.map { $0.bubble.translation != bubble.translation } ?? false
         content = (bubble, place)
-        refresh()
+        isReworded ? reword() : refresh()
+    }
+
+    /// Lets other words fade into the place of those that were there.
+    private func reword() {
+        BoardMotion.exchange(in: self) { refresh() }
     }
 
     override func layoutSubviews() {
@@ -202,7 +208,8 @@ private extension BoardBubbleView {
         button.widthAnchor.constraint(equalToConstant: min(isAlone ? 230 : 112, max(84, height * ratio))).isActive = true
         Task { [weak self, weak button] in
             let image = await self?.delegate?.rowThumbnail(of: picture)
-            button?.setImage(image, for: .normal)
+            guard let button else { return }
+            BoardMotion.exchange(in: button) { button.setImage(image, for: .normal) }
         }
         return button
     }
@@ -279,6 +286,14 @@ extension BoardBubbleView: UIContextMenuInteractionDelegate {
         })
     }
 
+    func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configuration: UIContextMenuConfiguration, highlightPreviewForItemWithIdentifier identifier: any NSCopying) -> UITargetedPreview? {
+        .board(bubble, corner: theme.radius.card)
+    }
+
+    func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configuration: UIContextMenuConfiguration, dismissalPreviewForItemWithIdentifier identifier: any NSCopying) -> UITargetedPreview? {
+        .board(bubble, corner: theme.radius.card)
+    }
+
     private func copyWords() {
         guard let message = content?.bubble else {
             return
@@ -288,7 +303,7 @@ extension BoardBubbleView: UIContextMenuInteractionDelegate {
 
     private func flip() {
         showsOriginal.toggle()
-        refresh()
+        reword()
         delegate?.rowGrew(self)
         BoardFocus.move(to: words)
     }

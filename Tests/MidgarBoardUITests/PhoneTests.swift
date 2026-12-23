@@ -465,5 +465,21 @@ struct PhoneTests {
         try await stage.settle()
         #expect(again.composer.draft == MidgarBoardDraft(text: "The sunrise is", starter: .looks))
     }
+
+    @Test("what is new on the first screen is in its place at once, and what was there moves on from where it was")
+    func rearranged() async throws {
+        let stage = try await Stage(.many)
+        let page = try #require(stage.home)
+        let known = try #require(stage.views(BoardKnownRow.self).first)
+        let before = stage.views(BoardConversationRow.self)
+        page.viewDidAppear(false)
+        let place = known.convert(known.bounds, to: page.content).minY
+        stage.button(BoardStrings.showAll)?.sendActions(for: .primaryActionTriggered)
+        let rows = stage.views(BoardConversationRow.self)
+        #expect(rows.count > before.count && rows.allSatisfy { $0.bounds.width == before[0].bounds.width && $0.bounds.height > 0 })
+        #expect(zip(rows, rows.dropFirst()).allSatisfy { $0.frame.maxY <= $1.frame.minY })
+        #expect(known.convert(known.bounds, to: page.content).minY > place)
+        #expect(rows.flatMap { $0.layer.animationKeys() ?? [] }.filter { $0.contains("position") || $0.contains("bounds") }.isEmpty)
+    }
 }
 #endif

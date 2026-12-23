@@ -24,7 +24,11 @@ final class BoardButton: UIButton {
     private static let corner: CGFloat = 26
 
     var words: String {
-        didSet { setNeedsUpdateConfiguration() }
+        didSet {
+            if words != oldValue {
+                BoardMotion.exchange(in: self) { updateConfiguration() }
+            }
+        }
     }
     /// Stands before the words, except where they are so large that they need its room.
     var symbol: String? {
@@ -62,6 +66,23 @@ final class BoardButton: UIButton {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+
+    /// A button with a ground of its own sinks a little under the finger and springs back.
+    override var isHighlighted: Bool {
+        didSet {
+            if !isPlain, isHighlighted != oldValue {
+                midgarShowsPress(isHighlighted)
+            }
+        }
+    }
+
+    override var isSelected: Bool {
+        didSet {
+            if isSelected != oldValue {
+                BoardMotion.exchange(in: self) { updateConfiguration() }
+            }
+        }
     }
 
     private var isPlain: Bool {

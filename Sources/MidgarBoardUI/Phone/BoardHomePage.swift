@@ -140,6 +140,14 @@ private extension BoardHomePage {
 
 private extension BoardHomePage {
     func refresh() {
+        rearrange { showWhatIsKnown() }
+    }
+
+    func rearrange(_ change: () -> Void) {
+        hasAppeared ? BoardMotion.rearrange([content, conversationsCard.stack, knownCard.stack], in: view, scroll: scroll, change) : change()
+    }
+
+    func showWhatIsKnown() {
         let isOpen = !model.isBlocked
         takesWords = isOpen
         question.isHidden = !isOpen
@@ -184,7 +192,7 @@ private extension BoardHomePage {
     func showAll() {
         let shown = Set(shownConversations)
         showsAll = true
-        showConversations()
+        rearrange { showConversations() }
         BoardFocus.move(to: shownConversations.first { !shown.contains($0) }.flatMap { conversationRows[$0] })
     }
 

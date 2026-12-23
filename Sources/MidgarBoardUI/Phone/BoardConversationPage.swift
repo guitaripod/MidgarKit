@@ -501,7 +501,10 @@ extension BoardConversationPage: BoardRowDelegate {
     }
 
     func rowGrew(_ row: UIView) {
-        view.layoutIfNeeded()
+        guard hasAppeared else {
+            return
+        }
+        BoardMotion.settle { [view] in view?.layoutIfNeeded() }
         scroll.scrollRectToVisible(row.convert(row.bounds, to: scroll), animated: !UIAccessibility.isReduceMotionEnabled)
     }
 

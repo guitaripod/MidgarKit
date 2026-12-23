@@ -106,6 +106,19 @@ extension UIView {
     }
 }
 
+extension UITargetedPreview {
+    /// What a long press lifts off the page: the view in its own round shape, on its own ground.
+    static func board(_ view: UIView, corner: CGFloat, ground: UIColor = .clear) -> UITargetedPreview? {
+        guard view.window != nil else {
+            return nil
+        }
+        let look = UIPreviewParameters()
+        look.backgroundColor = ground
+        look.visiblePath = UIBezierPath(roundedRect: view.bounds, cornerRadius: corner)
+        return UITargetedPreview(view: view, parameters: look)
+    }
+}
+
 extension UILayoutPriority {
     /// Gives way only to what is required, not even to what a stack view adds for texts side by side.
     static let almostRequired = UILayoutPriority(999)
@@ -121,6 +134,7 @@ extension UITraitCollection {
 final class BoardCard: UIView {
     let stack = UIStackView.board(.vertical, spacing: 0)
     private let theme: MidgarTheme
+    private var lines: [UIView] = []
 
     init(theme: MidgarTheme, padding: CGFloat = 0, spacing: CGFloat = 0) {
         self.theme = theme
@@ -144,12 +158,15 @@ final class BoardCard: UIView {
         layer.borderColor = theme.uiSecondaryLabel.resolvedColor(with: traitCollection).cgColor
     }
 
-    /// Fills the card with rows and thin lines between them.
+    /// Fills the card with rows and thin lines between them. The lines stay the same views, so they stand still while rows come and go.
     func show(_ rows: [UIView]) {
         stack.removeAll()
+        while lines.count < rows.count - 1 {
+            lines.append(line())
+        }
         for (index, row) in rows.enumerated() {
             if index > 0 {
-                stack.addArrangedSubview(line())
+                stack.addArrangedSubview(lines[index - 1])
             }
             stack.addArrangedSubview(row)
         }
@@ -168,17 +185,55 @@ final class BoardCard: UIView {
 /// Lets what scrolls under the composer fade into the page's background, so the words in the field are never read through others.
 final class BoardShoreView: UIView {
     var color = UIColor.systemBackground {
-        didSet { setNeedsLayout() }
+        didSet { paint() }
     }
+    /// How far down the composer ends. Nothing can be seen through from there on, so no half lines stand under it.
+    var bottom: CGFloat = 0 {
+        didSet {
+            if bottom != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
+    private let fade = BoardFadeView()
+    private let ground = UIView()
 
     init() {
         super.init(frame: .zero)
         isUserInteractionEnabled = false
+        [fade, ground].forEach(addSubview)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        paint()
+    }
+
+    /// Only the ground gets taller and shorter with the keyboard. The fade keeps its shape, or lines would shine through it on the way.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let edge = min(bounds.height, max(bottom, BoardFadeView.reach))
+        fade.frame = CGRect(x: 0, y: 0, width: bounds.width, height: edge)
+        ground.frame = CGRect(x: 0, y: edge, width: bounds.width, height: bounds.height - edge)
+    }
+
+    private func paint() {
+        ground.backgroundColor = color
+        fade.color = color.resolvedColor(with: traitCollection)
+    }
+}
+
+/// A color that comes in from nothing at the top and hides everything at the bottom.
+private final class BoardFadeView: UIView {
+    /// How far down almost nothing can be seen through any more.
+    static let reach: CGFloat = 44
+    var color = UIColor.clear {
+        didSet { gradient?.colors = [0, 0.85, 1].map { color.withAlphaComponent($0).cgColor } }
     }
 
     override class var layerClass: AnyClass {
@@ -187,12 +242,11 @@ final class BoardShoreView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard let gradient = layer as? CAGradientLayer else {
-            return
-        }
-        let shown = color.resolvedColor(with: traitCollection)
-        gradient.colors = [0, 0.85, 1].map { shown.withAlphaComponent($0).cgColor }
-        gradient.locations = [0, NSNumber(value: Double(min(1, 44 / max(1, bounds.height)))), 1]
+        gradient?.locations = [0, NSNumber(value: Double(min(1, Self.reach / max(1, bounds.height)))), 1]
+    }
+
+    private var gradient: CAGradientLayer? {
+        layer as? CAGradientLayer
     }
 }
 
@@ -251,8 +305,9 @@ final class BoardFlowView: UIView {
             return CGSize(width: ceil(wish.width), height: max(BoardButton.finger, ceil(wish.height)))
         }
         let flow = BoardFlow(sizes, in: bounds.width, spacing: spacing, isCentred: !traitCollection.isAccessibilitySize, isMirrored: effectiveUserInterfaceLayoutDirection == .rightToLeft)
-        for (item, frame) in zip(items, flow.frames) {
-            item.frame = frame.integral
+        for (item, frame) in zip(items, flow.frames.map(\.integral)) {
+            item.bounds.size = frame.size
+            item.center = CGPoint(x: frame.midX, y: frame.midY)
         }
         if flow.height != height {
             height = flow.height

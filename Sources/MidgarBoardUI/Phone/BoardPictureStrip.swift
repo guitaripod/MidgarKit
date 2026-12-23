@@ -100,6 +100,8 @@ final class BoardPictureStrip: BoardScroll {
 
 /// One picture that goes along: it opens to draw on, and a button in its corner takes it out again.
 final class BoardPictureTile: UIView {
+    private static let overhang: CGFloat = 7
+
     let picture: MidgarBoardPicture
     let remover: UIButton
     private let opener = UIButton(type: .custom)
@@ -123,8 +125,8 @@ final class BoardPictureTile: UIView {
         remover.translatesAutoresizingMaskIntoConstraints = false
         addSubview(remover)
         NSLayoutConstraint.activate([
-            remover.topAnchor.constraint(equalTo: topAnchor),
-            remover.trailingAnchor.constraint(equalTo: trailingAnchor),
+            remover.topAnchor.constraint(equalTo: topAnchor, constant: -Self.overhang),
+            remover.trailingAnchor.constraint(equalTo: trailingAnchor, constant: Self.overhang),
             remover.widthAnchor.constraint(equalToConstant: 44),
             remover.heightAnchor.constraint(equalToConstant: 44)
         ])
@@ -135,9 +137,14 @@ final class BoardPictureTile: UIView {
         fatalError("init(coder:) is not supported")
     }
 
+    /// The corner button reaches past the picture, so that more of a small picture is left to open it with.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        super.point(inside: point, with: event) || remover.frame.contains(point)
+    }
+
     var image: UIImage? {
         get { opener.image(for: .normal) }
-        set { opener.setImage(newValue, for: .normal) }
+        set { BoardMotion.exchange(in: opener) { opener.setImage(newValue, for: .normal) } }
     }
 
     /// What it is called, which changes with its place among the others.
@@ -155,7 +162,7 @@ final class BoardPictureTile: UIView {
         look.baseBackgroundColor = UIColor.black.withAlphaComponent(0.6)
         look.baseForegroundColor = .white
         look.cornerStyle = .capsule
-        look.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 16, bottom: 16, trailing: 4)
+        look.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10)
         look.background.backgroundInsets = look.contentInsets
         let button = UIButton(configuration: look, primaryAction: UIAction { _ in act() })
         button.accessibilityUserInputLabels = [BoardStrings.removePicture]

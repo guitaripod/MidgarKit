@@ -83,7 +83,8 @@ final class BoardConversationRow: UIControl {
 
     override var isHighlighted: Bool {
         didSet {
-            backgroundColor = isHighlighted ? theme.uiSecondaryLabel.withAlphaComponent(0.12) : .clear
+            let ground = isHighlighted ? theme.uiSecondaryLabel.withAlphaComponent(0.12) : .clear
+            UIView.animate(withDuration: isHighlighted ? 0.05 : 0.3, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) { self.backgroundColor = ground }
         }
     }
 
@@ -148,6 +149,16 @@ final class BoardConversationRow: UIControl {
         UIContextMenuConfiguration(actionProvider: { [weak self] _ in
             UIMenu(children: [UIAction(title: BoardStrings.deleteConversation, image: UIImage(systemName: "trash"), attributes: .destructive) { _ in self?.onDelete?() }])
         })
+    }
+}
+
+extension BoardConversationRow {
+    override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configuration: UIContextMenuConfiguration, highlightPreviewForItemWithIdentifier identifier: any NSCopying) -> UITargetedPreview? {
+        .board(self, corner: theme.radius.card, ground: theme.uiSurface)
+    }
+
+    override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configuration: UIContextMenuConfiguration, dismissalPreviewForItemWithIdentifier identifier: any NSCopying) -> UITargetedPreview? {
+        .board(self, corner: theme.radius.card, ground: theme.uiSurface)
     }
 }
 

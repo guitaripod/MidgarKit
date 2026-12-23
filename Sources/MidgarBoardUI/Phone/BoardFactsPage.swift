@@ -80,6 +80,11 @@ final class BoardFactsPage: UIViewController {
 
     private func layOut() {
         scroll.alwaysBounceVertical = true
+        #if os(iOS)
+        if #available(iOS 26, *) {
+            scroll.topEdgeEffect.style = .soft
+        }
+        #endif
         scroll.translatesAutoresizingMaskIntoConstraints = false
         content.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scroll)
