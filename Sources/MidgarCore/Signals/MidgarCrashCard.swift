@@ -138,7 +138,7 @@ enum MidgarCrashCards {
             kind: kind,
             type: meta?.exceptionType?.value.map(exceptionName),
             signal: meta?.signal?.value.map(signalName),
-            code: meta?.terminationReason.flatMap(cleanCode),
+            code: meta?.terminationReason.flatMap { cleanCode(watchdogSummary($0) ?? $0) },
             objcName: objc?.exceptionName.flatMap(cleanSymbol),
             objcClass: objc?.className.flatMap(cleanSymbol),
             frames: frames,
@@ -235,6 +235,19 @@ enum MidgarCrashCards {
 
     private static func isBinaryCharacter(_ scalar: Unicode.Scalar) -> Bool {
         scalar.isASCII && (CharacterSet.alphanumerics.contains(scalar) || "_.+ -".unicodeScalars.contains(scalar))
+    }
+
+    /// A watchdog's reason in the few words that tell a blocked app from a starved one: the code, what took too long, whether the app was on screen, and the seconds of processor time the app and the whole device used meanwhile, such as `0x8BADF00D Failed to terminate gracefully after 5.0s, Foreground, app CPU 4.980s, all CPU 9.100s`. The system's own text names the app first and is longer than a card's reason may be, so cut as it stands it loses exactly these. Nil for any other reason, which is then kept as written.
+    private static func watchdogSummary(_ reason: String) -> String? {
+        guard let code = firstMatch(in: reason, #"0x8[Bb][Aa][Dd][Ff]00[Dd]"#),
+              let event = firstMatch(in: reason, #"scene-(create|update) watchdog transgression|Failed to terminate gracefully after [0-9.]{1,8}s"#)
+        else {
+            return nil
+        }
+        let visibility = firstMatch(in: reason, #"(?<=WatchdogVisibility: )[A-Za-z]{1,16}"#) ?? firstMatch(in: reason, #"(?<=ProcessVisibility: )[A-Za-z]{1,16}"#)
+        let own = firstMatch(in: reason, #"(?<=Elapsed application CPU time \(seconds\): )[0-9.]{1,10}"#).map { "app CPU \($0)s" }
+        let whole = firstMatch(in: reason, #"(?<=Elapsed total CPU time \(seconds\): )[0-9.]{1,10}"#).map { "all CPU \($0)s" }
+        return (["\(code) \(event)"] + [visibility, own, whole].compactMap { $0 }).joined(separator: ", ")
     }
 
     /// The system's termination reason with every character outside letters, digits and plain punctuation removed, cut to 120. The system writes it, not the app, but nothing else is let through either way.

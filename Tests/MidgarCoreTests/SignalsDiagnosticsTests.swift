@@ -91,6 +91,26 @@ private func day(_ text: String) -> Date {
         #expect(card.objcClass == nil)
     }
 
+    @Test(arguments: [
+        (
+            #"<RBSTerminateContext| domain:10 code:0x8BADF00D explanation:[app<com.marcusziade.knowtheflag>:1133] Failed to terminate gracefully after 5.0s\nProcessVisibility: Unknown\nProcessState: Running\nWatchdogEvent: process-exit\nWatchdogVisibility: Background\nWatchdogCPUStatistics: (\n\"Elapsed total CPU time (seconds): 10.500 (user 7.060, system 3.440), 52% CPU\",\n\"Elapsed application CPU time (seconds): 4.980, 25% CPU\"\n) reportType:CrashLog maxTerminationResistance:Interactive>"#,
+            "0x8BADF00D Failed to terminate gracefully after 5.0s, Background, app CPU 4.980s, all CPU 10.500s"
+        ),
+        (
+            #"<RBSTerminateContext| domain:10 code:0x8BADF00D explanation:scene-create watchdog transgression: app<com.guitaripod.helia((null))>:23568 exhausted real (wall clock) time allowance of 20.05 seconds\nProcessVisibility: Foreground\nProcessState: Running\nWatchdogEvent: scene-create\nWatchdogCPUStatistics: (\n\"Elapsed total CPU time (seconds): 300.700 (user 172.340, system 128.360), 83% CPU\",\n\"Elapsed application CPU time (seconds): 0.246, 0% CPU\"\n) reportType:CrashLog>"#,
+            "0x8BADF00D scene-create watchdog transgression, Foreground, app CPU 0.246s, all CPU 300.700s"
+        ),
+        (
+            "<RBSTerminateContext| domain:10 code:0x8BADF00D explanation:app<com.guitaripod.crucible>:13333 Failed to terminate gracefully after 5.0s",
+            "0x8BADF00D Failed to terminate gracefully after 5.0s"
+        )
+    ])
+    func aWatchdogReasonKeepsWhatItTimedAndTheProcessorTimeUsed(reason: String, kept: String) throws {
+        let card = try #require(cards(payload(crashes: [crash(meta: "\"exceptionType\":10,\"signal\":9,\"terminationReason\":\"\(reason)\"")])).first)
+        #expect(card.code == kept)
+        #expect(kept.wholeMatch(of: /[A-Za-z0-9 _,.:()<>x-]{1,120}/) != nil)
+    }
+
     @Test func aBuildNumberWrittenAsADateIsKept() throws {
         let card = try #require(cards(payload(crashes: [crash(meta: #""appBuildVersion":"202611280637""#)])).first)
         #expect(card.build == "202611280637")
