@@ -546,6 +546,21 @@ struct PhoneTests {
         #expect(stage.sheet.topViewController is BoardFactsPage && isClosable())
     }
 
+    @Test("every page can be left with a swipe, also a conversation just begun, since nobody stands in the way of the system's own")
+    func swipedBack() async throws {
+        let stage = try await Stage(.busy)
+        func isInTheWay() -> Bool {
+            stage.sheet.delegate?.responds(to: #selector(UINavigationControllerDelegate.navigationController(_:animationControllerFor:from:to:))) == true
+        }
+        #expect(!isInTheWay())
+        stage.home?.onBegan?(StageBoard.open)
+        try await Task.sleep(for: .milliseconds(600))
+        try await stage.settle()
+        #expect(stage.conversation != nil)
+        #expect(!isInTheWay())
+        #expect(stage.sheet.interactivePopGestureRecognizer?.isEnabled == true)
+    }
+
     @Test("someone who turns the phone while writing goes on writing")
     func turned() async throws {
         guard #available(iOS 17, *) else {

@@ -58,6 +58,8 @@ Each needs one tap, and none asks for anything the app knows already.
 
 From the screenshot, the crash and the quick action the keyboard is up at once. From Settings it is not, because there the person may want to read. It goes away with a tap beside the field or, on an iPad, on the app around the board, with a drag that takes it down under the finger, with a pull on the field itself, and with VoiceOver's escape gesture. While it is up, pulling the board down puts it away first; the next pull closes the board. The first screen moves up just enough to keep the beginnings in sight above the field, and back afterwards unless the person scrolled.
 
+A conversation and *What Goes Along* are left with the system's own swipe back. UIKit turns it off while a navigation controller has a delegate that answers for transitions, so `BoardSheet` has one only while a conversation just begun fades in.
+
 ## What a person sees
 
 The first screen asks one question, offers five beginnings (*It crashed*, *It looks wrong*, *It's slow*, *Something's missing*, *I have an idea*) and one text field. A tap on a beginning is enough to send. Under it stand the person's conversations and the bugs I know about, each with *Me Too*. What goes along (version, device, language and the like) can be read before anything is sent, and nothing is asked.

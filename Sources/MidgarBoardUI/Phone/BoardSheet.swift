@@ -8,15 +8,14 @@ final class BoardSheet: UINavigationController, BoardScreen {
     private let model: MidgarBoardModel
     private let theme: MidgarTheme
     private let privacyPolicy: URL?
-    private var fades = false
-    private lazy var tapAround = UITapGestureRecognizer(target: self, action: #selector(tappedAround))
+    private let crossing = BoardCrossing()
+    private lazy var tapAround = BoardTapAround(self)
 
     init(model: MidgarBoardModel, theme: MidgarTheme, privacyPolicy: URL?, entrance: BoardEntrance, conversation: UUID?) {
         self.model = model
         self.theme = theme
         self.privacyPolicy = privacyPolicy
         super.init(nibName: nil, bundle: nil)
-        delegate = self
         let home = homePage(entrance)
         setViewControllers([home] + (conversation.map { [conversationPage($0, isFresh: false)] } ?? []), animated: false)
         configureSheet()
@@ -30,12 +29,9 @@ final class BoardSheet: UINavigationController, BoardScreen {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        guard tapAround.view == nil, let ground = presentationController?.containerView else {
-            return
+        if let ground = presentationController?.containerView {
+            tapAround.listen(on: ground)
         }
-        tapAround.cancelsTouchesInView = false
-        tapAround.delegate = self
-        ground.addGestureRecognizer(tapAround)
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -116,8 +112,9 @@ private extension BoardSheet {
         guard let home = viewControllers.first else {
             return
         }
-        fades = true
-        setViewControllers([home, conversationPage(id, isFresh: true)], animated: true)
+        crossing.fade(self) {
+            setViewControllers([home, conversationPage(id, isFresh: true)], animated: true)
+        }
     }
 
     func showFacts(of report: BoardFactsSubject) {
@@ -136,30 +133,6 @@ private extension BoardSheet {
     }
 }
 
-extension BoardSheet: UIGestureRecognizerDelegate {
-    var isWriting: Bool {
-        (topViewController as? BoardPage)?.composer.isWriting == true
-    }
-
-    /// On an iPad the app can be seen around the board, and a tap there puts the keyboard away as one on the board does.
-    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        recognizer !== tapAround || (isWriting && touch.view?.isDescendant(of: view) != true)
-    }
-
-    /// The dimmed ground has a tap of its own, which would keep this one from being heard.
-    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-        recognizer === tapAround
-    }
-
-    /// The same tap also asks the system to close the board, and the answer is no only while somebody writes. So the
-    /// writing ends a turn later, once that has been answered.
-    @objc private func tappedAround() {
-        DispatchQueue.main.async { [weak self] in
-            self?.view.endEditing(true)
-        }
-    }
-}
-
 extension BoardSheet: UIAdaptivePresentationControllerDelegate {
     /// While somebody writes, pulling the board down puts the keyboard away first. Only the next pull closes it.
     func presentationControllerShouldDismiss(_ presentationController: UIPresentationController) -> Bool {
@@ -169,15 +142,64 @@ extension BoardSheet: UIAdaptivePresentationControllerDelegate {
     func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
         view.endEditing(true)
     }
+
+    fileprivate var isWriting: Bool {
+        (topViewController as? BoardPage)?.composer.isWriting == true
+    }
 }
 
-extension BoardSheet: UINavigationControllerDelegate {
+/// Lets the conversation just begun fade in. UIKit turns its own swipe back off for as long as a navigation controller has a delegate that knows about transitions, so this is the board's delegate only until the fade is over.
+private final class BoardCrossing: NSObject, UINavigationControllerDelegate {
+    func fade(_ board: UINavigationController, _ change: () -> Void) {
+        board.delegate = self
+        change()
+    }
+
     func navigationController(_ navigationController: UINavigationController, animationControllerFor operation: UINavigationController.Operation, from fromVC: UIViewController, to toVC: UIViewController) -> (any UIViewControllerAnimatedTransitioning)? {
-        guard fades, operation == .push else {
-            return nil
+        operation == .push ? BoardFade() : nil
+    }
+
+    func navigationController(_ navigationController: UINavigationController, didShow viewController: UIViewController, animated: Bool) {
+        navigationController.delegate = nil
+    }
+}
+
+/// On an iPad the app can be seen around the board, and a tap there puts the keyboard away as one on the board does.
+private final class BoardTapAround: NSObject, UIGestureRecognizerDelegate {
+    private weak var board: BoardSheet?
+    private lazy var tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+
+    init(_ board: BoardSheet) {
+        self.board = board
+    }
+
+    func listen(on ground: UIView) {
+        guard tap.view == nil else {
+            return
         }
-        fades = false
-        return BoardFade()
+        tap.cancelsTouchesInView = false
+        tap.delegate = self
+        ground.addGestureRecognizer(tap)
+    }
+
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard let board else {
+            return false
+        }
+        return board.isWriting && touch.view?.isDescendant(of: board.view) != true
+    }
+
+    /// The dimmed ground has a tap of its own, which would keep this one from being heard.
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        true
+    }
+
+    /// The same tap also asks the system to close the board, and the answer is no only while somebody writes. So the
+    /// writing ends a turn later, once that has been answered.
+    @objc private func tapped() {
+        DispatchQueue.main.async { [weak board] in
+            board?.view.endEditing(true)
+        }
     }
 }
 #endif
