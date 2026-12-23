@@ -12,11 +12,11 @@ struct VoiceTests {
         MidgarBoardBubble(author: author, text: text, translation: translation, at: now, delivery: delivery)
     }
 
-    private func conversation(_ status: MidgarBoardStatus, _ authors: MidgarBoardAuthor...) -> MidgarBoardConversation {
+    private func conversation(_ status: MidgarBoardStatus, _ bubbles: MidgarBoardBubble...) -> MidgarBoardConversation {
         MidgarBoardConversation(
             id: UUID(),
             status: status,
-            rows: authors.enumerated().map { MidgarBoardRow(id: .message($0.offset), content: .bubble(bubble($0.element))) },
+            rows: bubbles.enumerated().map { MidgarBoardRow(id: .message($0.offset), content: .bubble($0.element)) },
             context: nil,
             isComplete: true
         )
@@ -77,12 +77,16 @@ struct VoiceTests {
         #expect(BoardVoice.prompt(.looks, pictures: 2) == BoardStrings.whatHappened)
     }
 
-    @Test("in a conversation the field asks for an answer when somebody waits for one")
+    @Test("in a conversation the field asks for an answer only after a question, or when I am stuck")
     func promptsInConversation() {
-        #expect(BoardVoice.prompt(in: conversation(.open, .person)) == BoardStrings.writeMore)
-        #expect(BoardVoice.prompt(in: conversation(.open, .person, .helper)) == BoardStrings.yourAnswer)
-        #expect(BoardVoice.prompt(in: conversation(.stuck, .person)) == BoardStrings.yourAnswer)
-        #expect(BoardVoice.prompt(in: conversation(.fixed, .person, .marcus)) == BoardStrings.anythingElse)
+        let question = bubble(.helper, "That should not happen. Does it close every time?")
+        #expect(BoardVoice.prompt(in: conversation(.open, bubble())) == BoardStrings.writeMore)
+        #expect(BoardVoice.prompt(in: conversation(.open, bubble(), question)) == BoardStrings.yourAnswer)
+        #expect(BoardVoice.prompt(in: conversation(.open, bubble(), question, bubble(.person, "Every time?"))) == BoardStrings.writeMore)
+        #expect(BoardVoice.prompt(in: conversation(.open, bubble(), question, bubble(.helper, "That helps."))) == BoardStrings.writeMore)
+        #expect(BoardVoice.prompt(in: conversation(.working, bubble(), bubble(.marcus, "どのiOSですか？教えてください。"))) == BoardStrings.yourAnswer)
+        #expect(BoardVoice.prompt(in: conversation(.stuck, bubble())) == BoardStrings.yourAnswer)
+        #expect(BoardVoice.prompt(in: conversation(.fixed, bubble(), bubble(.marcus, "Is it gone?"))) == BoardStrings.anythingElse)
         #expect(BoardVoice.prompt(in: conversation(.open)) == BoardStrings.writeMore)
     }
 

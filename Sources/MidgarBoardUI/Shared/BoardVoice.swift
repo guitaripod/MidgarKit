@@ -100,17 +100,18 @@ extension BoardVoice {
         }
     }
 
-    /// What the empty text field of a conversation asks.
+    /// What the empty text field of a conversation asks: for an answer only when the last message asks something.
     static func prompt(in conversation: MidgarBoardConversation) -> String {
         switch conversation.status {
         case .fixed, .solved, .declined: return BoardStrings.anythingElse
         case .stuck: return BoardStrings.yourAnswer
         default: break
         }
-        let last = conversation.rows.lazy.reversed().compactMap { row -> MidgarBoardAuthor? in
-            if case .bubble(let bubble) = row.content { bubble.author } else { nil }
+        let last = conversation.rows.lazy.reversed().compactMap { row -> MidgarBoardBubble? in
+            if case .bubble(let bubble) = row.content { bubble } else { nil }
         }.first
-        return last == .person || last == nil ? BoardStrings.writeMore : BoardStrings.yourAnswer
+        guard let last, last.author != .person, last.text.contains(where: "?？؟".contains) else { return BoardStrings.writeMore }
+        return BoardStrings.yourAnswer
     }
 }
 
