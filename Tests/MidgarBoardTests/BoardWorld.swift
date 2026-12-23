@@ -326,6 +326,23 @@ actor PretendBoard: MidgarBoardServing {
     }
 }
 
+/// The folder everything on disk goes into while these tests run. It goes when they end, because a model can save once more
+/// after its own test has cleaned up.
+enum BoardTestFolder {
+    static let all: URL = {
+        atexit { try? FileManager.default.removeItem(at: BoardTestFolder.place) }
+        return place
+    }()
+
+    private static var place: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("board-tests-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
+    }
+
+    static func new() -> URL {
+        all.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    }
+}
+
 /// Everything around the board on one pretend device.
 @MainActor
 final class BoardWorld {
@@ -346,7 +363,7 @@ final class BoardWorld {
         self.version = version
         self.device = device
         board = PretendBoard(clock: clock)
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent("board-tests-\(UUID().uuidString)", isDirectory: true)
+        directory = BoardTestFolder.new()
         model = Self.model(app: app, board: board, clock: clock, directory: directory, connections: connections, days: days, audience: audience, version: version, device: device)
         model.start()
     }

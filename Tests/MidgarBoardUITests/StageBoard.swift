@@ -198,9 +198,19 @@ actor StageBoard: MidgarBoardServing {
 
     // MARK: A model on this board
 
+    /// The folder every stage keeps its files in. It goes when the process ends.
+    private static let files: URL = {
+        atexit { try? FileManager.default.removeItem(at: StageBoard.place) }
+        return place
+    }()
+
+    private static var place: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("board-stage-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
+    }
+
     @MainActor
     static func model(_ scene: Scene, board: StageBoard? = nil) -> MidgarBoardModel {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("board-stage-\(UUID().uuidString)", isDirectory: true)
+        let folder = files.appendingPathComponent(UUID().uuidString, isDirectory: true)
         var surroundings = MidgarBoardSurroundings.live
         surroundings.now = { now }
         surroundings.listing = { MidgarAppStoreLookup.Listing(version: "2.5.0", page: URL(fileURLWithPath: "/dev/null")) }

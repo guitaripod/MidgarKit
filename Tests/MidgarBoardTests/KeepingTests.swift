@@ -5,7 +5,7 @@ import Testing
 
 @Suite("The board's files")
 struct StoreTests {
-    private let directory = FileManager.default.temporaryDirectory.appendingPathComponent("board-store-\(UUID().uuidString)", isDirectory: true)
+    private let directory = BoardTestFolder.new()
     private let clock = BoardClock()
 
     private func store(bytes: Int = 40 * 1_024 * 1_024) -> MidgarBoardStore {
