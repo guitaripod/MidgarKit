@@ -56,7 +56,7 @@ Each needs one tap, and none asks for anything the app knows already.
 | Help menu | On the Mac |
 | *Marcus answered* | A banner in the app, once for each answer, that opens the conversation |
 
-From the screenshot, the crash and the quick action the keyboard is up at once. From Settings it is not, because there the person may want to read. It goes away with a tap beside the field, with a drag that takes it down under the finger, with a pull on the field itself, and with VoiceOver's escape gesture. While it is up, pulling the board down puts it away first; the next pull closes the board. The first screen moves up just enough to keep the beginnings in sight above the field, and back afterwards unless the person scrolled.
+From the screenshot, the crash and the quick action the keyboard is up at once. From Settings it is not, because there the person may want to read. It goes away with a tap beside the field or, on an iPad, on the app around the board, with a drag that takes it down under the finger, with a pull on the field itself, and with VoiceOver's escape gesture. While it is up, pulling the board down puts it away first; the next pull closes the board. The first screen moves up just enough to keep the beginnings in sight above the field, and back afterwards unless the person scrolled.
 
 ## What a person sees
 

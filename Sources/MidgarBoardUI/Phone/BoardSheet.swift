@@ -9,6 +9,7 @@ final class BoardSheet: UINavigationController, BoardScreen {
     private let theme: MidgarTheme
     private let privacyPolicy: URL?
     private var fades = false
+    private lazy var tapAround = UITapGestureRecognizer(target: self, action: #selector(tappedAround))
 
     init(model: MidgarBoardModel, theme: MidgarTheme, privacyPolicy: URL?, entrance: BoardEntrance, conversation: UUID?) {
         self.model = model
@@ -25,6 +26,16 @@ final class BoardSheet: UINavigationController, BoardScreen {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard tapAround.view == nil, let ground = presentationController?.containerView else {
+            return
+        }
+        tapAround.cancelsTouchesInView = false
+        tapAround.delegate = self
+        ground.addGestureRecognizer(tapAround)
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -125,10 +136,34 @@ private extension BoardSheet {
     }
 }
 
+extension BoardSheet: UIGestureRecognizerDelegate {
+    var isWriting: Bool {
+        (topViewController as? BoardPage)?.composer.isWriting == true
+    }
+
+    /// On an iPad the app can be seen around the board, and a tap there puts the keyboard away as one on the board does.
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        recognizer !== tapAround || (isWriting && touch.view?.isDescendant(of: view) != true)
+    }
+
+    /// The dimmed ground has a tap of its own, which would keep this one from being heard.
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        recognizer === tapAround
+    }
+
+    /// The same tap also asks the system to close the board, and the answer is no only while somebody writes. So the
+    /// writing ends a turn later, once that has been answered.
+    @objc private func tappedAround() {
+        DispatchQueue.main.async { [weak self] in
+            self?.view.endEditing(true)
+        }
+    }
+}
+
 extension BoardSheet: UIAdaptivePresentationControllerDelegate {
     /// While somebody writes, pulling the board down puts the keyboard away first. Only the next pull closes it.
     func presentationControllerShouldDismiss(_ presentationController: UIPresentationController) -> Bool {
-        (topViewController as? BoardPage)?.composer.isWriting != true
+        !isWriting
     }
 
     func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
