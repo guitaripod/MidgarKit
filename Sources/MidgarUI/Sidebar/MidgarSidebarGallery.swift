@@ -53,6 +53,9 @@ enum MidgarSidebarGallery {
                 .row("people.jon", title: "Jon", symbol: "person.fill", art: MidgarSidebarArt("missing", shape: .circle), subtitle: "3 films shared"),
                 .row("people.album", title: "OK Computer", symbol: "music.note", art: MidgarSidebarArt("cover", shape: .cover), subtitle: "Radiohead"),
             ]),
+            MidgarSidebarSection(id: "now", items: [
+                .window("now", title: "Screening Room", symbol: "theatermasks", art: MidgarSidebarArt("still"), detail: "Ana and Jon are watching", isLive: true),
+            ]),
             MidgarSidebarSection(id: "pro", items: [
                 MidgarSidebarItem(id: "pro", kind: .premium(MidgarSidebarPremium(
                     name: "Crucible Pro", symbol: "sparkles.tv.fill", title: "Every film, skipped to the good part",

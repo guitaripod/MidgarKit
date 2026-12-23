@@ -241,6 +241,41 @@ import UIKit
         #expect(!selectable)
     }
 
+    /// A window shows the app's own view for its art, behind its words and across the panel in its shape, asks for it once
+    /// however often its words change, and is one button that says what it is and what goes on in it; without a view its
+    /// picture stands there.
+    @Test func aWindowShowsTheAppsViewAndAsksForItOnce() async throws {
+        func content(_ detail: String) -> MidgarSidebarContent {
+            MidgarSidebarContent(sections: [MidgarSidebarSection(id: "now", items: [
+                .window("now", title: "Stage", symbol: "theatermasks", art: MidgarSidebarArt("still"), detail: detail, isLive: true),
+            ])])
+        }
+        let (asked, filled, aspect, spoken, picture) = try await withOpenPanel(content: content("One at work")) { _, overlay in
+            let cell = try #require(Self.views(MidgarSidebarWindowCell.self, in: overlay).first)
+            let picture = Self.views(UIImageView.self, in: cell).contains { ($0.image?.size.width ?? 0) > 200 }
+            var asked = 0
+            let view = UIView()
+            overlay.panel.liveViews = { art in
+                asked += art == MidgarSidebarArt("still") ? 1 : 0
+                return view
+            }
+            for detail in ["Two at work", "Three at work"] {
+                overlay.panel.show(content(detail), standingOn: nil)
+                overlay.layoutIfNeeded()
+            }
+            let glass = try #require(view.superview as? MidgarSidebarWindowView)
+            return (
+                asked, view.frame == glass.bounds && view.isDescendant(of: cell), glass.bounds.width / glass.bounds.height,
+                [cell.accessibilityLabel, cell.accessibilityValue], picture
+            )
+        }
+        #expect(asked == 1)
+        #expect(filled)
+        #expect(abs(aspect - MidgarSidebarWindow.wide) < 0.02, "\(aspect)")
+        #expect(spoken == ["Stage", "Three at work, \(MidgarUIStrings.active)"])
+        #expect(picture, "the picture stands there until there is a view")
+    }
+
     /// The head answers a tap, sent as a touch lifting inside it as UIKit sends a finger's, once, by opening the account.
     @Test func theHeadAnswersATap() async throws {
         let opened = try await withOpenPanel { _, overlay in

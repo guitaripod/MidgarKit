@@ -74,6 +74,8 @@ enum MidgarSidebarStyle {
 
     static let cardRadius: CGFloat = 18
     static let cardInset: CGFloat = 12
+    /// What stands behind a window's glass until its view does.
+    static let windowGround = UIColor(red: 0.10, green: 0.10, blue: 0.20, alpha: 1)
     /// The room above and below a card's well, so two cards, or a card and a row's highlight, never touch.
     static let cardGap: CGFloat = 3
     static let cardFill: CGFloat = 0.07
@@ -217,6 +219,8 @@ enum MidgarSidebarStyle {
     static var leadAction: UIFont { font(.caption1, 12, .semibold) }
     static var leadActionMark: UIFont { font(.caption2, 11, .bold) }
     static var cardTitle: UIFont { font(.subheadline, 15, .semibold) }
+    static var windowTitle: UIFont { font(.subheadline, 15, .semibold) }
+    static var windowDetail: UIFont { font(.caption1, 12, .regular) }
     static var cardDetail: UIFont { font(.caption1, 12, .regular) }
     static var capsule: UIFont { font(.footnote, 13, .semibold) }
     static var premiumName: UIFont { font(.caption1, 12, .bold) }

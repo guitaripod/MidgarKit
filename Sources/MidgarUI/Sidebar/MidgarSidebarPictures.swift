@@ -26,7 +26,8 @@ final class MidgarSidebarPictures: NSObject {
 
     /// Where the pictures come from: the app, through the sidebar's delegate.
     var source: ((MidgarSidebarArt) async -> UIImage?)?
-    /// Where a moving picture comes from, a view that stands in a shelf's place: the app, through the sidebar's delegate.
+    /// Where a moving picture comes from, a view that stands in a shelf's place or behind a window's glass: the app, through
+    /// the sidebar's delegate.
     var live: ((MidgarSidebarArt) -> UIView?)?
 
     private var made: [Slot: UIImage] = [:]

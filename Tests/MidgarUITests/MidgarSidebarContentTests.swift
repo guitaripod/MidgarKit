@@ -122,6 +122,24 @@ struct MidgarSidebarContentTests {
         }
     }
 
+    /// A window is one item with the art its view is asked for by, and what goes on in it changes how it is drawn and
+    /// never where it is.
+    @Test func aWindowIsRedrawnInPlaceAsWhatGoesOnChanges() {
+        func listed(_ detail: String?, isLive: Bool = false, art: String = "stage") -> MidgarSidebarContent {
+            MidgarSidebarContent(sections: [MidgarSidebarSection(id: "places", items: [
+                .window("stage", title: "Stage", symbol: "theatermasks", art: MidgarSidebarArt(art), detail: detail, isLive: isLive),
+            ])])
+        }
+        let quiet = listed(nil)
+        #expect(quiet.item("stage")?.title == "Stage")
+        #expect(quiet.allArt == [MidgarSidebarArt("stage")])
+        for changed in [listed("3 at work"), listed(nil, isLive: true), listed(nil, art: "hall")] {
+            #expect(changed.structure == quiet.structure)
+            #expect(changed.redrawn(since: quiet) == ["stage"])
+        }
+        #expect(listed(nil).redrawn(since: quiet).isEmpty)
+    }
+
     @Test func eachShapeHasItsAspect() {
         #expect(MidgarSidebarArt.Shape.allCases.map(\.aspect) == [1, 1, 1, 2.0 / 3, 16.0 / 9])
         #expect(MidgarSidebarArt("a") == MidgarSidebarArt("a", shape: .icon))

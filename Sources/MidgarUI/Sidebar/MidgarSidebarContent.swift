@@ -103,6 +103,8 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         case premium(MidgarSidebarPremium)
         /// A line of pictures to pick up from: the albums played last, the films half watched, the people written to.
         case shelf(MidgarSidebarShelf)
+        /// Something of the app's that moves, across the panel: a game under way, a camera, a map with somebody on it.
+        case window(MidgarSidebarWindow)
     }
 
     public enum Access: Hashable, Sendable {
@@ -145,6 +147,16 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         MidgarSidebarItem(id: id, kind: .shelf(MidgarSidebarShelf(title: title, items: items)))
     }
 
+    /// A window onto what `art` stands for, which the app hands the sidebar a moving view of.
+    public static func window(
+        _ id: String, title: String, symbol: String, art: MidgarSidebarArt, detail: String? = nil, spokenLabel: String? = nil,
+        aspect: Double = MidgarSidebarWindow.wide, isLive: Bool = false, access: Access = .open
+    ) -> MidgarSidebarItem {
+        let window = MidgarSidebarWindow(
+            title: title, symbol: symbol, art: art, detail: detail, spokenLabel: spokenLabel, aspect: aspect, isLive: isLive)
+        return MidgarSidebarItem(id: id, kind: .window(window), access: access)
+    }
+
     /// The name VoiceOver and the lock use for the item.
     public var title: String {
         switch kind {
@@ -154,6 +166,7 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         case .offer(let offer): offer.title
         case .premium(let premium): premium.title
         case .shelf(let shelf): shelf.title
+        case .window(let window): window.title
         }
     }
 
@@ -162,6 +175,7 @@ public struct MidgarSidebarItem: Identifiable, Hashable, Sendable {
         switch kind {
         case .row(let row): row.art
         case .lead(let lead): lead.art
+        case .window(let window): window.art
         case .status, .offer, .premium, .shelf: nil
         }
     }
@@ -225,6 +239,42 @@ public struct MidgarSidebarShelf: Hashable, Sendable {
     public init(title: String, items: [MidgarSidebarItem]) {
         self.title = title
         self.items = items
+    }
+}
+
+/// A window onto something of the app's that goes on now, as wide as the panel: a view the app draws and moves itself,
+/// asked for through `sidebar(_:liveViewFor:)`, with its symbol, its name and a line on what goes on over its foot. The
+/// app draws only while the panel is out and the window is in sight.
+public struct MidgarSidebarWindow: Hashable, Sendable {
+    public var title: String
+    /// The SF Symbol before the title.
+    public var symbol: String
+    /// What the window looks onto. The delegate's view for it moves behind the glass; its picture stands there while
+    /// there is no view.
+    public var art: MidgarSidebarArt
+    /// What goes on in it now: "3 working", "Sofia is on her way".
+    public var detail: String?
+    /// What VoiceOver reads instead of the title, when the title alone says too little.
+    public var spokenLabel: String?
+    /// Width over height.
+    public var aspect: Double
+    /// Something runs in it now: a moving mark at the foot says so, still with Reduce Motion on, and VoiceOver hears it.
+    public var isLive: Bool
+
+    /// Twice as wide as it is tall, which leaves the places under it in sight.
+    public static let wide = 2.0
+
+    public init(
+        title: String, symbol: String, art: MidgarSidebarArt, detail: String? = nil, spokenLabel: String? = nil, aspect: Double = MidgarSidebarWindow.wide,
+        isLive: Bool = false
+    ) {
+        self.title = title
+        self.symbol = symbol
+        self.art = art
+        self.detail = detail
+        self.spokenLabel = spokenLabel
+        self.aspect = aspect
+        self.isLive = isLive
     }
 }
 

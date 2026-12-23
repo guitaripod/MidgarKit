@@ -327,6 +327,7 @@ final class MidgarSidebarPanel: UIView {
         let offer = UICollectionView.CellRegistration<MidgarSidebarOfferCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
         let shelf = UICollectionView.CellRegistration<MidgarSidebarShelfCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
         let premium = UICollectionView.CellRegistration<MidgarSidebarPremiumCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
+        let window = UICollectionView.CellRegistration<MidgarSidebarWindowCell, String> { [weak self] cell, _, id in self?.draw(cell, id) }
         let footer = UICollectionView.CellRegistration<MidgarSidebarFooterCell, Entry> { [weak self] cell, _, _ in
             guard let self, let footer = content.footer else { return }
             cell.show(footer, pictures: pictures)
@@ -346,6 +347,7 @@ final class MidgarSidebarPanel: UIView {
                 case .offer: return collectionView.dequeueConfiguredReusableCell(using: offer, for: indexPath, item: id)
                 case .shelf: return collectionView.dequeueConfiguredReusableCell(using: shelf, for: indexPath, item: id)
                 case .premium: return collectionView.dequeueConfiguredReusableCell(using: premium, for: indexPath, item: id)
+                case .window: return collectionView.dequeueConfiguredReusableCell(using: window, for: indexPath, item: id)
                 case .row, nil: return collectionView.dequeueConfiguredReusableCell(using: row, for: indexPath, item: id)
                 }
             case .footer:
@@ -360,7 +362,8 @@ final class MidgarSidebarPanel: UIView {
     }
 
     /// Draws the cell of item `id` from the content as it is now: a card for a lead, a status or an offer, pictures side
-    /// by side for a shelf, a row of the system's sidebar for everything else, with a lock where the item needs a purchase.
+    /// by side for a shelf, the app's own view for a window, a row of the system's sidebar for everything else, with a
+    /// lock where the item needs a purchase.
     private func draw(_ cell: UICollectionViewCell, _ id: String) {
         cell.accessibilityIdentifier = "sidebar.\(id)"
         guard let item = items[id] else { return }
@@ -378,6 +381,8 @@ final class MidgarSidebarPanel: UIView {
         case (let cell as MidgarSidebarShelfCell, .shelf(let shelf)):
             cell.onPick = { [weak self] item in self?.follow(item) }
             cell.show(shelf, pictures: pictures) { [weak self] title in self?.lockedLabel(title) ?? title }
+        case (let cell as MidgarSidebarWindowCell, .window(let window)):
+            cell.show(window, lockedLabel: locked, pictures: pictures)
         case (let cell as UICollectionViewListCell, .row(let row)):
             cell.configurationUpdateHandler = { [weak self] cell, state in
                 guard let self, let cell = cell as? UICollectionViewListCell else { return }
