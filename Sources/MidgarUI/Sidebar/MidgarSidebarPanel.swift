@@ -8,7 +8,8 @@ import UIKit
 /// scrolling away with it, so a head grown with the text never keeps most of the panel from the list. A section with a title folds under it, and which are folded is kept across launches; a lead, a status or an
 /// offer is a card; the premium tier is fused into the panel's top, the paywall's stage running behind the head and
 /// folding into it as the list scrolls, and a tier already owned glows at the panel's floor; an item that needs a
-/// purchase shows a lock; the foot is the app's mark and version.
+/// purchase shows a lock; the list ends in the app's mark and version, and a standing card stays under it at the
+/// panel's foot.
 @available(iOS 17.0, *)
 @MainActor
 final class MidgarSidebarPanel: UIView {
@@ -61,6 +62,11 @@ final class MidgarSidebarPanel: UIView {
     private let stages = NSHashTable<MidgarSidebarPremiumCell>.weakObjects()
     private let crown = MidgarSidebarCrown()
     private let floor = MidgarSidebarFloor()
+    /// The standing card under the list. Its item is taken out of the section that lists it.
+    private let foot = MidgarSidebarFoot()
+    private var footID: String?
+    private lazy var wellAboveFoot = well.bottomAnchor.constraint(equalTo: foot.topAnchor, constant: -MidgarSidebarStyle.footGap)
+    private lazy var wellToEdge = well.bottomAnchor.constraint(equalTo: glass.contentView.bottomAnchor)
     /// The premium item fused into the top, taken out of the section that lists it.
     private var crownID: String?
     /// The pictures the premium stage hangs, whole, as the app handed them over; kept while the tier lists them.
@@ -158,14 +164,17 @@ final class MidgarSidebarPanel: UIView {
         }, for: .primaryActionTriggered)
 
         let content = glass.contentView
-        for view in [floor, crown, headArea, well] {
+        for view in [floor, crown, headArea, well, foot] {
             view.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(view)
         }
         list.translatesAutoresizingMaskIntoConstraints = false
         well.addSubview(list)
         well.layer.mask = fade
+        foot.isHidden = true
         let safe = content.safeAreaLayoutGuide
+        let footLow = foot.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -MidgarSidebarStyle.footMargin)
+        footLow.priority = .defaultHigh
         NSLayoutConstraint.activate([
             glass.topAnchor.constraint(equalTo: topAnchor),
             glass.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -188,7 +197,11 @@ final class MidgarSidebarPanel: UIView {
             well.topAnchor.constraint(equalTo: headArea.bottomAnchor),
             well.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             well.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            well.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            wellToEdge,
+            footLow,
+            foot.bottomAnchor.constraint(lessThanOrEqualTo: safe.bottomAnchor),
+            foot.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: MidgarSidebarStyle.footMargin),
+            foot.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -MidgarSidebarStyle.footMargin),
             list.topAnchor.constraint(equalTo: well.topAnchor),
             list.leadingAnchor.constraint(equalTo: well.leadingAnchor),
             list.trailingAnchor.constraint(equalTo: well.trailingAnchor),
@@ -348,7 +361,7 @@ final class MidgarSidebarPanel: UIView {
                 case .shelf: return collectionView.dequeueConfiguredReusableCell(using: shelf, for: indexPath, item: id)
                 case .premium: return collectionView.dequeueConfiguredReusableCell(using: premium, for: indexPath, item: id)
                 case .window: return collectionView.dequeueConfiguredReusableCell(using: window, for: indexPath, item: id)
-                case .row, nil: return collectionView.dequeueConfiguredReusableCell(using: row, for: indexPath, item: id)
+                case .row, .standing, nil: return collectionView.dequeueConfiguredReusableCell(using: row, for: indexPath, item: id)
                 }
             case .footer:
                 return collectionView.dequeueConfiguredReusableCell(using: footer, for: indexPath, item: entry)
@@ -530,12 +543,15 @@ final class MidgarSidebarPanel: UIView {
         guard content != self.content else { return }
         let redrawn = content.redrawn(since: self.content)
         let crowned = content.crown
+        let footed = content.foot
         let sameStructure = content.structure == self.content.structure && (content.footer == nil) == (self.content.footer == nil)
-            && crowned?.id == crownID
+            && crowned?.id == crownID && footed?.id == footID
         let footerChanged = content.footer != self.content.footer
         self.content = content
         items = content.itemsByID
         crownID = crowned?.id
+        footID = footed?.id
+        plant(footed)
         keepPictures(of: content)
         fuse(crowned)
         if !sameStructure { applySnapshots() }
@@ -556,6 +572,18 @@ final class MidgarSidebarPanel: UIView {
         setNeedsLayout()
     }
 
+    /// Stands `item`'s card at the foot with the list ending above it, or gives the list the whole panel back.
+    private func plant(_ item: MidgarSidebarItem?) {
+        let isTaken = foot.show(item) { [weak self] in
+            guard let self, let item = foot.item.flatMap({ self.items[$0.id] }) else { return }
+            MidgarHaptics.shared.selection()
+            follow(item)
+        }
+        guard wellAboveFoot.isActive != isTaken else { return }
+        NSLayoutConstraint.deactivate([isTaken ? wellToEdge : wellAboveFoot])
+        NSLayoutConstraint.activate([isTaken ? wellAboveFoot : wellToEdge])
+    }
+
     /// Marks the item `id` as where the person is, and no item when the sidebar has none for it.
     func stand(on id: String?) {
         let standing = id.flatMap { dataSource.indexPath(for: .item($0)) }
@@ -573,13 +601,13 @@ final class MidgarSidebarPanel: UIView {
     private func applySnapshots() {
         var parts = NSDiffableDataSourceSnapshot<Part, Entry>()
         var seenSections = Set<String>()
-        let sections = content.sections.filter { seenSections.insert($0.id).inserted }
+        let sections = content.sections.filter { seenSections.insert($0.id).inserted && !isOnlyTheFoot($0) }
         parts.appendSections((crownID == nil ? [] : [.crown]) + sections.map { .section($0.id) } + (content.footer == nil ? [] : [.footer]))
         if let crownID { parts.appendItems([.item(crownID)], toSection: .crown) }
         if content.footer != nil { parts.appendItems([.footer], toSection: .footer) }
         dataSource.apply(parts, animatingDifferences: false)
         let folded = memory.folded
-        var seenItems = Set(crownID.map { [$0] } ?? [])
+        var seenItems = Set([crownID, footID].compactMap { $0 })
         for section in sections {
             var snapshot = NSDiffableDataSourceSectionSnapshot<Entry>()
             let entries = section.items.filter { seenItems.insert($0.id).inserted }.map { Entry.item($0.id) }
@@ -596,6 +624,11 @@ final class MidgarSidebarPanel: UIView {
         if seenItems.count != content.sections.reduce(0, { $0 + $1.items.count }) {
             MidgarLog.error("Sidebar: an item id repeats, so only its first item is listed", category: .ui)
         }
+    }
+
+    /// Whether `section` lists nothing but the standing card, which leaves nothing of it in the list.
+    private func isOnlyTheFoot(_ section: MidgarSidebarSection) -> Bool {
+        footID != nil && !section.items.isEmpty && section.items.allSatisfy { $0.id == footID }
     }
 
     /// Draws again the cells on screen of items that kept their place and changed what they show. The list makes no

@@ -20,7 +20,7 @@ extension MidgarBoardModel {
     ///   - door: How the person came to the board.
     @discardableResult
     public func send(_ draft: MidgarBoardDraft, in conversation: UUID? = nil, through door: MidgarBoardDoor = .settings) -> UUID? {
-        guard !draft.words.isEmpty || !draft.pictures.isEmpty else {
+        guard draft.isSendable else {
             return nil
         }
         record.drafts[MidgarBoardRecord.key(conversation)] = nil
@@ -31,7 +31,7 @@ extension MidgarBoardModel {
     private func letter(with draft: MidgarBoardDraft, in conversation: UUID? = nil, through door: MidgarBoardDoor) -> MidgarBoardLetter {
         let id = UUID()
         let context = conversation == nil ? context(crash: draft.crash, starter: draft.starter, from: door) : nil
-        var letter = MidgarBoardLetter(id: id, thread: conversation ?? id, text: draft.words, pictures: draft.pictures, context: context, writtenAt: surroundings.now())
+        var letter = MidgarBoardLetter(id: id, thread: conversation ?? id, text: draft.words, pictures: draft.pictures, context: context, writtenAt: surroundings.now(), replyTo: conversation == nil ? nil : draft.replyTo)
         letter.refusal = conversation.flatMap { self.letter($0)?.refusal }
         return letter
     }
@@ -254,11 +254,8 @@ extension MidgarBoardModel {
         for index in record.letters.indices where record.letters[index].thread == letter.thread && record.letters[index].refusal != nil {
             record.letters[index].isOvertaken = true
         }
-        if letter.isOpening {
-            readWhole.insert(letter.id)
-        }
         if let answer {
-            merge(answer)
+            merge(answer, isReading: letter.isOpening)
         }
         persist()
         MidgarBoardLog.info(letter.isOpening ? "a report arrived" : "a message arrived")

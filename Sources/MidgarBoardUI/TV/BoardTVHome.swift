@@ -39,7 +39,7 @@ struct BoardTVHome: View {
         BoardTVMeadow()
             .frame(height: BoardTVMeadow.height)
         if model.isBlocked {
-            Text(BoardStrings.closedHome(MidgarSupport.address))
+            Text(BoardStrings.closedHome)
                 .font(theme.font(.callout))
                 .foregroundStyle(theme.secondaryLabel.color)
         } else {

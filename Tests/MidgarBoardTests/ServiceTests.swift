@@ -118,9 +118,11 @@ struct ServiceTests {
     @Test("ask for what the service knows under the paths it knows")
     func paths() async throws {
         BoardStub.answer(host, 200, answer)
-        _ = try await service.thread(thread, after: 0)
-        _ = try await service.thread(thread, after: 7)
+        _ = try await service.thread(thread, since: 0)
+        _ = try await service.thread(thread, since: 7)
         _ = try await service.settle(thread, .still, version: "2.4.0")
+        _ = try await service.react(.heart, to: 3, in: thread)
+        _ = try await service.react(nil, to: 3, in: thread)
         BoardStub.answer(host, 204, "")
         try await service.seen(thread, upTo: 4)
         try await service.facts(MidgarBoardFacts(title: "T", summary: "S", kind: "report", language: nil), thread: thread)
@@ -134,10 +136,11 @@ struct ServiceTests {
         #expect(try await service.home(language: "pt-BR").helper == .unasked)
         let asked = BoardStub.requests(to: host)
         #expect(asked.map(\.line) == [
-            "GET \(path)", "GET \(path)?after=7", "POST \(path)/outcome", "POST \(path)/seen", "PUT \(path)/facts", "DELETE \(path)",
+            "GET \(path)", "GET \(path)?rev=7", "POST \(path)/outcome", "POST \(path)/reaction", "POST \(path)/reaction", "POST \(path)/seen", "PUT \(path)/facts", "DELETE \(path)",
             "PUT /v1/board/helper", "PUT /v1/board/known/7/me-too?language=fi", "DELETE /v1/board/known/7/me-too", "GET /v1/board/home?language=pt-BR"
         ])
         #expect(try body(asked[2]) as? [String: String] == ["outcome": "still", "version": "2.4.0"])
-        #expect(try body(asked[6])["thread"] as? String == "0a000000-0000-4000-8000-00000000000b")
+        #expect(try body(asked[3])["reaction"] as? String == "heart" && body(asked[4])["reaction"] is NSNull)
+        #expect(try body(asked[8])["thread"] as? String == "0a000000-0000-4000-8000-00000000000b")
     }
 }

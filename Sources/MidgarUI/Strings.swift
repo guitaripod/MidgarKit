@@ -14,22 +14,6 @@ enum MidgarUIStrings {
         String(localized: "Purchases restored", bundle: .module, comment: "Toast shown after restoring purchases finished")
     }
 
-    static var support: String {
-        String(localized: "Support", bundle: .module, comment: "Settings row that shows the support email address")
-    }
-
-    static var addressCopied: String {
-        String(localized: "Address copied", bundle: .module, comment: "Toast shown after the support email address was copied")
-    }
-
-    static var copyAddress: String {
-        String(localized: "Copy Address", bundle: .module, comment: "Context menu item that copies the support email address")
-    }
-
-    static var sendEmail: String {
-        String(localized: "Send Email", bundle: .module, comment: "Context menu item that opens a new email to support")
-    }
-
     static var privacyPolicy: String {
         String(localized: "Privacy Policy", bundle: .module, comment: "Settings row that opens the privacy policy")
     }

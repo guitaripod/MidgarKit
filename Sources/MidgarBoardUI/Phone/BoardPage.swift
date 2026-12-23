@@ -17,6 +17,7 @@ class BoardPage: UIViewController {
     let content = UIStackView.board(.vertical, spacing: 0)
     let composer: BoardComposer
     private let picker = BoardPicturePicker()
+    private let filePicker = BoardFilePicker()
     private let show = BoardPictureShow()
     /// Everything above the composer, where a short message can be seen whatever the keyboard covers.
     private let clearing = UIView()
@@ -350,13 +351,26 @@ extension BoardPage: BoardComposerDelegate {
         send(composer.draft)
     }
 
-    func composerWantsPictures(_ composer: BoardComposer) {
+    /// Words that begin a report answer nothing.
+    @objc func composerDropsQuote(_ composer: BoardComposer) {}
+
+    func composerWantsPictures(_ composer: BoardComposer, from source: BoardPictureSource) {
         guard let room = room() else {
             return
         }
-        Task {
-            let providers = await picker.pick(from: self, limit: room)
-            await take(providers.map(Self.reading))
+        switch source {
+        case .library:
+            Task {
+                let providers = await picker.pick(from: self, limit: room)
+                await take(providers.map(Self.reading))
+            }
+        case .files:
+            Task {
+                let files = await filePicker.pick(from: self)
+                await take(files.prefix(room).map { file in { BoardFilePicker.data(from: file) } })
+            }
+        case .clipboard:
+            self.composer(composer, received: UIPasteboard.general.images ?? [])
         }
     }
 

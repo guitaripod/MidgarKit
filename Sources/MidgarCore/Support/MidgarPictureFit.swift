@@ -5,21 +5,35 @@ import ImageIO
 #endif
 
 /// Makes a picture ready to be sent: small enough for the board, sharp enough to read a screenshot, and with nothing in it but what it shows. Where and when it was taken stays on the device, because the picture is drawn anew and none of its notes are copied.
-enum MidgarBoardPictures {
+public enum MidgarPictureFit {
+    /// A picture as it is sent: a JPEG and how large it is.
+    public struct Fitted: Sendable, Equatable {
+        public let data: Data
+        public let width: Int
+        public let height: Int
+
+        public init(data: Data, width: Int, height: Int) {
+            self.data = data
+            self.width = width
+            self.height = height
+        }
+    }
+
     /// The longest side tried first, and those tried when the bytes are still too many.
     static let sides = [2_400, 1_800, 1_300, 900]
     static let qualities = [0.82, 0.65, 0.5]
     /// A little under what the service takes.
-    static let mostBytes = 2_000_000
+    package static let mostBytes = 2_000_000
 
-    static func prepare(_ data: Data) async -> MidgarBoardPreparedPicture? {
+    /// The picture read off the main thread, or nil when it is none.
+    public static func prepare(_ data: Data) async -> Fitted? {
         await Task.detached(priority: .userInitiated) {
             fit(data)
         }.value
     }
 
     #if canImport(ImageIO)
-    static func fit(_ data: Data) -> MidgarBoardPreparedPicture? {
+    package static func fit(_ data: Data) -> Fitted? {
         guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else {
             return nil
         }
@@ -29,7 +43,7 @@ enum MidgarBoardPictures {
             }
             for quality in qualities {
                 if let bytes = jpeg(image, quality: quality), bytes.count <= mostBytes {
-                    return MidgarBoardPreparedPicture(data: bytes, width: image.width, height: image.height)
+                    return Fitted(data: bytes, width: image.width, height: image.height)
                 }
             }
         }
@@ -66,7 +80,7 @@ enum MidgarBoardPictures {
         return CGImageDestinationFinalize(destination) ? data as Data : nil
     }
     #else
-    static func fit(_ data: Data) -> MidgarBoardPreparedPicture? {
+    package static func fit(_ data: Data) -> Fitted? {
         nil
     }
     #endif

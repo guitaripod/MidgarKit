@@ -14,6 +14,8 @@ actor StageBoard: MidgarBoardServing {
         case kids
         /// One conversation as long as they get.
         case long
+        /// One conversation with everything a chat can hold: replies, reactions, bold words, a list, code, a message changed and one taken back, with two that are new.
+        case lively
         /// More conversations than the first screen lists, the newest of them two pictures without a word.
         case many
     }
@@ -31,6 +33,7 @@ actor StageBoard: MidgarBoardServing {
     static let coming = UUID(uuidString: "00000000-0000-4000-8000-000000000004")!
     static let longest = UUID(uuidString: "00000000-0000-4000-8000-000000000005")!
     static let wordless = UUID(uuidString: "00000000-0000-4000-8000-000000000006")!
+    static let chatty = UUID(uuidString: "00000000-0000-4000-8000-000000000007")!
     static let shot = MidgarBoardPicture(id: UUID(uuidString: "00000000-0000-4000-8000-0000000000AA")!, width: 603, height: 1_311, stored: true)
 
     private var threads: [UUID: MidgarBoardThread] = [:]
@@ -39,6 +42,7 @@ actor StageBoard: MidgarBoardServing {
     private let isBlocked: Bool
     private(set) var letters: [MidgarBoardLetter] = []
     private(set) var outcomes: [MidgarBoardOutcome] = []
+    private(set) var reactions: [MidgarBoardReaction?] = []
     private var refusal: MidgarHTTPError?
 
     init(_ scene: Scene) {
@@ -50,6 +54,7 @@ actor StageBoard: MidgarBoardServing {
         case .busy: Self.conversations()
         case .leading, .kids: Self.leading()
         case .long: Self.long()
+        case .lively: Self.lively()
         case .many: Self.many()
         }
     }
@@ -80,6 +85,18 @@ actor StageBoard: MidgarBoardServing {
                 MidgarBoardMessage(seq: number, id: UUID(), author: number.isMultiple(of: 2) ? .helper : .person, text: number.isMultiple(of: 3) ? "\(number). It happened again this morning, right after I opened the map and turned the phone." : "\(number)", at: ago(Double(200 - number) * 60))
             })
         ])
+    }
+
+    private static func lively() -> [UUID: MidgarBoardThread] {
+        var (id, talk) = thread(chatty, "The map stays grey after I open it from the widget.", .open, unread: 2, minutes: 2_000, [
+            MidgarBoardMessage(seq: 2, author: .marcus, text: "Thanks for telling me! Two things would help me:\n- which **widget** it is\n- whether `Low Power Mode` was on", at: ago(1_900), mine: .up, isEdited: true),
+            MidgarBoardMessage(seq: 3, id: UUID(), author: .person, text: "The large one, and yes, it was on.", at: ago(1_800), replyTo: 2, his: .heart),
+            MidgarBoardMessage(seq: 4, author: .marcus, at: ago(1_700), isWithdrawn: true),
+            MidgarBoardMessage(seq: 5, author: .marcus, text: "That is it. The map waits for a picture that never comes while the phone saves power.", at: ago(30), replyTo: 3),
+            MidgarBoardMessage(seq: 6, author: .marcus, text: "It is fixed in the next version. 🎉", at: ago(29))
+        ])
+        talk.marcusSeq = 3
+        return [id: talk]
     }
 
     private static func many() -> [UUID: MidgarBoardThread] {
@@ -155,12 +172,25 @@ actor StageBoard: MidgarBoardServing {
 
     func upload(_ data: Data, contentType: String, picture: UUID, thread: UUID) async throws(MidgarHTTPError) {}
 
-    func thread(_ id: UUID, after seq: Int) async throws(MidgarHTTPError) -> MidgarBoardThread {
-        guard var thread = threads[id] else {
+    func thread(_ id: UUID, since rev: Int) async throws(MidgarHTTPError) -> MidgarBoardThread {
+        guard let thread = threads[id] else {
             throw .server(status: 410, code: "gone", message: "gone")
         }
-        thread.messages.removeAll { $0.seq <= seq }
         return thread
+    }
+
+    func listen(to thread: UUID, since rev: Int) async -> MidgarBoardLine? {
+        nil
+    }
+
+    func react(_ reaction: MidgarBoardReaction?, to seq: Int, in thread: UUID) async throws(MidgarHTTPError) -> MidgarBoardThread {
+        reactions.append(reaction)
+        guard var found = threads[thread], let index = found.messages.firstIndex(where: { $0.seq == seq }) else {
+            throw .server(status: 410, code: "gone", message: "gone")
+        }
+        found.messages[index].mine = reaction
+        threads[thread] = found
+        return found
     }
 
     func delete(_ thread: UUID) async throws(MidgarHTTPError) {

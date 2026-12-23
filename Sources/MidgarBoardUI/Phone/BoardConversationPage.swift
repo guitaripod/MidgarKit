@@ -36,6 +36,10 @@ final class BoardConversationPage: BoardPage {
     private var hold: Hold?
     private let spinner = UIActivityIndicatorView(style: .medium)
     private lazy var unreadable = makeUnreadable()
+    private lazy var latest = BoardLatestButton(theme: theme) { [weak self] in self?.goToLatest() }
+    private var gestures: BoardGestures?
+    /// What came while the person read further up.
+    private var missed = 0
 
     override var conversation: UUID? {
         id
@@ -58,6 +62,8 @@ final class BoardConversationPage: BoardPage {
         content.addArrangedSubview(spinner)
         content.addArrangedSubview(unreadable)
         scroll.delegate = self
+        placeLatest()
+        gestures = BoardGestures(scroll: scroll, pile: pile, tint: theme.uiAccent, onReply: { $0.reply() }, onHeart: { $0.heart() })
         scroll.onLayout = { [weak self] in self?.stay() }
         pile.onLayout = { [weak self] in self?.stay() }
         refresh()
@@ -116,6 +122,15 @@ final class BoardConversationPage: BoardPage {
         MidgarHaptics.shared.play(.impact(.light))
         followsNext = true
         composer.show(MidgarBoardDraft())
+        composer.answers(nil)
+    }
+
+    override func draftChanged(_ draft: MidgarBoardDraft) {
+        composer.answers(draft.replyTo.flatMap { model.conversation(id)?.quote(of: $0) })
+    }
+
+    override func composerDropsQuote(_ composer: BoardComposer) {
+        answer(nil)
     }
 }
 
@@ -136,6 +151,10 @@ private extension BoardConversationPage {
         takesWords = !model.isBlocked && !conversation.isClosedToWords
         composer.ask(BoardVoice.prompt(in: conversation))
         updateMenu(conversation)
+        if let replyTo = composer.draft.replyTo, conversation.isComplete {
+            let quote = conversation.quote(of: replyTo)
+            quote == nil ? answer(nil) : composer.answers(quote)
+        }
         show(new)
         isRead = isRead || conversation.isComplete
     }
@@ -149,6 +168,8 @@ private extension BoardConversationPage {
         letGo()
         let wasAtEnd = isAtEnd || !hasAppeared || followsNext
         let news = BoardItem.news(in: new, since: reach.items)
+        let known = Set(reach.items.map(\.id))
+        let startsUnseen = new.contains { $0.id == .row(.unseen) } && !known.contains(.row(.unseen))
         reach.take(new)
         let staying = Set(reach.shown.map(\.id))
         views = views.filter { staying.contains($0.key) }
@@ -159,14 +180,17 @@ private extension BoardConversationPage {
         view.layoutIfNeeded()
         fill()
         guard hasAppeared else {
-            scrollToEnd(animated: false)
+            startsUnseen ? showUnseen(animated: false) : scrollToEnd(animated: false)
             return
         }
         if wasAtEnd {
-            scrollToEnd(animated: isRead)
+            startsUnseen ? showUnseen(animated: isRead) : scrollToEnd(animated: isRead)
+        } else if isRead {
+            missed += new.count { !known.contains($0.id) && $0.isAnswer }
         }
         followsNext = false
         keepPastReady()
+        updateLatest()
         guard isRead else {
             entered.forEach { BoardMotion.enter($0.view) }
             BoardFocus.move(to: nil)
@@ -210,7 +234,9 @@ private extension BoardConversationPage {
         case (.row(let row), .bubble): BoardBubbleView(id: row, theme: theme, delegate: self)
         case (_, .notice): BoardNoticeView(theme: theme, delegate: self)
         case (_, .consent): BoardConsentCard(theme: theme, delegate: self)
-        case (_, .writing): BoardWritingView(theme: theme)
+        case (_, .writing): BoardWritingView(.helper, theme: theme)
+        case (_, .marcusWriting): BoardWritingView(.marcus, theme: theme)
+        case (_, .unseen): BoardUnseenView(theme: theme)
         default: BoardAnswersView(theme: theme, delegate: self)
         }
     }
@@ -222,7 +248,7 @@ private extension BoardConversationPage {
         case .choices(let choices): (view as? BoardAnswersView)?.show(choices)
         case .verdict: (view as? BoardAnswersView)?.showVerdict()
         case .day(let day): (view as? BoardDayView)?.show(day)
-        case .consent, .writing: break
+        case .consent, .writing, .marcusWriting, .unseen: break
         }
     }
 
@@ -259,6 +285,61 @@ private extension BoardConversationPage {
     }
 }
 
+// MARK: - Going somewhere in the conversation
+
+private extension BoardConversationPage {
+    func placeLatest() {
+        latest.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(latest, belowSubview: composer)
+        NSLayoutConstraint.activate([
+            latest.trailingAnchor.constraint(equalTo: composer.trailingAnchor, constant: -4),
+            latest.bottomAnchor.constraint(equalTo: composer.topAnchor, constant: -10)
+        ])
+    }
+
+    func goToLatest() {
+        MidgarHaptics.shared.play(.selection)
+        scrollToEnd(animated: true)
+    }
+
+    /// Offers the way down once the end is well out of sight, and forgets what was missed when the person is there.
+    func updateLatest() {
+        if isAtEnd {
+            missed = 0
+        }
+        latest.count = missed
+        latest.show(!isAtEnd && (missed > 0 || end - scroll.contentOffset.y > 160))
+    }
+
+    /// Opens on the first message the person has not read, when there is more new than fits on the screen.
+    func showUnseen(animated: Bool) {
+        bringOntoPage(.row(.unseen))
+        guard let divider = views[.row(.unseen)] else {
+            return scrollToEnd(animated: animated)
+        }
+        let top = divider.convert(divider.bounds, to: scroll).minY - scroll.adjustedContentInset.top - 8
+        scroll.setContentOffset(CGPoint(x: 0, y: max(-scroll.adjustedContentInset.top, min(end, top))), animated: animated && !UIAccessibility.isReduceMotionEnabled)
+    }
+
+    /// Takes in older items until one of them is on the page.
+    func bringOntoPage(_ id: BoardItem.ID) {
+        guard reach.items.contains(where: { $0.id == id }) else {
+            return
+        }
+        while !reach.shown.contains(where: { $0.id == id }), reach.hasOlder {
+            goBack()
+        }
+        view.layoutIfNeeded()
+    }
+
+    /// Begins an answer to a message, or drops the one that was begun.
+    func answer(_ seq: Int?) {
+        var draft = composer.draft
+        draft.replyTo = seq
+        set(draft)
+    }
+}
+
 // MARK: - Going back in the conversation
 
 extension BoardConversationPage: UIScrollViewDelegate {
@@ -274,6 +355,7 @@ extension BoardConversationPage: UIScrollViewDelegate {
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         keepPastReady()
+        updateLatest()
     }
 
     /// Begins to take in older items, one a frame, if the person could soon come to the oldest one on the page.
@@ -467,6 +549,42 @@ private extension BoardConversationPage {
 extension BoardConversationPage: BoardRowDelegate {
     var rowsLeadOut: Bool {
         model.leadsOut
+    }
+
+    var rowsTakeReactions: Bool {
+        model.configuration.audience == .everyone && !model.isBlocked
+    }
+
+    func rowReacts(_ reaction: MidgarBoardReaction?, to seq: Int) {
+        MidgarHaptics.shared.play(reaction == nil ? .selection : .impact(.light))
+        model.react(reaction, to: seq, in: id)
+    }
+
+    func rowReplies(to seq: Int) {
+        guard takesWords else {
+            return
+        }
+        answer(seq)
+        composer.focus()
+    }
+
+    func rowShows(_ seq: Int) {
+        guard let item = reach.items.first(where: { $0.seq == seq }) else {
+            return
+        }
+        bringOntoPage(item.id)
+        guard let row = views[item.id] else {
+            return
+        }
+        let frame = row.convert(row.bounds, to: scroll)
+        let middle = frame.midY - (scroll.bounds.height - scroll.adjustedContentInset.bottom + scroll.adjustedContentInset.top) / 2
+        let isMoved = !UIAccessibility.isReduceMotionEnabled
+        scroll.setContentOffset(CGPoint(x: 0, y: max(-scroll.adjustedContentInset.top, min(end, middle))), animated: isMoved)
+        Task {
+            try? await Task.sleep(for: .milliseconds(isMoved ? 320 : 0))
+            (row as? BoardBubbleView)?.glow()
+        }
+        BoardFocus.move(to: row)
     }
 
     func rowOpens(_ picture: MidgarBoardPicture, among pictures: [MidgarBoardPicture]) {

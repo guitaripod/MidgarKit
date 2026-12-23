@@ -1,5 +1,8 @@
 import Foundation
 import Testing
+#if os(iOS)
+import UIKit
+#endif
 @testable import MidgarUI
 
 struct MidgarSidebarContentTests {
@@ -103,6 +106,28 @@ struct MidgarSidebarContentTests {
         #expect(before.allArt == [MidgarSidebarArt("c1", shape: .cover), MidgarSidebarArt("c2", shape: .cover), MidgarSidebarArt("mark")])
         #expect(Set(shelved("Radiohead").redrawn(since: before)) == ["recent", "album.1"])
         #expect(shelved("Radiohead").structure == before.structure)
+    }
+
+    /// The standing card is the first of its kind, wherever it is listed, and the same card for as long as its title stays.
+    @Test func theStandingCardIsFoundInAnySection() {
+        #expect(content().foot == nil)
+        func listed(_ title: String) -> MidgarSidebarContent {
+            var content = content()
+            content.sections.append(MidgarSidebarSection(id: "write", items: [MidgarSidebarItem(id: "write", kind: .standing(Self.standing(title)))]))
+            return content
+        }
+        #expect(listed("Report a Bug").foot?.id == "write")
+        #expect(listed("Report a Bug").foot?.title == "Report a Bug")
+        #expect(listed("Report a Bug") == listed("Report a Bug"))
+        #expect(listed("Write to Me").redrawn(since: listed("Report a Bug")) == ["write"])
+    }
+
+    private static func standing(_ title: String) -> MidgarSidebarStanding {
+        #if os(iOS)
+        MidgarSidebarStanding(title: title) { _ in UIView() }
+        #else
+        MidgarSidebarStanding(title: title)
+        #endif
     }
 
     /// A tint, a tile, a subtitle or a live mark changes what a row shows, never where it is.

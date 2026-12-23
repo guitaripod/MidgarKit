@@ -77,6 +77,21 @@ actor PretendBoard: MidgarBoardServing {
         var messages: [MidgarBoardMessage] = []
         var isWriting = false
         var pollAfter = 0.0
+        var rev = 0
+        var marcusSeq = 0
+        /// The moment each message last changed. One a test put there itself changed when it was written.
+        var changed: [Int: Int] = [:]
+
+        mutating func touch(_ seq: Int? = nil) {
+            rev = max(rev, messages.count) + 1
+            if let seq {
+                changed[seq] = rev
+            }
+        }
+
+        func messages(since known: Int) -> [MidgarBoardMessage] {
+            messages.filter { (changed[$0.seq] ?? $0.seq) > known }
+        }
     }
 
     /// What was asked, in order, as short words such as `post`, `upload`, `thread 0`.
@@ -95,6 +110,8 @@ actor PretendBoard: MidgarBoardServing {
     private var lost: [String: Int] = [:]
     private var gates: [String: [CheckedContinuation<Void, Never>]] = [:]
     private var closedGates: Set<String> = []
+    private var isLive = false
+    private var lines: [UUID: AsyncStream<MidgarBoardSignal>.Continuation] = [:]
     private let clock: BoardClock
 
     init(clock: BoardClock) {
@@ -102,6 +119,43 @@ actor PretendBoard: MidgarBoardServing {
     }
 
     // MARK: What a test sets up
+
+    /// Lets devices listen from now on, or no longer.
+    func goLive(_ on: Bool = true) {
+        isLive = on
+    }
+
+    func isHeard(in id: UUID) -> Bool {
+        lines[id] != nil
+    }
+
+    func tell(_ signal: MidgarBoardSignal, in id: UUID) {
+        lines[id]?.yield(signal)
+    }
+
+    func cutLine(to id: UUID) {
+        lines.removeValue(forKey: id)?.finish()
+    }
+
+    /// Changes one message, as Marcus does when he edits, reacts or takes something back.
+    func rewrite(_ seq: Int, in id: UUID, _ change: @Sendable (MidgarBoardMessage) -> MidgarBoardMessage) {
+        guard var conversation = conversations[id], let index = conversation.messages.firstIndex(where: { $0.seq == seq }) else {
+            return
+        }
+        conversation.messages[index] = change(conversation.messages[index])
+        conversation.touch(seq)
+        conversations[id] = conversation
+        spread(id, since: conversation.rev - 1)
+    }
+
+    private func spread(_ id: UUID, since rev: Int) {
+        guard let line = lines[id], let conversation = conversations[id] else {
+            return
+        }
+        var news = wire(conversation)
+        news.messages = conversation.messages(since: rev)
+        line.yield(.thread(news))
+    }
 
     func fail(_ call: String, with errors: MidgarHTTPError...) {
         failures[call, default: []] += errors
@@ -135,6 +189,7 @@ actor PretendBoard: MidgarBoardServing {
         add(MidgarBoardMessage(seq: conversation.messages.count + 1, author: author, event: event, text: text, translation: translation, choices: choices, at: clock.now), to: &conversation)
         conversation.summary.unread += 1
         conversations[id] = conversation
+        spread(id, since: conversation.rev - 1)
     }
 
     func change(_ id: UUID, _ change: @Sendable (inout Conversation) -> Void) {
@@ -142,7 +197,9 @@ actor PretendBoard: MidgarBoardServing {
             return
         }
         change(&conversation)
+        conversation.touch()
         conversations[id] = conversation
+        spread(id, since: conversation.rev - 1)
     }
 
     func add(_ conversation: Conversation) {
@@ -193,7 +250,7 @@ actor PretendBoard: MidgarBoardServing {
             throw .notFound(code: "not_found")
         }
         if !conversation.messages.contains(where: { $0.id == letter.id }) {
-            add(MidgarBoardMessage(seq: conversation.messages.count + 1, id: letter.id, author: .person, text: letter.text, pictures: letter.pictures, at: clock.now), to: &conversation)
+            add(MidgarBoardMessage(seq: conversation.messages.count + 1, id: letter.id, author: .person, text: letter.text, pictures: letter.pictures, at: clock.now, replyTo: letter.replyTo), to: &conversation)
         }
         conversations[letter.thread] = conversation
         let answer = wire(conversation)
@@ -208,18 +265,49 @@ actor PretendBoard: MidgarBoardServing {
         }
         pictures[picture] = data
         conversation.messages = conversation.messages.map { $0.storing(picture) }
+        conversation.touch(conversation.messages.first { $0.pictures.contains { $0.id == picture } }?.seq)
         conversations[thread] = conversation
         try await finish("upload")
     }
 
-    func thread(_ id: UUID, after seq: Int) async throws(MidgarHTTPError) -> MidgarBoardThread {
-        try begin("thread \(seq)", kind: "thread")
+    func thread(_ id: UUID, since rev: Int) async throws(MidgarHTTPError) -> MidgarBoardThread {
+        try begin("thread \(rev)", kind: "thread")
         guard let conversation = conversations[id] else {
             throw .server(status: 410, code: "gone", message: "gone")
         }
         var answer = wire(conversation)
-        answer.messages = conversation.messages.filter { $0.seq > seq }
+        answer.messages = conversation.messages(since: rev)
         try await finish("thread")
+        return answer
+    }
+
+    func listen(to thread: UUID, since rev: Int) async -> MidgarBoardLine? {
+        guard isLive else {
+            return nil
+        }
+        asked.append("listen \(rev)")
+        let (signals, line) = AsyncStream<MidgarBoardSignal>.makeStream()
+        lines[thread] = line
+        return MidgarBoardLine(signals: signals) { [weak self] in
+            Task { await self?.noteTyping() }
+        }
+    }
+
+    private func noteTyping() {
+        asked.append("typing")
+    }
+
+    func react(_ reaction: MidgarBoardReaction?, to seq: Int, in thread: UUID) async throws(MidgarHTTPError) -> MidgarBoardThread {
+        try begin("react \(reaction?.rawValue ?? "off")", kind: "react")
+        guard var conversation = conversations[thread], let index = conversation.messages.firstIndex(where: { $0.seq == seq }) else {
+            throw .notFound(code: "not_found")
+        }
+        conversation.messages[index].mine = reaction
+        conversation.touch(seq)
+        conversations[thread] = conversation
+        var answer = wire(conversation)
+        answer.messages = [conversation.messages[index]]
+        try await finish("react")
         return answer
     }
 
@@ -295,12 +383,15 @@ actor PretendBoard: MidgarBoardServing {
             messages: Array(conversation.messages.suffix(20)),
             helper: helper,
             isWriting: conversation.isWriting,
-            pollAfter: conversation.pollAfter
+            pollAfter: conversation.pollAfter,
+            rev: max(conversation.rev, conversation.messages.count),
+            marcusSeq: conversation.marcusSeq
         )
     }
 
     private func add(_ message: MidgarBoardMessage, to conversation: inout Conversation) {
         conversation.messages.append(message)
+        conversation.touch(message.seq)
         conversation.summary.last = MidgarBoardSummary.Last(author: message.author, event: message.event, text: message.text, at: message.at)
         conversation.summary.updatedAt = message.at
     }
@@ -403,7 +494,7 @@ final class BoardWorld {
             version: version,
             read: device.read,
             translate: device.translate,
-            prepare: { $0.isEmpty ? nil : MidgarBoardPreparedPicture(data: $0, width: 30, height: 60) },
+            prepare: { $0.isEmpty ? nil : MidgarPictureFit.Fitted(data: $0, width: 30, height: 60) },
             listing: device.listing,
             isOnline: { connections.isOnline },
             connections: { connections.returns() },

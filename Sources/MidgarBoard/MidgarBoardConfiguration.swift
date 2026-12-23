@@ -56,7 +56,7 @@ struct MidgarBoardSurroundings: Sendable {
     /// Puts a text into another language on the device, or answers nil when it is in that language already or cannot be.
     var translate: @Sendable (_ text: String, _ language: String) async -> String?
     /// Makes a picture small enough to send and takes out where and when it was taken.
-    var prepare: @Sendable (Data) async -> MidgarBoardPreparedPicture?
+    var prepare: @Sendable (Data) async -> MidgarPictureFit.Fitted?
     /// The version the App Store offers and its page.
     var listing: @Sendable () async -> MidgarAppStoreLookup.Listing?
     var isOnline: @Sendable () -> Bool
@@ -66,11 +66,4 @@ struct MidgarBoardSurroundings: Sendable {
     var days: @Sendable () -> AsyncStream<Void>
     var now: @Sendable () -> Date = { Date() }
     var sleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
-}
-
-/// A picture ready to be sent.
-struct MidgarBoardPreparedPicture: Sendable, Equatable {
-    let data: Data
-    let width: Int
-    let height: Int
 }

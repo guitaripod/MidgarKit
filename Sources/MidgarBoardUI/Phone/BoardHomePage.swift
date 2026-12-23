@@ -20,9 +20,6 @@ final class BoardHomePage: BoardPage {
     private lazy var note = BoardBalancedLabel(BoardVoice.comesAlong(model.configuration.audience), .footnote, theme.uiSecondaryLabel, theme: theme)
     private lazy var factsButton = BoardButton(BoardStrings.seeWhatGoesAlong, kind: .plain, theme: theme) { [weak self] in self?.showFacts() }
     private lazy var facts = UIStackView.board(.vertical, spacing: 0, [note, factsButton])
-    private lazy var copying = UIStackView.board(.vertical, spacing: 0, alignment: .center, [
-        BoardButton(BoardStrings.copyAddress, symbol: "doc.on.doc", kind: .choice(theme.uiSurface), theme: theme) { [weak self] in self?.copyAddress() }
-    ])
     private lazy var conversationsHeading = BoardHeading(BoardStrings.yourConversations, theme: theme)
     private lazy var conversationsCard = BoardCard(theme: theme)
     private lazy var knownHeading = BoardHeading(BoardStrings.alreadyKnown, note: BoardVoice.knownNote(model.configuration.audience), theme: theme)
@@ -77,6 +74,10 @@ final class BoardHomePage: BoardPage {
     /// Puts what the person brought along to the words they left here the last time. That they came about a crash is kept once they write about it.
     override func takeUpDraft() {
         super.takeUpDraft()
+        if entrance.words != nil {
+            composer.show(entrance.joined(to: composer.draft))
+            draftChanged(composer.draft)
+        }
         if let crash = entrance.crash {
             composer.show(composer.draft.about(crash))
             draftChanged(composer.draft)
@@ -114,7 +115,7 @@ private extension BoardHomePage {
     func build() {
         question.label.accessibilityTraits = .header
         starters.onChoose = { [weak self] in self?.begin(with: $0) }
-        for view in [meadow, question, intro, trouble, starters, facts, copying, conversationsHeading, conversationsCard, knownHeading, knownCard] {
+        for view in [meadow, question, intro, trouble, starters, facts, conversationsHeading, conversationsCard, knownHeading, knownCard] {
             content.addArrangedSubview(view)
         }
         content.setCustomSpacing(2, after: meadow)
@@ -123,7 +124,6 @@ private extension BoardHomePage {
         content.setCustomSpacing(14, after: trouble)
         content.setCustomSpacing(18, after: starters)
         content.setCustomSpacing(30, after: facts)
-        content.setCustomSpacing(30, after: copying)
         content.setCustomSpacing(10, after: conversationsHeading)
         content.setCustomSpacing(28, after: conversationsCard)
         content.setCustomSpacing(10, after: knownHeading)
@@ -157,8 +157,7 @@ private extension BoardHomePage {
         question.isHidden = !isOpen
         starters.isHidden = !isOpen
         facts.isHidden = !isOpen
-        copying.isHidden = isOpen
-        intro.text = isOpen ? BoardVoice.intro(model.configuration.audience, app: model.configuration.appName) : BoardStrings.closedHome(MidgarSupport.address)
+        intro.text = isOpen ? BoardVoice.intro(model.configuration.audience, app: model.configuration.appName) : BoardStrings.closedHome
         trouble.text = model.homeTrouble.map(BoardVoice.text)
         trouble.isHidden = trouble.text == nil || !isOpen
         showConversations()
@@ -236,11 +235,6 @@ private extension BoardHomePage {
         row.onUpdate = { UIApplication.shared.open($0) }
         knownRows[id] = row
         return row
-    }
-
-    func copyAddress() {
-        UIPasteboard.general.string = MidgarSupport.address
-        say(BoardStrings.addressCopied)
     }
 
     func setMeToo(_ isOn: Bool, bug: Int) {

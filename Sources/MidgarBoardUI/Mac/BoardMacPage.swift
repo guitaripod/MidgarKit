@@ -176,7 +176,7 @@ extension BoardMacPage {
         scroll.reflectScrolledClipView(scroll.contentView)
     }
 
-    private var end: CGFloat {
+    var end: CGFloat {
         max(-scroll.contentInsets.top, paper.frame.height + scroll.contentInsets.bottom - scroll.bounds.height)
     }
 
@@ -185,7 +185,19 @@ extension BoardMacPage {
     }
 
     func scrollToEnd(animated: Bool) {
-        let place = CGPoint(x: 0, y: end)
+        go(to: end, animated: animated)
+    }
+
+    /// Scrolls so that a piece stands at the top of the page, or as near to that as the page goes.
+    func show(_ piece: NSView, inMiddle: Bool = false, animated: Bool) {
+        let frame = paper.convert(piece.bounds, from: piece)
+        let room = scroll.bounds.height - scroll.contentInsets.top - scroll.contentInsets.bottom
+        let place = frame.minY - scroll.contentInsets.top - (inMiddle ? max(8, (room - frame.height) / 2) : 8)
+        go(to: min(end, max(-scroll.contentInsets.top, place)), animated: animated)
+    }
+
+    private func go(to y: CGFloat, animated: Bool) {
+        let place = CGPoint(x: 0, y: y)
         guard animated, !BoardMacMotion.isReduced else {
             scroll.contentView.scroll(to: place)
             scroll.reflectScrolledClipView(scroll.contentView)
@@ -273,6 +285,9 @@ extension BoardMacPage: BoardMacComposerDelegate {
     func composerChangedHeight(_ composer: BoardMacComposer) {
         layOut()
     }
+
+    /// Words that begin a report answer nothing.
+    @objc func composerDropsQuote(_ composer: BoardMacComposer) {}
 
     func composerSends(_ composer: BoardMacComposer) {
         send(composer.draft)

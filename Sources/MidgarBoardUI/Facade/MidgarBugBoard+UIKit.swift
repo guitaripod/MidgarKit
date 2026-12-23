@@ -5,11 +5,18 @@ import MidgarUI
 import UIKit
 
 extension MidgarBugBoard {
-    /// Opens the board over whatever is on screen. Without a board the person gets an email to write instead.
+    /// Opens the board over whatever is on screen, at the newest answer while there is one the person has not seen.
     /// - Parameter presenter: The view controller the person opened it from; whatever is in front unless given.
     public static func open(from presenter: UIViewController? = nil) {
-        show(BoardEntrance(), from: presenter)
+        show(BoardEntrance(), conversation: answered, from: presenter)
     }
+
+    #if !os(tvOS)
+    /// Opens the board with words already in the field, for a place in the app that knows what the person wants to tell me about. They read them first, change them as they like, and nothing leaves before they send it.
+    public static func open(from presenter: UIViewController? = nil, writing words: String) {
+        show(BoardEntrance(words: words), from: presenter)
+    }
+    #endif
 
     /// Opens a conversation, for an answer the person wants to read.
     static func open(_ conversation: UUID) {
@@ -27,28 +34,10 @@ extension MidgarBugBoard {
 
     static func show(_ entrance: BoardEntrance, conversation: UUID? = nil, from presenter: UIViewController? = nil) {
         guard let model else {
-            writeInstead(from: presenter)
+            MidgarLog.info("the board was opened before it was installed", category: MidgarLog.Category("board"))
             return
         }
         BoardStage.show(entrance, conversation: conversation, model: model, privacyPolicy: privacyPolicy, from: presenter)
-    }
-
-    /// Opens an email, or shows the address where no mail app takes it.
-    private static func writeInstead(from presenter: UIViewController?) {
-        Task {
-            if let letter, await UIApplication.shared.open(letter) {
-                return
-            }
-            guard let front = BoardStage.front(above: presenter) else {
-                return
-            }
-            let alert = UIAlertController(title: title, message: BoardStrings.writeInstead(MidgarSupport.address), preferredStyle: .alert)
-            #if !os(tvOS)
-            alert.addAction(UIAlertAction(title: BoardStrings.copyAddress, style: .default) { _ in UIPasteboard.general.string = MidgarSupport.address })
-            #endif
-            alert.addAction(UIAlertAction(title: BoardStrings.okay, style: .cancel))
-            front.present(alert, animated: true)
-        }
     }
 }
 

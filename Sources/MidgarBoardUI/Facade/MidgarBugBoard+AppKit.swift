@@ -5,9 +5,14 @@ import MidgarCore
 import MidgarUI
 
 extension MidgarBugBoard {
-    /// Opens the board in a window of its own. Without a board the person gets an email to write instead.
+    /// Opens the board in a window of its own, at the newest answer while there is one the person has not seen.
     public static func open() {
-        show(BoardEntrance())
+        show(BoardEntrance(), conversation: answered)
+    }
+
+    /// Opens the board with words already in the field, for a place in the app that knows what the person wants to tell me about. They read them first, change them as they like, and nothing leaves before they send it.
+    public static func open(writing words: String) {
+        show(BoardEntrance(words: words))
     }
 
     /// Opens a conversation, for an answer the person wants to read.
@@ -26,26 +31,10 @@ extension MidgarBugBoard {
 
     static func show(_ entrance: BoardEntrance, conversation: UUID? = nil) {
         guard let model else {
-            writeInstead()
+            MidgarLog.info("the board was opened before it was installed", category: MidgarLog.Category("board"))
             return
         }
         BoardMacStation.show(entrance, conversation: conversation, model: model, privacyPolicy: privacyPolicy)
-    }
-
-    /// Opens an email, or shows the address where no mail app takes it.
-    private static func writeInstead() {
-        if let letter, NSWorkspace.shared.open(letter) {
-            return
-        }
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = BoardStrings.writeInstead(MidgarSupport.address)
-        alert.addButton(withTitle: BoardStrings.copyAddress)
-        alert.addButton(withTitle: BoardStrings.okay)
-        if alert.runModal() == .alertFirstButtonReturn {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(MidgarSupport.address, forType: .string)
-        }
     }
 
     /// Puts the way in at the end of the app's Help menu, unless it is there already.

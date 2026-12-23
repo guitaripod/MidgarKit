@@ -23,30 +23,6 @@ import MidgarCore
         #expect(text == "Pay Day 1.4.2 (87)")
     }
 
-    @Test func supportRowShowsMidgarsAddressAndCopiesIt() {
-        let row = MidgarSettingsRow.support()
-        #expect(MidgarSupport.address == "marcus@midgarcorp.cc")
-        #expect(row.detail == MidgarSupport.address)
-        guard case .copy(let text) = row.kind else { Issue.record("expected copy"); return }
-        #expect(text == MidgarSupport.address)
-        #expect(row.menu.map(\.id) == ["midgar.support.copy", "midgar.support.mail"])
-    }
-
-    @Test func supportRowShowsAnotherAddressWhenGivenOne() {
-        #expect(MidgarSettingsRow.support(address: "help@example.com").detail == "help@example.com")
-    }
-
-    @Test func supportMailIsAConvenienceLink() {
-        let row = MidgarSettingsRow.support(subject: "Pay Day 1.4")
-        guard case .link(let url) = row.menu.last?.kind else { Issue.record("expected link"); return }
-        #expect(url.scheme == "mailto")
-        #expect(url.absoluteString == "mailto:marcus@midgarcorp.cc?subject=Pay%20Day%201.4")
-    }
-
-    @Test func blankSupportAddressHasNoMailItem() {
-        #expect(MidgarSettingsRow.support(address: "  ").menu.map(\.id) == ["midgar.support.copy"])
-    }
-
     @MainActor @Test func usageCountsRowIsASwitchOnMidgarSignals() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("usage-counts-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -119,7 +95,7 @@ import MidgarCore
     @Test func standardRowIdentifiersAreUniqueAndNamespaced() throws {
         let url = try #require(URL(string: "https://example.com"))
         let rows: [MidgarSettingsRow] = [
-            .restorePurchases {}, .support(address: "a@b.c"), .privacyPolicy(url: url), .termsOfUse(url: url), .rate(appStoreID: "1"),
+            .restorePurchases {}, .privacyPolicy(url: url), .termsOfUse(url: url), .rate(appStoreID: "1"),
             .version(MidgarVersionInfo(name: "A", version: "1", build: "1")), .deleteAccount {}
         ]
         let ids = rows.map(\.id)
@@ -130,7 +106,6 @@ import MidgarCore
     @Test func interactivityFollowsKind() {
         #expect(!MidgarSettingsRow.info(id: "a", title: "A", detail: "b").isInteractive)
         #expect(MidgarSettingsRow.custom(id: "a", title: "A") {}.isInteractive)
-        #expect(MidgarSettingsRow.support(address: "a@b.c").isInteractive)
     }
 
     @Test func bundleVersionReadsInfoDictionary() {
@@ -172,12 +147,9 @@ import MidgarCore
 
     @Test func menuItemRunsItsOwnAction() async {
         let (engine, system) = make()
-        let row = MidgarSettingsRow.support(address: "a@b.c")
-        await engine.activate(row.menu[1])
-        #expect(system.opened.map(\.scheme) == ["mailto"])
-        await engine.activate(row.menu[0])
-        #expect(system.copied == ["a@b.c"])
-        #expect(engine.state.toast?.message == MidgarUIStrings.addressCopied)
+        await engine.activate(MidgarSettingsRow.MenuItem(id: "copy", title: "Copy", kind: .copy("words"), successMessage: "Copied"))
+        #expect(system.copied == ["words"])
+        #expect(engine.state.toast?.message == "Copied")
     }
 
     @Test func successfulActionToastsItsMessageAndClearsBusy() async {

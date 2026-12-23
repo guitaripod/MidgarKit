@@ -7,12 +7,15 @@ public struct MidgarBoardDraft: Codable, Sendable, Hashable {
     public var starter: MidgarBoardStarter?
     /// The fingerprint of the crash it is about.
     public var crash: String?
+    /// The message it answers, by its number.
+    public var replyTo: Int?
 
-    public init(text: String = "", pictures: [MidgarBoardPicture] = [], starter: MidgarBoardStarter? = nil, crash: String? = nil) {
+    public init(text: String = "", pictures: [MidgarBoardPicture] = [], starter: MidgarBoardStarter? = nil, crash: String? = nil, replyTo: Int? = nil) {
         self.text = text
         self.pictures = pictures
         self.starter = starter
         self.crash = crash
+        self.replyTo = replyTo
     }
 
     /// The words without the space around them.
@@ -20,9 +23,19 @@ public struct MidgarBoardDraft: Codable, Sendable, Hashable {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Whether there is anything worth keeping.
+    /// Whether there is something in it for the board to take: words or a picture, not just what it answers.
+    var isSendable: Bool {
+        !words.isEmpty || !pictures.isEmpty
+    }
+
+    /// Whether the person has said something, a chosen beginning included, whose own words then go in place of theirs.
+    public var saysSomething: Bool {
+        isSendable || starter != nil
+    }
+
+    /// Whether there is nothing worth keeping.
     public var isEmpty: Bool {
-        words.isEmpty && pictures.isEmpty && starter == nil
+        words.isEmpty && pictures.isEmpty && starter == nil && replyTo == nil
     }
 }
 
@@ -50,6 +63,8 @@ public struct MidgarBoardLetter: Codable, Sendable, Hashable, Identifiable {
     /// The facts that go along, for a message that begins a conversation.
     public internal(set) var context: MidgarBoardContext?
     public let writtenAt: Date
+    /// The message it answers, by its number.
+    public let replyTo: Int?
     /// The board has the words; pictures may still be on their way.
     var isPosted = false
     /// The pictures the board has not confirmed.
@@ -60,13 +75,14 @@ public struct MidgarBoardLetter: Codable, Sendable, Hashable, Identifiable {
     /// No attempt before this moment, because the board said so.
     var notBefore: Date?
 
-    init(id: UUID, thread: UUID, text: String, pictures: [MidgarBoardPicture], context: MidgarBoardContext?, writtenAt: Date) {
+    init(id: UUID, thread: UUID, text: String, pictures: [MidgarBoardPicture], context: MidgarBoardContext?, writtenAt: Date, replyTo: Int? = nil) {
         self.id = id
         self.thread = thread
         self.text = text
         self.pictures = pictures
         self.context = context
         self.writtenAt = writtenAt
+        self.replyTo = replyTo
         picturesToSend = pictures.map(\.id)
     }
 

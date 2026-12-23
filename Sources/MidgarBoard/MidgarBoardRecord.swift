@@ -58,13 +58,16 @@ struct MidgarBoardRecord: Codable, Sendable, Equatable {
         Set(letters.flatMap(\.picturesToSend) + drafts.values.flatMap { $0.pictures.map(\.id) })
     }
 
-    /// The record cut to what is worth writing: the conversations opened last, each with its newest messages, and nothing about this very moment.
+    /// The record cut to what is worth writing: the conversations opened last, each with its newest messages (one that lost some is read whole again), and nothing about this very moment.
     var bounded: MidgarBoardRecord {
         var record = self
         record.threads = threads.prefix(Self.maximumThreads).map { thread in
             var kept = thread
             kept.messages = Array(thread.messages.suffix(Self.maximumMessages))
             (kept.isWriting, kept.pollAfter) = (false, 0)
+            if kept.messages.count < thread.messages.count {
+                kept.knownTo = 0
+            }
             return kept
         }
         record.drafts = drafts.filter { !$0.value.isEmpty }

@@ -15,8 +15,8 @@ struct MidgarSettingsTVLayout<PortalCard: View>: View {
     @FocusState private var focusedRow: String?
     /// The row the left side speaks for: the focused one, and still the last one once the focus has left the list.
     @State private var describedRow: String?
-    /// True while the card under the rows has the focus. It is the host's own view, so the layout lifts it off the
-    /// screen itself, and the left side stops speaking for the row above it.
+    /// True while a card above the rows has the focus. A card lifts itself off the screen; the left side stops
+    /// speaking for a row.
     @FocusState private var portalFocused: Bool
 
     var body: some View {
@@ -116,8 +116,8 @@ struct MidgarSettingsTVLayout<PortalCard: View>: View {
     }
 
     /// The row the left side speaks for and the words it says: the row's own subtitle, else its section's footer.
-    /// Before any row has had the focus, and when the one that had it is gone, that is the first row. While the card
-    /// under the rows has the focus there is no row to speak for, and the left side shows the screen's own name.
+    /// Before any row has had the focus, and when the one that had it is gone, that is the first row. While a card
+    /// above the rows has the focus there is no row to speak for, and the left side shows the screen's own name.
     private var described: (row: MidgarSettingsRow, words: String?)? {
         if portalFocused { return nil }
         let spoken = sections.lazy.compactMap { section in
@@ -140,6 +140,11 @@ struct MidgarSettingsTVLayout<PortalCard: View>: View {
     private var rows: some View {
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(alignment: .leading, spacing: 12) {
+                if PortalCard.self != EmptyView.self {
+                    VStack(spacing: 28) { portalCard }
+                        .focused($portalFocused)
+                        .padding(.bottom, 14)
+                }
                 ForEach(sections) { section in
                     if let header = section.title {
                         Text(verbatim: section.keepsTitleCase ? header : header.uppercased())
@@ -154,14 +159,6 @@ struct MidgarSettingsTVLayout<PortalCard: View>: View {
                     ForEach(section.rows) { row in
                         rowButton(row, footer: section.footer)
                     }
-                }
-                if PortalCard.self != EmptyView.self {
-                    portalCard
-                        .focused($portalFocused)
-                        .scaleEffect(portalFocused ? 1.06 : 1)
-                        .shadow(color: .black.opacity(portalFocused ? 0.5 : 0), radius: 26, y: 14)
-                        .animation(.easeOut(duration: 0.16), value: portalFocused)
-                        .padding(.top, 34)
                 }
             }
             .padding(.horizontal, Self.rowInset)

@@ -112,6 +112,22 @@ public final class MidgarHTTPClient: Sendable {
 
     private static let rejectedTokenCodes: Set<String> = ["token_expired", "invalid_token"]
 
+    /// The task behind ``socket(_:)``, already resumed.
+    func socketTask(_ request: MidgarRequest) async throws(MidgarHTTPError) -> URLSessionWebSocketTask {
+        var (urlRequest, _) = try await authorized(try prepare(request, requestID: UUID().uuidString))
+        guard let url = urlRequest.url, var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            throw .invalidRequest("The path cannot form a URL.")
+        }
+        parts.scheme = parts.scheme == "http" ? "ws" : "wss"
+        urlRequest.url = parts.url
+        if await configuration.testInstall() == true {
+            urlRequest.setValue("1", forHTTPHeaderField: "X-Midgar-Test")
+        }
+        let task = configuration.session.webSocketTask(with: urlRequest)
+        task.resume()
+        return task
+    }
+
     private struct Exchange: Sendable {
         let result: Result<(Data, HTTPURLResponse), MidgarHTTPError>
         let retryAfter: TimeInterval?

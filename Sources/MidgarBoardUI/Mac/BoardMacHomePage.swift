@@ -18,7 +18,6 @@ final class BoardMacHomePage: BoardMacPage {
     private lazy var trouble = centred("", .footnote, theme.nsSecondaryLabel)
     private lazy var note = centred(BoardVoice.comesAlong(model.configuration.audience), .footnote, theme.nsSecondaryLabel)
     private lazy var facts = BoardMacFlow([BoardMacButton(BoardStrings.seeWhatGoesAlong, kind: .plain, theme: theme) { [weak self] in self?.showFacts() }], theme: theme)
-    private lazy var copying = BoardMacFlow([BoardMacButton(BoardStrings.copyAddress, symbol: "doc.on.doc", kind: .quiet, theme: theme) { [weak self] in self?.copyAddress() }], theme: theme)
     private lazy var starterButtons = MidgarBoardStarter.allCases.map { starter in
         (starter: starter, button: BoardMacButton(BoardVoice.title(starter), symbol: BoardVoice.symbol(starter), kind: .choice(theme.nsSurface), theme: theme) { [weak self] in self?.begin(with: starter) })
     }
@@ -58,6 +57,10 @@ final class BoardMacHomePage: BoardMacPage {
     /// Puts what the person brought along to the words they left here the last time. That they came about a crash is kept once they write about it.
     override func takeUpDraft() {
         super.takeUpDraft()
+        if entrance.words != nil {
+            composer.show(entrance.joined(to: composer.draft))
+            draftChanged(composer.draft)
+        }
         if let crash = entrance.crash {
             composer.show(composer.draft.about(crash))
             draftChanged(composer.draft)
@@ -103,13 +106,13 @@ private extension BoardMacHomePage {
     func refresh() {
         let isOpen = !model.isBlocked
         takesWords = isOpen
-        intro.text = isOpen ? BoardVoice.intro(model.configuration.audience, app: model.configuration.appName) : BoardStrings.closedHome(MidgarSupport.address)
+        intro.text = isOpen ? BoardVoice.intro(model.configuration.audience, app: model.configuration.appName) : BoardStrings.closedHome
         let trouble = isOpen ? model.homeTrouble.map(BoardVoice.text) : nil
         self.trouble.text = trouble ?? ""
         let conversations = showConversations()
         let known = showKnown()
         var pieces: [(view: BoardMacView, gap: CGFloat)] = [(meadow, 0)]
-        pieces += isOpen ? [(question, 6), (intro, 6)] : [(intro, 10), (copying, 14)]
+        pieces += isOpen ? [(question, 6), (intro, 6)] : [(intro, 10)]
         pieces += trouble == nil ? [] : [(self.trouble, 10)]
         pieces += isOpen ? [(starters, 16), (note, 14), (facts, 0)] : []
         pieces += conversations ? [(conversationsHeading, 26), (conversationsCard, 8)] : []
@@ -169,12 +172,6 @@ private extension BoardMacHomePage {
         let row = BoardMacKnownRow(theme: theme) { [weak self] isOn in self?.setMeToo(isOn, bug: id) }
         knownRows[id] = row
         return row
-    }
-
-    func copyAddress() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(MidgarSupport.address, forType: .string)
-        say(BoardStrings.addressCopied)
     }
 
     func setMeToo(_ isOn: Bool, bug: Int) {

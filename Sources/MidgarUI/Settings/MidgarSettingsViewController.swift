@@ -2,7 +2,7 @@
 import SwiftUI
 import UIKit
 
-/// The UIKit settings screen of a Midgar app: an optional portal card on top, then sections of rows.
+/// The UIKit settings screen of a Midgar app: the cards on top, then sections of rows.
 /// Push it on a navigation controller; it sets its own title.
 @MainActor
 public final class MidgarSettingsViewController: UIViewController {
@@ -21,10 +21,10 @@ public final class MidgarSettingsViewController: UIViewController {
         }
     }
 
-    private let portalCardView: UIView?
+    private let portalCards: [UIView]
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let engine: MidgarSettingsEngine
-    private var portalCell: UITableViewCell?
+    private var portalCells: [Int: UITableViewCell] = [:]
     private var hostedCard: UIHostingController<AnyView>?
     private var isShowingAlert = false
     private var lastToastID: UUID?
@@ -32,15 +32,15 @@ public final class MidgarSettingsViewController: UIViewController {
     private static let rowIdentifier = "MidgarSettingsRow"
     private static let toggleIdentifier = "MidgarSettingsToggleRow"
 
-    /// Settings with a UIKit view as the portal card, or none.
+    /// Settings with UIKit cards on top: the Midgar portal's first and the bug board's under it, or none.
     public init(
         title: String? = nil,
         sections: [MidgarSettingsSection],
-        portalCardView: UIView? = nil,
+        portalCards: [UIView] = [],
         theme: MidgarTheme = .current
     ) {
         self.sections = sections
-        self.portalCardView = portalCardView
+        self.portalCards = portalCards
         self.theme = theme
         self.engine = MidgarSettingsEngine()
         super.init(nibName: nil, bundle: nil)
@@ -54,7 +54,7 @@ public final class MidgarSettingsViewController: UIViewController {
         theme: MidgarTheme = .current,
         @ViewBuilder portalCard: @escaping @MainActor () -> Card
     ) {
-        self.init(title: title, sections: sections, portalCardView: nil, theme: theme)
+        self.init(title: title, sections: sections, theme: theme)
         self.swiftUIPortalCard = { AnyView(portalCard().midgarTheme(theme)) }
     }
 
@@ -85,7 +85,7 @@ public final class MidgarSettingsViewController: UIViewController {
     }
 
     private var hasPortalCard: Bool {
-        portalCardView != nil || swiftUIPortalCard != nil
+        !portalCards.isEmpty || swiftUIPortalCard != nil
     }
 
     public override func viewWillAppear(_ animated: Bool) {
@@ -112,27 +112,26 @@ public final class MidgarSettingsViewController: UIViewController {
         hasPortalCard && index == 0
     }
 
-    /// Builds the portal cell once: the card pinned inside a clear cell.
-    private func makePortalCell() -> UITableViewCell {
-        if let portalCell { return portalCell }
+    /// Builds the cell of a card once: the card pinned inside a clear cell, with room to the card before it.
+    private func makePortalCell(_ index: Int) -> UITableViewCell {
+        if let cell = portalCells[index] { return cell }
         let cell = UITableViewCell()
-        cell.backgroundColor = .clear
+        cell.backgroundConfiguration = .clear()
         cell.selectionStyle = .none
-        let card = resolvePortalCard()
+        let card = portalCards.isEmpty ? hostPortalCard() : portalCards[index]
         card.translatesAutoresizingMaskIntoConstraints = false
         cell.contentView.addSubview(card)
         NSLayoutConstraint.activate([
-            card.topAnchor.constraint(equalTo: cell.contentView.topAnchor),
+            card.topAnchor.constraint(equalTo: cell.contentView.topAnchor, constant: index > 0 ? 12 : 0),
             card.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor),
             card.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor),
             card.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor)
         ])
-        portalCell = cell
+        portalCells[index] = cell
         return cell
     }
 
-    private func resolvePortalCard() -> UIView {
-        if let portalCardView { return portalCardView }
+    private func hostPortalCard() -> UIView {
         guard let swiftUIPortalCard else { return UIView() }
         let host = UIHostingController(rootView: swiftUIPortalCard())
         host.sizingOptions = .intrinsicContentSize
@@ -256,7 +255,7 @@ extension MidgarSettingsViewController: UITableViewDataSource, UITableViewDelega
     }
 
     public func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        isPortalSection(section) ? 1 : self.section(section).rows.count
+        isPortalSection(section) ? max(1, portalCards.count) : self.section(section).rows.count
     }
 
     public func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
@@ -268,7 +267,7 @@ extension MidgarSettingsViewController: UITableViewDataSource, UITableViewDelega
     }
 
     public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        if isPortalSection(indexPath.section) { return makePortalCell() }
+        if isPortalSection(indexPath.section) { return makePortalCell(indexPath.row) }
         let row = self.row(at: indexPath)
         let identifier: String
         if case .toggle = row.kind {

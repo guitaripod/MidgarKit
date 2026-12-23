@@ -16,8 +16,13 @@ enum BoardLinks {
             return []
         }
         return detector.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
-            match.url.flatMap { url in schemes.contains(url.scheme?.lowercased() ?? "") ? Link(range: match.range, url: url) : nil }
+            match.url.flatMap(allowed).map { Link(range: match.range, url: $0) }
         }
+    }
+
+    /// The address, if it is of a kind the board opens.
+    static func allowed(_ url: URL) -> URL? {
+        schemes.contains(url.scheme?.lowercased() ?? "") ? url : nil
     }
 
     private static func hasDotInWord(_ text: String) -> Bool {

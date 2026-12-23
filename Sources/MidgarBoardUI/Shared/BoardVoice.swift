@@ -180,7 +180,7 @@ extension BoardVoice {
         case .refused(.gone): BoardStrings.refusedGone
         case .refused(.blocked): BoardStrings.refusedBlocked
         case .refused(.unacceptable): BoardStrings.refusedUnacceptable
-        case .refused(.nameless): BoardStrings.refusedNameless(MidgarSupport.address)
+        case .refused(.nameless): BoardStrings.refusedNameless
         case .refused(.full): BoardStrings.refusedFull
         }
     }
@@ -198,8 +198,21 @@ extension BoardVoice {
         if let fate = text(bubble.delivery) {
             return fate
         }
-        let time = hour(bubble.at)
-        return bubble.translation == nil || showingOriginal ? time : "\(time) · \(BoardStrings.translated)"
+        let isTranslated = bubble.translation != nil && !showingOriginal
+        return [hour(bubble.at), bubble.isEdited ? BoardStrings.edited : nil, isTranslated ? BoardStrings.translated : nil, bubble.isRead ? BoardStrings.readByMarcus : nil]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// A message's words as they are read: those of an answer with its bold words, code and links, the person's own as they wrote them.
+    static func markup(_ bubble: MidgarBoardBubble, showingOriginal: Bool = false, leadsOut: Bool) -> BoardMarkup {
+        let text = showingOriginal ? bubble.text : bubble.translation ?? bubble.text
+        return bubble.author == .person ? .plain(text, leadsOut: leadsOut) : .read(text, leadsOut: leadsOut)
+    }
+
+    /// What a message answers, in one line.
+    static func text(_ quote: MidgarBoardQuote) -> String {
+        let words = quote.author == .person ? quote.text : BoardMarkup.words(of: quote.text)
+        return words.allSatisfy(\.isWhitespace) ? BoardStrings.picture(1, of: 1) : oneLine(words)
     }
 
     /// What to say at the top of the first screen while the board cannot be read.
@@ -209,9 +222,17 @@ extension BoardVoice {
 
     /// A message as VoiceOver reads it: who, what, when it was sent and what became of it.
     static func spoken(_ bubble: MidgarBoardBubble, showingOriginal: Bool = false, now: Date = Date()) -> String {
-        let words = showingOriginal ? bubble.text : bubble.translation ?? bubble.text
+        let words = markup(bubble, showingOriginal: showingOriginal, leadsOut: false).words
         let said = words.isEmpty ? name(bubble.author) : BoardStrings.said(name(bubble.author), words)
-        return sentences([said, text(bubble.delivery) ?? time(bubble.at, now: now)])
+        return sentences([
+            said,
+            bubble.quote.map { BoardStrings.answers(BoardStrings.said(name($0.author), text($0))) },
+            bubble.mine.map { BoardStrings.youReacted($0.emoji) },
+            bubble.his.map { BoardStrings.marcusReacted($0.emoji) },
+            text(bubble.delivery) ?? time(bubble.at, now: now),
+            bubble.isEdited ? BoardStrings.edited : nil,
+            bubble.isRead ? BoardStrings.readByMarcus : nil
+        ])
     }
 
     /// A picture of a message as VoiceOver names it. Where no words say who sent it, the first picture does.
@@ -296,7 +317,7 @@ extension BoardVoice {
         guard holdup == nil, let last = summary.last, !last.text.isEmpty, last.author == .marcus || last.author == .helper else {
             return standing.text
         }
-        return BoardStrings.said(name(last.author), oneLine(last.text))
+        return BoardStrings.said(name(last.author), oneLine(BoardMarkup.words(of: last.text)))
     }
 
     /// A long text in parts of whole sentences, each short enough to be on screen at once.
@@ -385,8 +406,8 @@ extension BoardVoice {
     static func headline(_ news: MidgarBoardNews) -> BoardHeadline {
         let about = news.opening.allSatisfy(\.isWhitespace) ? opening(news.opening) : BoardStrings.youWrote(oneLine(news.opening, limit: 80))
         switch news.kind {
-        case .marcus: return BoardHeadline(title: BoardStrings.marcusAnswered, message: oneLine(news.text, limit: 110), isGoodNews: false)
-        case .helper: return BoardHeadline(title: BoardStrings.helperAnswered, message: oneLine(news.text, limit: 110), isGoodNews: false)
+        case .marcus: return BoardHeadline(title: BoardStrings.marcusAnswered, message: oneLine(BoardMarkup.words(of: news.text), limit: 110), isGoodNews: false)
+        case .helper: return BoardHeadline(title: BoardStrings.helperAnswered, message: oneLine(BoardMarkup.words(of: news.text), limit: 110), isGoodNews: false)
         case .fixed(.here): return BoardHeadline(title: BoardStrings.newsFixedHere, message: about, isGoodNews: true)
         case .fixed(.onTheStore(let version, _)): return BoardHeadline(title: BoardStrings.newsFixedOnTheStore(version), message: about, isGoodNews: true)
         case .fixed(.coming(let version)): return BoardHeadline(title: BoardStrings.newsFixedSoon(version), message: about, isGoodNews: true)

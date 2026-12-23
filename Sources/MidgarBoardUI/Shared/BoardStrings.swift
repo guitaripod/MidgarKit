@@ -19,7 +19,7 @@ extension BoardStrings {
     }
 
     static var answered: String {
-        text("Answered", "Beside the Report a Bug row in Settings, once the developer or his helper answered something the person wrote")
+        text("Answered", "Beside Report a Bug in an app's menu or sidebar, once the developer or his helper answered something the person wrote")
     }
 
     static var screenshotQuestion: String {
@@ -32,18 +32,6 @@ extension BoardStrings {
 
     static var showMarcus: String {
         text("Show Marcus", "Button that opens the bug board with the screenshot just taken; Marcus is the app's developer")
-    }
-
-    static func writeInstead(_ address: String) -> String {
-        text("Write to me at \(address).", "Shown when the bug board is not available; the placeholder is the developer's email address")
-    }
-
-    static var copyAddress: String {
-        text("Copy Address", "Button that copies the developer's email address")
-    }
-
-    static var addressCopied: String {
-        text("Address copied", "Shown for a moment after Copy Address was pressed; the developer's email address is on the clipboard now")
     }
 }
 
@@ -158,8 +146,8 @@ extension BoardStrings {
         text("My board can't be reached right now. Write anyway, it goes out by itself.", "At the top of the bug board while its service does not answer")
     }
 
-    static func closedHome(_ address: String) -> String {
-        text("This board is closed for you. You can still write to me at \(address).", "Shown to someone whose messages the developer stopped taking; the placeholder is an email address")
+    static var closedHome: String {
+        text("This board is closed for you.", "Shown to someone whose messages the developer stopped taking")
     }
 }
 
@@ -280,6 +268,90 @@ extension BoardStrings {
 
     static var update: String {
         text("Update", "Button that opens the app's App Store page, where the version with the fix is")
+    }
+}
+
+// MARK: - Answering and reacting
+
+extension BoardStrings {
+    static var reply: String {
+        text("Reply", "Answers one certain message of the conversation; a verb")
+    }
+
+    static var cancelReply: String {
+        text("Cancel Reply", "VoiceOver: the button that takes away the message the person was about to answer")
+    }
+
+    static func answers(_ message: String) -> String {
+        text("In reply to \(message)", "VoiceOver: which message a message answers; the placeholder is who wrote it and its words")
+    }
+
+    static var react: String {
+        text("React", "Puts a small picture such as a heart on a message; a verb")
+    }
+
+    static var removeReaction: String {
+        text("Remove Reaction", "Takes the heart or other small picture off a message again")
+    }
+
+    static func marcusReacted(_ emoji: String) -> String {
+        text("Marcus reacted with \(emoji)", "VoiceOver: what the app's developer put on the person's message; the placeholder is an emoji")
+    }
+
+    static func youReacted(_ emoji: String) -> String {
+        text("You reacted with \(emoji)", "VoiceOver: what the person put on a message; the placeholder is an emoji")
+    }
+
+    static var readByMarcus: String {
+        text("Read by Marcus", "Small print under the person's newest message, once the app's developer has read it")
+    }
+
+    static var edited: String {
+        text("Edited", "Small print under a message the developer changed after sending it")
+    }
+
+    static var newMessages: String {
+        text("New", "Over the first message the person has not read yet, in the middle of a line across the conversation")
+    }
+
+    static var marcusIsWriting: String {
+        text("Marcus is writing", "Shown while the app's developer is typing an answer")
+    }
+
+    static var goToLatest: String {
+        text("Go to Latest", "VoiceOver: the button that scrolls to the end of the conversation")
+    }
+
+    static var photoLibrary: String {
+        text("Photo Library", "Chooses pictures from the photo library")
+    }
+
+    static var filesApp: String {
+        text("Files", "Chooses pictures from the Files app; use the app's name as Apple writes it")
+    }
+}
+
+// MARK: - The card in Settings
+
+extension BoardStrings {
+    static var cardBug: String {
+        text("Something bugging you?", "Title of the card at the top of Settings that leads to the bug board; a play on bug, which may go if the language has none")
+    }
+
+    static var cardProblem: String {
+        text("Something not right?", "The same card in an app about nature in which a bug is an insect")
+    }
+
+    static var cardOffer: String {
+        text("Bugs, questions, ideas: write to me and I'll answer right here.", "Under the title of the card in Settings, spoken by the app's developer")
+    }
+
+    static var writeToMe: String {
+        text("Write to Me", "Button on the card in Settings and in the app's sidebar that opens the bug board, where people write to the app's developer")
+    }
+
+    static var readAnswer: String {
+        text("Read Answer", "The same button once the developer answered")
     }
 }
 
@@ -426,8 +498,8 @@ extension BoardStrings {
         text("This didn't go through.", "Under a message the service would not take")
     }
 
-    static func refusedNameless(_ address: String) -> String {
-        text("I couldn't answer you on this device. Write to me at \(address).", "Under a message from a device that cannot prove who is writing; the placeholder is an email address")
+    static var refusedNameless: String {
+        text("I couldn't answer you on this device. Please try again later.", "Under a message from a device that cannot prove who is writing, spoken by the app's developer")
     }
 
     static var refusedFull: String {

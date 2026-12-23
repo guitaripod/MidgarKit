@@ -27,6 +27,10 @@ final class BoardMacConversationPage: BoardMacPage {
         model.follow(id)
     }], theme: theme)
 
+    private lazy var latest = BoardMacLatest(theme: theme) { [weak self] in self?.scrollToEnd(animated: true) }
+    /// What came while the person read further up.
+    private var missed = 0
+
     override var conversation: UUID? {
         id
     }
@@ -43,6 +47,9 @@ final class BoardMacConversationPage: BoardMacPage {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        view.addSubview(latest)
+        scroll.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(updateLatest), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         refresh()
         model.observe(self) { [weak self] in self?.refresh() }
     }
@@ -78,6 +85,34 @@ final class BoardMacConversationPage: BoardMacPage {
         }
         followsNext = true
         composer.show(MidgarBoardDraft())
+        composer.answers(nil)
+    }
+
+    override func draftChanged(_ draft: MidgarBoardDraft) {
+        composer.answers(draft.replyTo.flatMap { model.conversation(id)?.quote(of: $0) })
+    }
+
+    override func composerDropsQuote(_ composer: BoardMacComposer) {
+        answer(nil)
+    }
+
+    /// Begins an answer to a message, or drops the one that was begun.
+    private func answer(_ seq: Int?) {
+        var draft = composer.draft
+        draft.replyTo = seq
+        set(draft)
+    }
+
+    /// Offers the way down once the end is well out of sight, and forgets what was missed when the person is there.
+    @objc private func updateLatest() {
+        if isAtEnd {
+            missed = 0
+        }
+        latest.count = missed
+        latest.show(hasAppeared && !isAtEnd && (missed > 0 || end - scroll.contentView.bounds.minY > 160))
+        let floor = composer.isHidden ? view.bounds.height : composer.frame.minY
+        let edge = BoardMacDirection.isMirrored ? composer.frame.minX + 4 : composer.frame.maxX - BoardMacLatest.side - 4
+        latest.frame = CGRect(x: edge, y: floor - BoardMacLatest.side - 14, width: BoardMacLatest.side, height: BoardMacLatest.side + 6)
     }
 }
 
@@ -92,6 +127,10 @@ private extension BoardMacConversationPage {
         let new = BoardItem.items(for: conversation.rows)
         takesWords = !model.isBlocked && !conversation.isClosedToWords
         composer.ask(BoardVoice.prompt(in: conversation))
+        if let replyTo = composer.draft.replyTo, conversation.isComplete {
+            let quote = conversation.quote(of: replyTo)
+            quote == nil ? answer(nil) : composer.answers(quote)
+        }
         guard !new.isEmpty || conversation.isComplete else {
             pile.show(model.readingTrouble(of: id) == nil ? [(waiting, 0)] : [(unreadable, 0), (again, 12)])
             layOut()
@@ -108,6 +147,8 @@ private extension BoardMacConversationPage {
         }
         let wasAtEnd = isAtEnd || !hasAppeared || followsNext
         let news = BoardItem.news(in: new, since: items)
+        let known = Set(items.map(\.id))
+        let startsUnseen = new.contains { $0.id == .row(.unseen) } && !known.contains(.row(.unseen))
         var entered: [(item: BoardItem, view: BoardMacView)] = []
         let pieces = new.map { item -> (view: BoardMacView, gap: CGFloat) in
             let view = views[item.id] ?? {
@@ -122,12 +163,18 @@ private extension BoardMacConversationPage {
         items = new
         pile.show(pieces)
         layOut()
+        defer { updateLatest() }
         guard hasAppeared else {
             scrollToEnd(animated: false)
             return
         }
         if wasAtEnd {
-            scrollToEnd(animated: isRead)
+            scrollToEnd(animated: isRead && !startsUnseen)
+            if startsUnseen, let divider = views[.row(.unseen)] {
+                self.show(divider, animated: false)
+            }
+        } else if isRead {
+            missed += new.count { !known.contains($0.id) && $0.isAnswer }
         }
         followsNext = false
         guard isRead else {
@@ -152,7 +199,9 @@ private extension BoardMacConversationPage {
         case (.row(let row), .bubble): BoardMacBubble(id: row, theme: theme, delegate: self)
         case (_, .notice): BoardMacNotice(theme: theme, delegate: self)
         case (_, .consent): BoardMacConsent(theme: theme, delegate: self)
-        case (_, .writing): BoardMacWriting(theme: theme)
+        case (_, .writing): BoardMacWriting(.helper, theme: theme)
+        case (_, .marcusWriting): BoardMacWriting(.marcus, theme: theme)
+        case (_, .unseen): BoardMacUnseen(theme: theme)
         default: BoardMacAnswers(theme: theme, delegate: self)
         }
     }
@@ -164,7 +213,7 @@ private extension BoardMacConversationPage {
         case .choices(let choices): (view as? BoardMacAnswers)?.show(choices)
         case .verdict: (view as? BoardMacAnswers)?.showVerdict()
         case .day(let day): (view as? BoardMacText)?.text = day
-        case .consent, .writing: break
+        case .consent, .writing, .marcusWriting, .unseen: break
         }
     }
 
@@ -281,6 +330,32 @@ extension BoardMacConversationPage: BoardMacRowDelegate {
 
     func rowChangedHeight() {
         layOut()
+    }
+
+    var rowsTakeReactions: Bool {
+        model.configuration.audience == .everyone && !model.isBlocked
+    }
+
+    func rowReacts(_ reaction: MidgarBoardReaction?, to seq: Int) {
+        model.react(reaction, to: seq, in: id)
+    }
+
+    func rowReplies(to seq: Int) {
+        guard takesWords else {
+            return
+        }
+        var draft = composer.draft
+        draft.replyTo = seq
+        set(draft)
+        composer.focus()
+    }
+
+    func rowShows(_ seq: Int) {
+        guard let item = items.first(where: { $0.seq == seq }), let row = views[item.id] else {
+            return
+        }
+        show(row, inMiddle: true, animated: true)
+        (row as? BoardMacBubble)?.glow()
     }
 
     func rowSays(_ words: String) {

@@ -13,6 +13,8 @@ protocol BoardMacComposerDelegate: AnyObject {
     func composer(_ composer: BoardMacComposer, removes picture: MidgarBoardPicture)
     func composer(_ composer: BoardMacComposer, thumbnailOf picture: MidgarBoardPicture) async -> NSImage?
     func composerChangedHeight(_ composer: BoardMacComposer)
+    /// The person no longer answers the one message they had chosen.
+    func composerDropsQuote(_ composer: BoardMacComposer)
 }
 
 /// Where the person writes on the Mac: the pictures that go along, the words, and one button to send, which Command and Return press as well.
@@ -38,6 +40,13 @@ final class BoardMacComposer: BoardMacView {
     private let placeholder: BoardMacLabel
     private let counter: BoardMacLabel
     private let spinner = NSProgressIndicator()
+    private lazy var quote = BoardMacQuote(theme: theme)
+    private lazy var unquote = BoardMacIconButton(symbol: "xmark.circle.fill", label: BoardStrings.cancelReply, size: 13, side: 22) { [weak self] _ in
+        guard let self else { return }
+        delegate?.composerDropsQuote(self)
+        focus()
+    }
+    private var hasQuote = false
     private var tiles: [(tile: BoardMacTile, remove: BoardMacIconButton)] = []
     private lazy var addButton = BoardMacIconButton(symbol: "photo.badge.plus", label: BoardStrings.addPicture, size: 15, side: Self.side) { [weak self] in self?.offerPictures(at: $0) }
     private lazy var sendButton = BoardMacIconButton(symbol: "arrow.up", label: BoardStrings.send, size: 13, weight: .bold, side: Self.side - 4) { [weak self] _ in self?.send() }
@@ -68,6 +77,20 @@ final class BoardMacComposer: BoardMacView {
             text.string = draft.text
         }
         refresh()
+        delegate?.composerChangedHeight(self)
+    }
+
+    /// Shows which message the words answer, over the field.
+    func answers(_ message: MidgarBoardQuote?) {
+        message.map { quote.show($0) }
+        guard hasQuote != (message != nil) else {
+            return
+        }
+        hasQuote = message != nil
+        unquote.contentTintColor = theme.nsSecondaryLabel
+        for part in [quote, unquote] {
+            hasQuote ? addSubview(part) : part.removeFromSuperview()
+        }
         delegate?.composerChangedHeight(self)
     }
 
@@ -109,6 +132,12 @@ final class BoardMacComposer: BoardMacView {
     override func fit(_ width: CGFloat) -> CGFloat {
         let edge: CGFloat = 4
         var y = edge
+        if hasQuote {
+            let size = quote.size(in: width - 60)
+            place(quote, x: 14, y: y + 6, size: CGSize(width: width - 60, height: size.height), in: width)
+            place(unquote, x: width - 32, y: y + 6 + (size.height - 22) / 2, size: CGSize(width: 22, height: 22), in: width)
+            y += size.height + 8
+        }
         if !tiles.isEmpty || arriving > 0 {
             y += placeTiles(at: y + 6, in: width) + 6
         }
@@ -158,7 +187,7 @@ final class BoardMacComposer: BoardMacView {
         counter.isHidden = left > 300
         counter.stringValue = left < 0 ? BoardStrings.charactersTooMany(-left) : BoardStrings.charactersLeft(left)
         counter.textColor = left < 0 ? theme.nsDestructive : theme.nsSecondaryLabel
-        let isReady = !draft.isEmpty && left >= 0 && arriving == 0
+        let isReady = draft.saysSomething && left >= 0 && arriving == 0
         sendButton.isEnabled = isReady
         sendButton.ground = isReady ? theme.nsAccent : theme.nsSecondaryLabel.withAlphaComponent(0.18)
         sendButton.contentTintColor = isReady ? theme.accent.ink.nsColor : theme.nsSecondaryLabel

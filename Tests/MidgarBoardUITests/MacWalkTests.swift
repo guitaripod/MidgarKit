@@ -89,13 +89,13 @@ struct MacWalkTests {
     }
 
     private nonisolated static let pages: [(StageBoard.Scene, UUID?)] = [
-        (.fresh, nil), (.busy, nil), (.kids, nil), (.blocked, nil), (.busy, StageBoard.open), (.busy, StageBoard.fixed), (.busy, StageBoard.asking), (.leading, StageBoard.coming), (.kids, StageBoard.coming)
+        (.fresh, nil), (.busy, nil), (.kids, nil), (.blocked, nil), (.busy, StageBoard.open), (.busy, StageBoard.fixed), (.busy, StageBoard.asking), (.leading, StageBoard.coming), (.kids, StageBoard.coming), (.lively, StageBoard.chatty)
     ]
 
     @Test("VoiceOver finds words on everything it stops at, once, and knows what it is", arguments: pages.indices)
     func spoken(index: Int) async throws {
         let stops = try await Stage(Self.pages[index].0, conversation: Self.pages[index].1).stops
-        #expect(stops.count >= 2)
+        #expect(stops.count >= (Self.pages[index].0 == .blocked ? 1 : 2))
         for stop in stops {
             #expect(!stop.words.isEmpty, "\(type(of: stop.element)) \(stop.role?.rawValue ?? "") says nothing")
             #expect(stop.role != .unknown && stop.role != .group && stop.role != .image, "\(stop.words) is a \(stop.role?.rawValue ?? "")")
@@ -121,7 +121,7 @@ struct MacWalkTests {
         let first = try #require(stops.firstIndex { $0.element is BoardMacSpeaker })
         #expect(stops[first].words.hasPrefix(BoardStrings.said(BoardStrings.you, "The clock on the widget is two minutes behind until I open the app. ")))
         #expect(stops[first + 1].words == BoardStrings.picture(1, of: 1))
-        #expect(stops[first].element.accessibilityCustomActions()?.map(\.name) == [BoardStrings.copy])
+        #expect(stops[first].element.accessibilityCustomActions()?.map(\.name) == [BoardStrings.reply, BoardStrings.copy])
     }
 
     @Test("nothing sticks out of a window as small as it gets", arguments: pages.indices)
@@ -169,7 +169,7 @@ struct MacWalkTests {
         #expect(await stage.board.letters.isEmpty)
     }
 
-    @Test("a children's board leads nowhere else and a closed one gives the address")
+    @Test("a children's board leads nowhere else and a closed one takes no words")
     func limits() async throws {
         let kids = try await Stage(.kids)
         (kids.page as? BoardMacHomePage)?.showFacts()
@@ -177,7 +177,6 @@ struct MacWalkTests {
         #expect(kids.page is BoardMacFactsPage)
         #expect(kids.button(BoardStrings.privacyPolicy) == nil)
         let closed = try await Stage(.blocked)
-        #expect(closed.button(BoardStrings.copyAddress) != nil)
         #expect(closed.page?.takesWords == false)
     }
 
@@ -323,7 +322,7 @@ struct MacWalkTests {
         let words = BoardMacWords.make()
         let font = Self.theme.nsFont(.body)
         for text in ["Only the large one", "Only the large one that goes on and on over more than one line of the bubble, as people do when they mean well", "123"] {
-            words.show(text, links: [], font: font, color: .black, link: .black)
+            words.show(.plain(text, leadsOut: false), font: font, color: .black, link: .black)
             let first = words.size(in: 349)
             words.frame = CGRect(origin: .zero, size: first)
             #expect(words.size(in: 349) == first)

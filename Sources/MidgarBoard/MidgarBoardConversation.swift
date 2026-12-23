@@ -42,6 +42,30 @@ public enum MidgarBoardDelivery: Sendable, Hashable {
     case refused(MidgarBoardRefusal)
 }
 
+/// The message another one answers, in short.
+public struct MidgarBoardQuote: Sendable, Hashable {
+    /// Its number, to go there.
+    public let seq: Int
+    public let author: MidgarBoardAuthor
+    /// Its first words; empty when it is only a picture.
+    public let text: String
+    public let hasPicture: Bool
+
+    /// As much of a message as a quote ever shows.
+    static let length = 200
+
+    public init(seq: Int, author: MidgarBoardAuthor, text: String, hasPicture: Bool = false) {
+        self.seq = seq
+        self.author = author
+        self.text = text
+        self.hasPicture = hasPicture
+    }
+
+    init(_ message: MidgarBoardMessage, translation: String?) {
+        self.init(seq: message.seq, author: message.author, text: String((translation ?? message.text).prefix(Self.length)), hasPicture: !message.pictures.isEmpty)
+    }
+}
+
 /// Something a person, the helper or Marcus wrote.
 public struct MidgarBoardBubble: Sendable, Hashable {
     public let author: MidgarBoardAuthor
@@ -50,14 +74,45 @@ public struct MidgarBoardBubble: Sendable, Hashable {
     public let pictures: [MidgarBoardPicture]
     public let at: Date
     public let delivery: MidgarBoardDelivery
+    /// Its number on the board, to react to it or answer it. Nil while it is on its way.
+    public let seq: Int?
+    /// What it answers.
+    public let quote: MidgarBoardQuote?
+    /// What the person put on it.
+    public let mine: MidgarBoardReaction?
+    /// What Marcus put on it.
+    public let his: MidgarBoardReaction?
+    /// Marcus changed it since.
+    public let isEdited: Bool
+    /// The newest of the person's messages Marcus has read, while he has not answered it.
+    public let isRead: Bool
 
-    public init(author: MidgarBoardAuthor, text: String, translation: String? = nil, pictures: [MidgarBoardPicture] = [], at: Date, delivery: MidgarBoardDelivery = .sent) {
+    public init(
+        author: MidgarBoardAuthor,
+        text: String,
+        translation: String? = nil,
+        pictures: [MidgarBoardPicture] = [],
+        at: Date,
+        delivery: MidgarBoardDelivery = .sent,
+        seq: Int? = nil,
+        quote: MidgarBoardQuote? = nil,
+        mine: MidgarBoardReaction? = nil,
+        his: MidgarBoardReaction? = nil,
+        isEdited: Bool = false,
+        isRead: Bool = false
+    ) {
         self.author = author
         self.text = text
         self.translation = translation
         self.pictures = pictures
         self.at = at
         self.delivery = delivery
+        self.seq = seq
+        self.quote = quote
+        self.mine = mine
+        self.his = his
+        self.isEdited = isEdited
+        self.isRead = isRead
     }
 }
 
@@ -86,6 +141,8 @@ public struct MidgarBoardRow: Sendable, Hashable, Identifiable {
         case received
         case consent
         case writing
+        case marcusWriting
+        case unseen
         case choices
         case verdict
     }
@@ -97,6 +154,10 @@ public struct MidgarBoardRow: Sendable, Hashable, Identifiable {
         case consent
         /// The helper is writing.
         case writing
+        /// Marcus is typing right now.
+        case marcusWriting
+        /// Everything below came since the person last looked.
+        case unseen
         /// Answers to the helper's question, one tap each.
         case choices([String])
         /// Asks whether it is gone.
@@ -121,6 +182,16 @@ public struct MidgarBoardConversation: Sendable, Hashable, Identifiable {
     public let context: MidgarBoardContext?
     /// Whether everything said is here, rather than only what the list knew.
     public let isComplete: Bool
+
+    /// A message in short, for the answer to it. Nil once it was taken back.
+    public func quote(of seq: Int) -> MidgarBoardQuote? {
+        for row in rows {
+            if case .bubble(let bubble) = row.content, bubble.seq == seq {
+                return MidgarBoardQuote(seq: seq, author: bubble.author, text: String((bubble.translation ?? bubble.text).prefix(MidgarBoardQuote.length)), hasPicture: !bubble.pictures.isEmpty)
+            }
+        }
+        return nil
+    }
 }
 
 /// Puts a conversation's rows together.
@@ -135,6 +206,9 @@ struct MidgarBoardComposition {
     let awaitsHelper: Bool
     /// What this device translated, by message. An empty one says that there is nothing to translate.
     let translations: [Int: String]
+    /// The first message the person had not seen when they opened the conversation.
+    var firstUnseen: Int?
+    var isMarcusTyping = false
     /// The message on the wire right now.
     let sending: UUID?
     /// What holds the others up.
@@ -153,17 +227,41 @@ struct MidgarBoardComposition {
     }
 
     private var rows: [MidgarBoardRow] {
-        var rows = messages.flatMap(row(for:))
+        let readSeq = readSeq
+        var rows = messages.flatMap { row(for: $0, isRead: $0.seq == readSeq) }
         if let first = rows.firstIndex(where: { $0.id == .written(id) }), thread != nil {
             rows.insert(MidgarBoardRow(id: .received, content: .notice(.received, at: messages.first?.at ?? Date())), at: first + 1)
         }
         rows += waiting.map(row(for:))
         rows += questions
+        if isMarcusTyping {
+            rows.append(MidgarBoardRow(id: .marcusWriting, content: .marcusWriting))
+        }
         return rows
     }
 
+    /// Everything said that still stands. What Marcus took back leaves no trace.
     private var messages: [MidgarBoardMessage] {
-        thread?.messages ?? []
+        thread?.messages.filter { !$0.isWithdrawn } ?? []
+    }
+
+    /// The person's message that says Marcus read it: the newest one he has seen, as long as he has not written after it.
+    private var readSeq: Int? {
+        guard let thread, thread.marcusSeq > 0, let last = messages.last(where: { $0.author == .person && $0.seq <= thread.marcusSeq }) else {
+            return nil
+        }
+        return messages.contains { $0.author == .marcus && $0.seq > last.seq } ? nil : last.seq
+    }
+
+    private func translation(of message: MidgarBoardMessage) -> String? {
+        message.translation ?? translations[message.seq].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    private func quote(_ seq: Int?) -> MidgarBoardQuote? {
+        guard let seq, let message = messages.first(where: { $0.seq == seq }), message.author != .board else {
+            return nil
+        }
+        return MidgarBoardQuote(message, translation: translation(of: message))
     }
 
     /// The letters the board has not taken yet. One whose pictures still travel is already among the messages.
@@ -196,17 +294,28 @@ struct MidgarBoardComposition {
         return []
     }
 
-    private func row(for message: MidgarBoardMessage) -> [MidgarBoardRow] {
+    private func row(for message: MidgarBoardMessage, isRead: Bool) -> [MidgarBoardRow] {
+        let divider = message.seq == firstUnseen && message.seq != messages.first?.seq ? [MidgarBoardRow(id: .unseen, content: .unseen)] : []
+        return divider + drawn(message, isRead: isRead)
+    }
+
+    private func drawn(_ message: MidgarBoardMessage, isRead: Bool) -> [MidgarBoardRow] {
         let id = message.id.map(MidgarBoardRow.ID.written) ?? .message(message.seq)
         switch message.author {
         case .person, .helper, .marcus:
             let bubble = MidgarBoardBubble(
                 author: message.author,
                 text: message.text,
-                translation: message.translation ?? translations[message.seq].flatMap { $0.isEmpty ? nil : $0 },
+                translation: translation(of: message),
                 pictures: message.pictures,
                 at: message.at,
-                delivery: letters.first { $0.id == message.id }.map(delivery(of:)) ?? .sent
+                delivery: letters.first { $0.id == message.id }.map(delivery(of:)) ?? .sent,
+                seq: message.seq,
+                quote: quote(message.replyTo),
+                mine: message.mine,
+                his: message.his,
+                isEdited: message.isEdited,
+                isRead: isRead
             )
             return [MidgarBoardRow(id: id, content: .bubble(bubble))]
         case .board:
@@ -217,7 +326,7 @@ struct MidgarBoardComposition {
     }
 
     private func row(for letter: MidgarBoardLetter) -> MidgarBoardRow {
-        let bubble = MidgarBoardBubble(author: .person, text: letter.text, pictures: letter.pictures, at: letter.writtenAt, delivery: delivery(of: letter))
+        let bubble = MidgarBoardBubble(author: .person, text: letter.text, pictures: letter.pictures, at: letter.writtenAt, delivery: delivery(of: letter), quote: quote(letter.replyTo))
         return MidgarBoardRow(id: .written(letter.id), content: .bubble(bubble))
     }
 
