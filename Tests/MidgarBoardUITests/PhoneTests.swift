@@ -466,6 +466,55 @@ struct PhoneTests {
         #expect(again.composer.draft == MidgarBoardDraft(text: "The sunrise is", starter: .looks))
     }
 
+    /// A finger on a view.
+    private final class Finger: UITouch {
+        private let place: UIView
+
+        init(on place: UIView) {
+            self.place = place
+            super.init()
+        }
+
+        override var view: UIView? {
+            place
+        }
+    }
+
+    @Test("a tap beside the field puts the keyboard away, and one on a button or a row only does what that is for", arguments: [nil, StageBoard.open])
+    func tapAway(conversation: UUID?) async throws {
+        let stage = try await Stage(.busy, conversation: conversation)
+        let page = try #require(stage.sheet.topViewController as? BoardPage)
+        let tap = try #require(page.scroll.gestureRecognizers?.first { $0 is UITapGestureRecognizer && $0.delegate === page })
+        let words = try #require(stage.views(UILabel.self).first { $0.isDescendant(of: page.content) && !sequence(first: $0 as UIView, next: \.superview).contains { $0 is UIControl } })
+        #expect(!page.gestureRecognizer(tap, shouldReceive: Finger(on: words)), "there is no keyboard to put away")
+        page.composer.focus()
+        #expect(page.composer.isWriting)
+        #expect(page.gestureRecognizer(tap, shouldReceive: Finger(on: words)) && page.gestureRecognizer(tap, shouldReceive: Finger(on: page.scroll)))
+        #expect(!tap.cancelsTouchesInView)
+        if conversation == nil {
+            let row = try #require(stage.views(BoardConversationRow.self).first)
+            let starter = try #require(stage.view("board.starter.crash"))
+            #expect(!page.gestureRecognizer(tap, shouldReceive: Finger(on: row)) && !page.gestureRecognizer(tap, shouldReceive: Finger(on: starter)))
+        }
+        page.perform(NSSelectorFromString("tapped"))
+        #expect(!page.composer.isWriting)
+    }
+
+    @Test("pulling the board down while the keyboard is up puts the keyboard away, and only the next pull closes the board")
+    func pull() async throws {
+        let stage = try await Stage(.busy)
+        let page = try #require(stage.home)
+        let presentation = try #require(stage.sheet.presentationController)
+        func mayClose() -> Bool {
+            presentation.delegate?.presentationControllerShouldDismiss?(presentation) == true
+        }
+        #expect(mayClose())
+        page.composer.focus()
+        #expect(!mayClose())
+        presentation.delegate?.presentationControllerDidAttemptToDismiss?(presentation)
+        #expect(!page.composer.isWriting && mayClose())
+    }
+
     @Test("what is new on the first screen is in its place at once, and what was there moves on from where it was")
     func rearranged() async throws {
         let stage = try await Stage(.many)
@@ -480,6 +529,37 @@ struct PhoneTests {
         #expect(zip(rows, rows.dropFirst()).allSatisfy { $0.frame.maxY <= $1.frame.minY })
         #expect(known.convert(known.bounds, to: page.content).minY > place)
         #expect(rows.flatMap { $0.layer.animationKeys() ?? [] }.filter { $0.contains("position") || $0.contains("bounds") }.isEmpty)
+    }
+
+    @Test("every page can be closed where it is")
+    func closing() async throws {
+        let stage = try await Stage(.busy, conversation: StageBoard.open)
+        func isClosable() -> Bool {
+            stage.sheet.topViewController?.navigationItem.rightBarButtonItems?.contains { $0.accessibilityIdentifier == "board.close" } == true
+        }
+        #expect(isClosable())
+        stage.sheet.popToRootViewController(animated: false)
+        try await stage.settle()
+        #expect(isClosable())
+        stage.home?.showFacts()
+        try await stage.settle()
+        #expect(stage.sheet.topViewController is BoardFactsPage && isClosable())
+    }
+
+    @Test("someone who turns the phone while writing goes on writing")
+    func turned() async throws {
+        guard #available(iOS 17, *) else {
+            return
+        }
+        let stage = try await Stage(.busy)
+        let composer = try #require(stage.home?.composer)
+        composer.show(MidgarBoardDraft(text: "The clock is late"))
+        composer.focus()
+        for shape in [UIUserInterfaceSizeClass.compact, .regular] {
+            stage.window.traitOverrides.verticalSizeClass = shape
+            try await stage.settle()
+            #expect(composer.isWriting && composer.draft.text == "The clock is late")
+        }
     }
 }
 #endif

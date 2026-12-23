@@ -8,6 +8,8 @@ import UniformTypeIdentifiers
 /// A page of the board: what there is to read scrolls, and the place to write stays under it, above the keyboard. Both pages write the same way, so everything about words and pictures is here.
 class BoardPage: UIViewController {
     static let widest: CGFloat = 620
+    /// How far above the composer the page begins to fade.
+    private static let shoreline: CGFloat = 22
 
     let model: MidgarBoardModel
     let theme: MidgarTheme
@@ -19,6 +21,13 @@ class BoardPage: UIViewController {
     /// Everything above the composer, where a short message can be seen whatever the keyboard covers.
     private let clearing = UIView()
     private let shore = BoardShoreView()
+    private lazy var overKeyboard = composer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -8)
+    private lazy var overEdge = composer.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8)
+    private lazy var tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+    /// Where the page was scrolled to before the keyboard came up, for as long as nobody scrolled since.
+    private var rest: CGFloat?
+    /// Whether somebody scrolled while writing, so that the page stays where they left it.
+    private var wandered = false
     #if os(visionOS)
     private let pane = BoardPaneView()
     #endif
@@ -33,6 +42,11 @@ class BoardPage: UIViewController {
         false
     }
 
+    /// What the person should still see above the field while they write, such as the beginning they chose.
+    var companion: UIView? {
+        nil
+    }
+
     /// Whether the person can write here right now.
     var takesWords: Bool {
         get { !composer.isHidden }
@@ -40,9 +54,11 @@ class BoardPage: UIViewController {
             guard newValue == composer.isHidden else {
                 return
             }
-            composer.isHidden = !newValue
-            shore.isHidden = !newValue
             view.endEditing(!newValue)
+            BoardMotion.exchange(in: view) {
+                composer.isHidden = !newValue
+                shore.isHidden = !newValue
+            }
             view.setNeedsLayout()
         }
     }
@@ -70,10 +86,20 @@ class BoardPage: UIViewController {
         buildScroll()
         buildComposer()
         view.addInteraction(UIDropInteraction(delegate: self))
+        #if os(iOS)
+        NotificationCenter.default.addObserver(self, selector: #selector(keyboardComes), name: UIResponder.keyboardWillShowNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(keyboardWent), name: UIResponder.keyboardDidHideNotification, object: nil)
+        #endif
         Task { [weak self] in
             await self?.model.ready()
             self?.takeUpDraft()
         }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        let isCovered = view.keyboardLayoutGuide.layoutFrame.minY < view.safeAreaLayoutGuide.layoutFrame.maxY - 1
+        follow(keyboard: isCovered || composer.isWriting)
     }
 
     override func viewDidLayoutSubviews() {
@@ -82,7 +108,13 @@ class BoardPage: UIViewController {
         #if os(visionOS)
         pane.floor = composer.isHidden ? nil : composer.frame.minY
         #endif
-        composer.room = view.keyboardLayoutGuide.layoutFrame.minY - view.safeAreaInsets.top - 12
+        composer.room = composer.frame.maxY - view.safeAreaInsets.top - 4
+        #if os(iOS)
+        shore.bottom = composer.bounds.height + Self.shoreline
+        if #available(iOS 17, *) {
+            view.keyboardLayoutGuide.keyboardDismissPadding = composer.isHidden ? 0 : composer.bounds.height + 16
+        }
+        #endif
     }
 
     /// Sends what is written. The pages differ in what they do then.
@@ -131,6 +163,10 @@ private extension BoardPage {
         }
         #endif
         scroll.contentInsetAdjustmentBehavior = .always
+        tap.cancelsTouchesInView = false
+        tap.delegate = self
+        scroll.addGestureRecognizer(tap)
+        scroll.panGestureRecognizer.addTarget(self, action: #selector(dragged))
         scroll.translatesAutoresizingMaskIntoConstraints = false
         content.translatesAutoresizingMaskIntoConstraints = false
         #if os(visionOS)
@@ -170,7 +206,7 @@ private extension BoardPage {
         NSLayoutConstraint.activate([
             composer.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
             composer.widthAnchor.constraint(lessThanOrEqualToConstant: Self.widest + 16),
-            composer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -8),
+            overKeyboard,
             top,
             clearing.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             clearing.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -182,12 +218,29 @@ private extension BoardPage {
         shore.translatesAutoresizingMaskIntoConstraints = false
         view.insertSubview(shore, belowSubview: composer)
         NSLayoutConstraint.activate([
-            shore.topAnchor.constraint(equalTo: composer.topAnchor, constant: -22),
+            shore.topAnchor.constraint(equalTo: composer.topAnchor, constant: -Self.shoreline),
             shore.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             shore.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             shore.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         #endif
+    }
+
+    /// Ties the field to the keyboard only while there is one. The system measures the keyboard's place from the edge of the screen, so without one a field tied to it would stay behind when the whole board is pulled down.
+    func follow(keyboard: Bool) {
+        guard overKeyboard.isActive != keyboard else {
+            return
+        }
+        NSLayoutConstraint.deactivate([keyboard ? overEdge : overKeyboard])
+        NSLayoutConstraint.activate([keyboard ? overKeyboard : overEdge])
+    }
+
+    @objc func keyboardComes() {
+        follow(keyboard: true)
+    }
+
+    @objc func keyboardWent() {
+        follow(keyboard: composer.isWriting)
     }
 
     /// Lets the last line be scrolled above the composer, wherever the keyboard put it.
@@ -201,6 +254,63 @@ private extension BoardPage {
         scroll.verticalScrollIndicatorInsets.bottom = covered - 12
         if stays {
             scrollToEnd(animated: false)
+        } else {
+            keepCompanionInSight()
+        }
+    }
+
+    /// Moves the page along with the keyboard so that what belongs to the words stays in sight above the field, and back as the keyboard goes.
+    func keepCompanionInSight() {
+        guard let companion, !scroll.isDragging, !wandered else {
+            return
+        }
+        let hidden = companion.convert(companion.bounds, to: view).maxY + 14 - composer.frame.minY
+        guard rest != nil || (composer.isWriting && hidden > 0.5) else {
+            return
+        }
+        let start = rest ?? scroll.contentOffset.y
+        rest = start
+        scroll.contentOffset.y = min(end, max(start, scroll.contentOffset.y + hidden))
+    }
+
+    /// The page is where it was before the keyboard came, unless somebody scrolled.
+    func comeToRest() {
+        wandered = false
+        guard let place = rest else {
+            return
+        }
+        rest = nil
+        BoardMotion.settle { [self] in
+            scroll.contentOffset.y = min(place, end)
+        }
+    }
+}
+
+// MARK: - Putting the keyboard away
+
+extension BoardPage: UIGestureRecognizerDelegate {
+    /// A tap beside the field puts the keyboard away. One on a button or a row does what that is for and nothing else.
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard recognizer === tap else {
+            return true
+        }
+        let views = sequence(first: touch.view, next: { $0?.superview }).prefix { $0 !== scroll }
+        return composer.isWriting && !views.contains { $0 is UIControl }
+    }
+
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        recognizer === tap
+    }
+
+    @objc private func tapped() {
+        view.endEditing(true)
+    }
+
+    /// Somebody who scrolls has another place in mind than the one before the keyboard came.
+    @objc private func dragged(_ pan: UIPanGestureRecognizer) {
+        if pan.state == .began {
+            rest = nil
+            wandered = composer.isWriting
         }
     }
 }
@@ -226,6 +336,14 @@ extension BoardPage: BoardComposerDelegate {
     func composer(_ composer: BoardComposer, changed draft: MidgarBoardDraft) {
         draftChanged(draft)
         model.keep(draft, in: conversation)
+    }
+
+    func composerWakes(_ composer: BoardComposer) {
+        follow(keyboard: true)
+    }
+
+    func composerRests(_ composer: BoardComposer) {
+        comeToRest()
     }
 
     func composerSends(_ composer: BoardComposer) {

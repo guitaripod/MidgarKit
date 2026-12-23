@@ -12,6 +12,10 @@ protocol BoardComposerDelegate: AnyObject {
     func composer(_ composer: BoardComposer, opens picture: MidgarBoardPicture)
     func composer(_ composer: BoardComposer, removes picture: MidgarBoardPicture)
     func composer(_ composer: BoardComposer, thumbnailOf picture: MidgarBoardPicture) async -> UIImage?
+    /// The person is about to write, and the keyboard comes.
+    func composerWakes(_ composer: BoardComposer)
+    /// The person stopped writing, and the keyboard goes.
+    func composerRests(_ composer: BoardComposer)
 }
 
 /// Where the person writes: the pictures that go along, the words, and one button to send. It is one piece of glass that grows with what is in it, up to the room its page has.
@@ -52,6 +56,8 @@ final class BoardComposer: UIView {
     private lazy var textHeight = text.heightAnchor.constraint(equalToConstant: 44)
     private lazy var stripWidth = strip.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.4)
     private var form: Form?
+    /// Whether the parts are being put together anew, for which the field leaves the screen for a moment.
+    private var isArranging = false
     private var letters: UIContentSizeCategory?
     private var fieldSize = CGSize.zero
     /// How high the page lets this get, between the bar at its top and the keyboard.
@@ -65,7 +71,7 @@ final class BoardComposer: UIView {
         placeholder = .board("", .body, theme.uiSecondaryLabel, theme: theme)
         counter = .board("", .caption, theme.uiSecondaryLabel, theme: theme, lines: 1)
         #if os(iOS)
-        glass = MidgarGlass.effectView(fallback: .systemThickMaterial)
+        glass = MidgarGlass.effectView(fallback: .systemThickMaterial, interactive: true)
         #else
         glass = UIVisualEffectView(effect: UIBlurEffect(style: .systemThickMaterial))
         #endif
@@ -96,6 +102,21 @@ final class BoardComposer: UIView {
         text.becomeFirstResponder()
     }
 
+    /// A pull down on the field takes the keyboard along, unless there are words above to scroll back to.
+    override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = recognizer as? UIPanGestureRecognizer, pan.view === self else {
+            return super.gestureRecognizerShouldBegin(recognizer)
+        }
+        let speed = pan.velocity(in: self)
+        return isWriting && speed.y > abs(speed.x) && (!text.isScrollEnabled || text.contentOffset.y <= 0)
+    }
+
+    @objc private func pulled(_ pan: UIPanGestureRecognizer) {
+        if pan.state == .began {
+            text.resignFirstResponder()
+        }
+    }
+
     /// Puts a draft into the fields, such as the one the person left last time.
     func show(_ draft: MidgarBoardDraft) {
         self.draft = draft
@@ -104,14 +125,17 @@ final class BoardComposer: UIView {
         }
         showPictures()
         refresh()
-        fitText()
+        grow()
     }
 
     /// What the empty field asks.
     func ask(_ prompt: String) {
-        placeholder.text = prompt
+        guard prompt != placeholder.text else {
+            return
+        }
+        BoardMotion.exchange(in: placeholder) { placeholder.text = prompt }
         text.accessibilityHint = prompt
-        fitText()
+        grow()
     }
 
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
@@ -151,11 +175,23 @@ private extension BoardComposer {
     func buildGlass() {
         layer.cornerRadius = Self.corner
         layer.cornerCurve = .continuous
+        roundGlass()
+        addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(pulled)))
+        fill(with: glass)
+        glass.contentView.fill(with: column, insets: NSDirectionalEdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+    }
+
+    /// Glass gives way under a finger, which it can only do while nothing cuts it off at its edge.
+    func roundGlass() {
+        #if os(iOS)
+        if #available(iOS 26, *) {
+            glass.cornerConfiguration = .corners(radius: .fixed(Self.corner))
+            return
+        }
+        #endif
         glass.clipsToBounds = true
         glass.layer.cornerRadius = Self.corner
         glass.layer.cornerCurve = .continuous
-        fill(with: glass)
-        glass.contentView.fill(with: column, insets: NSDirectionalEdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
     }
 
     func buildText() {
@@ -239,6 +275,9 @@ private extension BoardComposer {
 
     func arrange() {
         let form = fittingForm
+        let wasWriting = isWriting
+        isArranging = true
+        defer { isArranging = false }
         self.form = form
         stripWidth.isActive = false
         for stack in [column, row, tools, writing] {
@@ -258,6 +297,9 @@ private extension BoardComposer {
             [strip, addButton, writing, sendButton].forEach(row.addArrangedSubview)
             column.addArrangedSubview(row)
             stripWidth.isActive = true
+        }
+        if wasWriting {
+            focus()
         }
         strip.isAsWideAsItsPictures = form == .low
         row.isLayoutMarginsRelativeArrangement = true
@@ -280,7 +322,16 @@ private extension BoardComposer {
 
     func showPictures() {
         strip.show(draft.pictures, arriving: arriving)
-        strip.isHidden = draft.pictures.isEmpty && arriving == 0
+        let isEmpty = draft.pictures.isEmpty && arriving == 0
+        guard isEmpty != strip.isHidden else {
+            return
+        }
+        strip.isHidden = isEmpty
+        if !isEmpty {
+            UIView.performWithoutAnimation { strip.layoutIfNeeded() }
+            BoardMotion.appear(strip)
+        }
+        grow(isOther: true)
     }
 
     func refresh() {
@@ -289,7 +340,14 @@ private extension BoardComposer {
         counter.isHidden = left > 300
         counter.text = left < 0 ? BoardStrings.charactersTooMany(-left) : BoardStrings.charactersLeft(left)
         counter.textColor = left < 0 ? theme.uiDestructive : theme.uiSecondaryLabel
-        sendButton.isEnabled = !draft.isEmpty && left >= 0 && arriving == 0
+        let isReady = !draft.isEmpty && left >= 0 && arriving == 0
+        guard isReady != sendButton.isEnabled else {
+            return
+        }
+        BoardMotion.exchange(in: sendButton) {
+            sendButton.isEnabled = isReady
+            sendButton.updateConfiguration()
+        }
     }
 
     /// The tallest the field may get. Words scroll after two fifths of the room or a few lines, while what the empty field asks may take all there is, and one line always shows.
@@ -327,6 +385,18 @@ private extension BoardComposer {
         if abs(textHeight.constant - height) > 0.5 {
             textHeight.constant = height
         }
+    }
+
+    /// Finds the field's new height and lets everything move there together, the page above it included. The same height moves nothing, so the letters stay still while somebody writes.
+    /// - Parameter isOther: Whether something else already changed what this takes.
+    func grow(isOther: Bool = false) {
+        let before = textHeight.constant
+        fitText()
+        guard window != nil, let page = superview, isOther || textHeight.constant != before else {
+            return
+        }
+        setNeedsLayout()
+        BoardMotion.settle { page.layoutIfNeeded() }
     }
 
     /// Puts the buttons beside the middle of the last line, which is higher than they are where the letters are large.
@@ -372,8 +442,19 @@ extension BoardComposer: UITextViewDelegate {
     func textViewDidChange(_ textView: UITextView) {
         draft.text = textView.text
         refresh()
-        fitText()
+        grow()
         delegate?.composer(self, changed: draft)
+    }
+
+    func textViewShouldBeginEditing(_ textView: UITextView) -> Bool {
+        delegate?.composerWakes(self)
+        return true
+    }
+
+    func textViewDidEndEditing(_ textView: UITextView) {
+        if !isArranging {
+            delegate?.composerRests(self)
+        }
     }
 }
 
@@ -390,6 +471,11 @@ final class BoardTextView: UITextView {
 
     @objc private func sendPressed() {
         onSend?()
+    }
+
+    /// The gesture that leaves things for people who use VoiceOver puts the keyboard away before it closes anything.
+    override func accessibilityPerformEscape() -> Bool {
+        isFirstResponder ? resignFirstResponder() : super.accessibilityPerformEscape()
     }
 
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {

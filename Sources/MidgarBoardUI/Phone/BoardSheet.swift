@@ -43,6 +43,7 @@ final class BoardSheet: UINavigationController, BoardScreen {
     private func configureSheet() {
         modalPresentationStyle = UIDevice.current.userInterfaceIdiom == .phone ? .pageSheet : .formSheet
         preferredContentSize = CGSize(width: 580, height: 760)
+        presentationController?.delegate = self
     }
 
     private func configureBar() {
@@ -110,7 +111,9 @@ private extension BoardSheet {
 
     func showFacts(of report: BoardFactsSubject) {
         let isForKids = model.configuration.audience == .grownUps
-        pushViewController(BoardFactsPage(model: model, theme: theme, subject: report, privacyPolicy: isForKids ? nil : privacyPolicy), animated: true)
+        let page = BoardFactsPage(model: model, theme: theme, subject: report, privacyPolicy: isForKids ? nil : privacyPolicy)
+        page.navigationItem.rightBarButtonItems = [closeItem()]
+        pushViewController(page, animated: true)
     }
 
     /// Goes back to the first screen from a conversation that no longer exists.
@@ -119,6 +122,17 @@ private extension BoardSheet {
             return
         }
         popToRootViewController(animated: viewIfLoaded?.window != nil)
+    }
+}
+
+extension BoardSheet: UIAdaptivePresentationControllerDelegate {
+    /// While somebody writes, pulling the board down puts the keyboard away first. Only the next pull closes it.
+    func presentationControllerShouldDismiss(_ presentationController: UIPresentationController) -> Bool {
+        (topViewController as? BoardPage)?.composer.isWriting != true
+    }
+
+    func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
+        view.endEditing(true)
     }
 }
 

@@ -36,6 +36,10 @@ final class BoardHomePage: BoardPage {
     private var showsAll = false
     private var hasAppeared = false
 
+    override var companion: UIView? {
+        starters
+    }
+
     init(model: MidgarBoardModel, theme: MidgarTheme, entrance: BoardEntrance) {
         self.entrance = entrance
         super.init(model: model, theme: theme)
