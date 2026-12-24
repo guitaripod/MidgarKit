@@ -380,7 +380,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qui trovi tutte le app che creiamo. Trascina per esplorare, tocca un'icona per vederla da vicino."
+            "value": "Qui trovi tutte le app che creiamo. Trascina per esplorare, tocca un’icona per vederla da vicino."
           }
         },
         "ja": {
@@ -2966,7 +2966,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actif jusqu'au %@"
+            "value": "Actif jusqu’au %@"
           }
         },
         "it": {
@@ -3128,7 +3128,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Problème de paiement, actif jusqu'au %@"
+            "value": "Problème de paiement, actif jusqu’au %@"
           }
         },
         "it": {

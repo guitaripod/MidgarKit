@@ -716,7 +716,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un'altra app Midgar è stata aperta da quella schermata."
+            "value": "Un’altra app Midgar è stata aperta da quella schermata."
           }
         },
         "ja": {
@@ -878,7 +878,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Su quella schermata è stata mostrata un'altra app Midgar."
+            "value": "Su quella schermata è stata mostrata un’altra app Midgar."
           }
         },
         "ja": {
@@ -1040,7 +1040,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Su quella schermata è stata toccata un'altra app Midgar."
+            "value": "Su quella schermata è stata toccata un’altra app Midgar."
           }
         },
         "ja": {
@@ -1994,7 +1994,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les compteurs sont désactivés, donc aucun de ces éléments n'est envoyé."
+            "value": "Les compteurs sont désactivés, donc aucun de ces éléments n’est envoyé."
           }
         },
         "id": {
@@ -2156,7 +2156,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compteurs de plantages, de blocages et d'utilisation intensive du disque ou du processeur, pour corriger ces problèmes."
+            "value": "Compteurs de plantages, de blocages et d’utilisation intensive du disque ou du processeur, pour corriger ces problèmes."
           }
         },
         "id": {
@@ -2642,7 +2642,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chiffres quotidiens sur la rapidité de démarrage de l'app et la mémoire utilisée, pour corriger les versions lentes."
+            "value": "Chiffres quotidiens sur la rapidité de démarrage de l’app et la mémoire utilisée, pour corriger les versions lentes."
           }
         },
         "id": {
@@ -2660,7 +2660,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dati giornalieri sulla velocità di avvio dell'app e sulla memoria che usa, così le versioni lente vengono corrette."
+            "value": "Dati giornalieri sulla velocità di avvio dell’app e sulla memoria che usa, così le versioni lente vengono corrette."
           }
         },
         "ja": {
@@ -4088,7 +4088,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comment un achat que vous avez lancé s'est terminé, et pour quel produit."
+            "value": "Comment un achat que vous avez lancé s’est terminé, et pour quel produit."
           }
         },
         "id": {
@@ -4412,7 +4412,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "À quelle fréquence l'écran d'achat est affiché, et d'où dans l'app."
+            "value": "À quelle fréquence l’écran d’achat est affiché, et d’où dans l’app."
           }
         },
         "id": {
@@ -4430,7 +4430,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quante volte viene mostrata la schermata di acquisto e da dove nell'app."
+            "value": "Quante volte viene mostrata la schermata di acquisto e da dove nell’app."
           }
         },
         "ja": {
@@ -4574,7 +4574,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Combien de fois le système a fermé l'app pendant votre utilisation, pour manque de mémoire, blocage ou après un incident, et combien de fois pour manque de mémoire en arrière-plan, afin de les corriger."
+            "value": "Combien de fois le système a fermé l’app pendant votre utilisation, pour manque de mémoire, blocage ou après un incident, et combien de fois pour manque de mémoire en arrière-plan, afin de les corriger."
           }
         },
         "id": {
@@ -4592,7 +4592,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quante volte il sistema ha chiuso l'app mentre la usavi, per memoria, per blocco o dopo un errore, e quante volte per memoria in background, così da poterlo correggere."
+            "value": "Quante volte il sistema ha chiuso l’app mentre la usavi, per memoria, per blocco o dopo un errore, e quante volte per memoria in background, così da poterlo correggere."
           }
         },
         "ja": {
@@ -4736,7 +4736,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le délai après l'installation avant d'obtenir pour la première fois ce à quoi sert l'app."
+            "value": "Le délai après l’installation avant d’obtenir pour la première fois ce à quoi sert l’app."
           }
         },
         "id": {
@@ -4754,7 +4754,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quanto tempo dopo l'installazione hai ottenuto per la prima volta ciò a cui serve l'app."
+            "value": "Quanto tempo dopo l’installazione hai ottenuto per la prima volta ciò a cui serve l’app."
           }
         },
         "ja": {
@@ -4892,7 +4892,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "J'ai reçu votre rapport de plantage"
+            "value": "J’ai reçu votre rapport de plantage"
           }
         },
         "id": {
@@ -5048,7 +5048,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "J'ai reçu votre rapport de blocage"
+            "value": "J’ai reçu votre rapport de blocage"
           }
         },
         "id": {
@@ -5210,7 +5210,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inclut la semaine d'installation de l'app"
+            "value": "Inclut la semaine d’installation de l’app"
           }
         },
         "id": {
@@ -5228,7 +5228,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Include la settimana di installazione dell'app"
+            "value": "Include la settimana di installazione dell’app"
           }
         },
         "ja": {
@@ -6506,7 +6506,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Achats effectués dans l'app, par produit."
+            "value": "Achats effectués dans l’app, par produit."
           }
         },
         "id": {
@@ -6524,7 +6524,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acquisti completati nell'app, per prodotto."
+            "value": "Acquisti completati nell’app, per prodotto."
           }
         },
         "ja": {
@@ -8288,7 +8288,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partager des compteurs d'utilisation anonymes"
+            "value": "Partager des compteurs d’utilisation anonymes"
           }
         },
         "id": {
@@ -8930,7 +8930,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désolé, l'app a planté. Je travaille sur un correctif."
+            "value": "Désolé, l’app a planté. Je travaille sur un correctif."
           }
         },
         "id": {
@@ -8948,7 +8948,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mi dispiace che l'app si sia chiusa. Sto lavorando a una correzione."
+            "value": "Mi dispiace che l’app si sia chiusa. Sto lavorando a una correzione."
           }
         },
         "ja": {
@@ -9086,7 +9086,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désolé, l'app s'est bloquée. Je travaille sur un correctif."
+            "value": "Désolé, l’app s’est bloquée. Je travaille sur un correctif."
           }
         },
         "id": {
@@ -9104,7 +9104,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mi dispiace che l'app si sia bloccata. Sto lavorando a una correzione."
+            "value": "Mi dispiace che l’app si sia bloccata. Sto lavorando a una correzione."
           }
         },
         "ja": {
@@ -9410,7 +9410,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conditions d'utilisation"
+            "value": "Conditions d’utilisation"
           }
         },
         "id": {
@@ -9572,7 +9572,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Que le résultat mesuré par un test s'est produit sur une installation à laquelle l'une de ses versions avait été montrée."
+            "value": "Que le résultat mesuré par un test s’est produit sur une installation à laquelle l’une de ses versions avait été montrée."
           }
         },
         "id": {
@@ -9590,7 +9590,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Che il risultato misurato da un test si è verificato su un'installazione a cui era stata mostrata una delle sue versioni."
+            "value": "Che il risultato misurato da un test si è verificato su un’installazione a cui era stata mostrata una delle sue versioni."
           }
         },
         "ja": {
@@ -9734,7 +9734,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La page App Store d'une autre app Midgar a fini de charger depuis cet écran."
+            "value": "La page App Store d’une autre app Midgar a fini de charger depuis cet écran."
           }
         },
         "id": {
@@ -9752,7 +9752,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La pagina dell'App Store di un'altra app Midgar è stata caricata completamente da quella schermata."
+            "value": "La pagina dell’App Store di un’altra app Midgar è stata caricata completamente da quella schermata."
           }
         },
         "ja": {
@@ -9896,7 +9896,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La feuille App Store d'une autre app Midgar a été affichée au moment opportun."
+            "value": "La feuille App Store d’une autre app Midgar a été affichée au moment opportun."
           }
         },
         "id": {
@@ -9914,7 +9914,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il foglio dell'App Store di un'altra app Midgar è stato mostrato al momento giusto."
+            "value": "Il foglio dell’App Store di un’altra app Midgar è stato mostrato al momento giusto."
           }
         },
         "ja": {
@@ -10058,7 +10058,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'app a été ouverte."
+            "value": "L’app a été ouverte."
           }
         },
         "id": {
@@ -10076,7 +10076,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'app è stata aperta."
+            "value": "L’app è stata aperta."
           }
         },
         "ja": {
@@ -10232,7 +10232,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'arresto anomalo che hai avuto è risolto. Grazie per la pazienza."
+            "value": "L’arresto anomalo che hai avuto è risolto. Grazie per la pazienza."
           }
         },
         "ja": {
@@ -10388,7 +10388,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'arresto anomalo che hai avuto è risolto. Aggiorna per avere la correzione."
+            "value": "L’arresto anomalo che hai avuto è risolto. Aggiorna per avere la correzione."
           }
         },
         "ja": {
@@ -10532,7 +10532,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'introduction au premier lancement a été terminée."
+            "value": "L’introduction au premier lancement a été terminée."
           }
         },
         "id": {
@@ -10550,7 +10550,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'introduzione al primo avvio è stata completata."
+            "value": "L’introduzione al primo avvio è stata completata."
           }
         },
         "ja": {
@@ -11006,7 +11006,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d'ouvrir le lien."
+            "value": "Impossible d’ouvrir le lien."
           }
         },
         "id": {
@@ -11168,7 +11168,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'écran des autres apps Midgar a été ouvert, et d'où dans l'app."
+            "value": "L’écran des autres apps Midgar a été ouvert, et d’où dans l’app."
           }
         },
         "id": {
@@ -11186,7 +11186,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "È stata aperta la schermata con le altre app Midgar, e da dove nell'app."
+            "value": "È stata aperta la schermata con le altre app Midgar, e da dove nell’app."
           }
         },
         "ja": {
@@ -11654,7 +11654,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si vous désactivez cette option, l'app cesse d'envoyer des compteurs et supprime ceux qui attendent."
+            "value": "Si vous désactivez cette option, l’app cesse d’envoyer des compteurs et supprime ceux qui attendent."
           }
         },
         "id": {
@@ -11672,7 +11672,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Disattivando questa opzione, l'app smette di inviare i conteggi ed elimina quelli in attesa."
+            "value": "Disattivando questa opzione, l’app smette di inviare i conteggi ed elimina quelli in attesa."
           }
         },
         "ja": {
@@ -11972,7 +11972,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compteurs d'utilisation"
+            "value": "Compteurs d’utilisation"
           }
         },
         "id": {
@@ -12134,7 +12134,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les compteurs d'utilisation sont des chiffres, pas des personnes. Aucun d'eux ne permet d'identifier votre appareil ou vous, et les petits nombres ne sont jamais affichés."
+            "value": "Les compteurs d’utilisation sont des chiffres, pas des personnes. Aucun d’eux ne permet d’identifier votre appareil ou vous, et les petits nombres ne sont jamais affichés."
           }
         },
         "id": {
@@ -12782,7 +12782,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce qui a précédé un achat effectué dans l'app, à savoir depuis où l'écran d'achat a été ouvert, combien de fois il avait été affiché et depuis combien de temps l'app était installée."
+            "value": "Ce qui a précédé un achat effectué dans l’app, à savoir depuis où l’écran d’achat a été ouvert, combien de fois il avait été affiché et depuis combien de temps l’app était installée."
           }
         },
         "id": {
@@ -12800,7 +12800,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cosa ha preceduto un acquisto nell'app, ossia da dove è stata aperta la schermata di acquisto, quante volte era stata mostrata e da quanto tempo l'app era installata."
+            "value": "Cosa ha preceduto un acquisto nell’app, ossia da dove è stata aperta la schermata di acquisto, quante volte era stata mostrata e da quanto tempo l’app era installata."
           }
         },
         "ja": {
@@ -13106,7 +13106,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quand le renouvellement d'un abonnement est désactivé, depuis combien de temps il durait et sur combien des quatorze derniers jours l'app a été ouverte."
+            "value": "Quand le renouvellement d’un abonnement est désactivé, depuis combien de temps il durait et sur combien des quatorze derniers jours l’app a été ouverte."
           }
         },
         "id": {
@@ -13124,7 +13124,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando il rinnovo di un abbonamento viene disattivato, da quanto tempo era attivo e in quanti degli ultimi quattordici giorni l'app è stata aperta."
+            "value": "Quando il rinnovo di un abbonamento viene disattivato, da quanto tempo era attivo e in quanti degli ultimi quattordici giorni l’app è stata aperta."
           }
         },
         "ja": {
@@ -13430,7 +13430,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lorsque l'app plante ou se bloque : le type d'incident, l'endroit du code de l'app où il s'est produit, la version de l'app, la version du système et le modèle de l'appareil. Rien de ce que vous avez écrit ou ouvert, et rien qui vous identifie."
+            "value": "Lorsque l’app plante ou se bloque : le type d’incident, l’endroit du code de l’app où il s’est produit, la version de l’app, la version du système et le modèle de l’appareil. Rien de ce que vous avez écrit ou ouvert, et rien qui vous identifie."
           }
         },
         "id": {
@@ -13448,7 +13448,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando l'app si chiude in modo anomalo o si blocca: che tipo di errore è stato, in quale punto del codice dell'app è avvenuto, la versione dell'app, la versione del sistema e il modello del dispositivo. Nulla di ciò che hai scritto o aperto, e nulla che ti identifichi."
+            "value": "Quando l’app si chiude in modo anomalo o si blocca: che tipo di errore è stato, in quale punto del codice dell’app è avvenuto, la versione dell’app, la versione del sistema e il modello del dispositivo. Nulla di ciò che hai scritto o aperto, e nulla che ti identifichi."
           }
         },
         "ja": {
@@ -13592,7 +13592,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si l'app a planté, s'est bloquée ou a été fermée par le système un jour donné, afin de connaître la part des installations sans incident sur une journée."
+            "value": "Si l’app a planté, s’est bloquée ou a été fermée par le système un jour donné, afin de connaître la part des installations sans incident sur une journée."
           }
         },
         "id": {
@@ -13610,7 +13610,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se l'app si è chiusa in modo anomalo, si è bloccata o è stata chiusa dal sistema in un giorno, così da conoscere la quota di installazioni con una giornata senza problemi."
+            "value": "Se l’app si è chiusa in modo anomalo, si è bloccata o è stata chiusa dal sistema in un giorno, così da conoscere la quota di installazioni con una giornata senza problemi."
           }
         },
         "ja": {
@@ -13916,7 +13916,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quelles parties de l'app sont utilisées en une semaine, et si ce sont des installations gratuites ou payantes, afin de connaître celles qui méritent d'être développées."
+            "value": "Quelles parties de l’app sont utilisées en une semaine, et si ce sont des installations gratuites ou payantes, afin de connaître celles qui méritent d’être développées."
           }
         },
         "id": {
@@ -13934,7 +13934,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quali parti dell'app vengono usate in una settimana e se da installazioni gratuite o a pagamento, così da sapere quali meritano di essere sviluppate."
+            "value": "Quali parti dell’app vengono usate in una settimana e se da installazioni gratuite o a pagamento, così da sapere quali meritano di essere sviluppate."
           }
         },
         "ja": {
@@ -14078,7 +14078,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quelle version d'un écran en test a été affichée à cette installation, afin de comparer deux versions par comptage."
+            "value": "Quelle version d’un écran en test a été affichée à cette installation, afin de comparer deux versions par comptage."
           }
         },
         "id": {

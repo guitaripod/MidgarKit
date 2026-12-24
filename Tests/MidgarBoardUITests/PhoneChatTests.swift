@@ -133,6 +133,13 @@ extension OnPhone {
             }
         }
 
+        @Test("the card's title is made from its text style, without which a Japanese title breaks inside a word")
+        func titleFont() {
+            let font = MidgarBugBoardEntryView.font(.headline, size: 18, weight: .bold, most: 30)
+            #expect(font.fontDescriptor.object(forKey: .textStyle) as? String == UIFont.TextStyle.headline.rawValue)
+            #expect(font.fontDescriptor.symbolicTraits.contains(.traitBold))
+        }
+
         @Test("a tap does what the app wants instead, and a sidebar's foot holds the small card")
         func opensInstead() {
             var taps = 0

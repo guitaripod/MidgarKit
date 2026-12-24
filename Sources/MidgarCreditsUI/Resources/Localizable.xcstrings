@@ -2154,7 +2154,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les crédits sont indisponibles pour le moment. Rien n'a été débité."
+            "value": "Les crédits sont indisponibles pour le moment. Rien n’a été débité."
           }
         },
         "it": {
@@ -2964,7 +2964,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'App Store n'a renvoyé aucun pack de crédits. Vérifiez votre connexion et réessayez."
+            "value": "L’App Store n’a renvoyé aucun pack de crédits. Vérifiez votre connexion et réessayez."
           }
         },
         "it": {
@@ -3126,13 +3126,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'achat n'a pas pu être vérifié. Si vous avez été débité, contactez l'assistance."
+            "value": "L’achat n’a pas pu être vérifié. Si vous avez été débité, contactez l’assistance."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile verificare l'acquisto. Se ti è stato addebitato, contatta l'assistenza."
+            "value": "Impossibile verificare l’acquisto. Se ti è stato addebitato, contatta l’assistenza."
           }
         },
         "ja": {
@@ -3450,7 +3450,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En attente d'approbation. Vos crédits arriveront dès qu'elle sera approuvée."
+            "value": "En attente d’approbation. Vos crédits arriveront dès qu’elle sera approuvée."
           }
         },
         "it": {
@@ -4676,7 +4676,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre solde n'a pas pu être chargé."
+            "value": "Votre solde n’a pas pu être chargé."
           }
         },
         "it": {
@@ -4838,7 +4838,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos crédits arriveront dès la confirmation. Vous n'avez pas besoin de racheter."
+            "value": "Vos crédits arriveront dès la confirmation. Vous n’avez pas besoin de racheter."
           }
         },
         "it": {
@@ -5324,13 +5324,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'achat n'a pas pu être finalisé. Veuillez réessayer."
+            "value": "L’achat n’a pas pu être finalisé. Veuillez réessayer."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile completare l'acquisto. Riprova."
+            "value": "Impossibile completare l’acquisto. Riprova."
           }
         },
         "ja": {
@@ -8378,7 +8378,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'App Store n'a renvoyé aucun pack de minutes. Vérifiez votre connexion et réessayez."
+            "value": "L’App Store n’a renvoyé aucun pack de minutes. Vérifiez votre connexion et réessayez."
           }
         },
         "he": {
@@ -8540,7 +8540,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos minutes arriveront dès la confirmation. Vous n'avez pas besoin de racheter."
+            "value": "Vos minutes arriveront dès la confirmation. Vous n’avez pas besoin de racheter."
           }
         },
         "he": {
@@ -8702,7 +8702,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En attente d'approbation. Vos minutes arriveront dès qu'elle sera approuvée."
+            "value": "En attente d’approbation. Vos minutes arriveront dès qu’elle sera approuvée."
           }
         },
         "he": {
@@ -8864,7 +8864,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les minutes sont indisponibles pour le moment. Rien n'a été débité."
+            "value": "Les minutes sont indisponibles pour le moment. Rien n’a été débité."
           }
         },
         "he": {

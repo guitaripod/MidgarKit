@@ -97,13 +97,18 @@ public final class MidgarBugBoardEntryView: UIControl {
     }
 
     private func look(_ label: UILabel, size: CGFloat, weight: UIFont.Weight, most: CGFloat, color: UIColor, lines: Int) {
-        let plain = UIFont.systemFont(ofSize: size * Self.scale, weight: weight)
-        let rounded = plain.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: 0) } ?? plain
-        label.font = UIFontMetrics(forTextStyle: size > 15 ? .headline : .subheadline).scaledFont(for: rounded, maximumPointSize: most * Self.scale)
+        label.font = Self.font(size > 15 ? .headline : .subheadline, size: size * Self.scale, weight: weight, most: most * Self.scale)
         label.adjustsFontForContentSizeCategory = true
         label.textColor = color
         label.numberOfLines = lines
         label.isAccessibilityElement = false
+    }
+
+    /// Rounded letters that grow with the reader's text size, up to `most`. They come from the text style and not from the system font at a size, because only then does UIKit end the lines of a Japanese title between two phrases instead of inside a word.
+    static func font(_ style: UIFont.TextStyle, size: CGFloat, weight: UIFont.Weight, most: CGFloat) -> UIFont {
+        let descriptor = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: weight.rawValue]])
+        let rounded = UIFont(descriptor: descriptor.withDesign(.rounded) ?? descriptor, size: size)
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: rounded, maximumPointSize: most)
     }
 
     private func buildCard() {
