@@ -30,7 +30,7 @@ The board wears what the app calls its own look: `MidgarTheme.install(_:)` at la
 
 `client` is the app's `MidgarHTTPClient` whose requests carry the Midgar ID. `name` is what the app calls itself, for one whose icon carries only a short form of that. `plan` says what the person bought: the store's `purchaseSummary`, or the app's own word for it. A settings screen of another make draws the row itself from `MidgarBugBoard.title`, `symbolName` and `detail`, redraws it on `MidgarBugBoard.didChange` and calls `MidgarBugBoard.open()`; a row with room for a line under its title takes `invitation` there.
 
-On iPhone and iPad the scene delegate hands the Home Screen quick action over, cold and warm:
+On iPhone and iPad the scene delegate hands the Home Screen quick action over, cold and warm. iOS shows four, the Info.plist's first, so the app has at most three of its own:
 
 ```swift
 func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
@@ -52,7 +52,7 @@ An app that does not reach Midgar's services, such as one under test, installs n
 | Parameter | For |
 | --- | --- |
 | `wording: .problem` | An app in which a bug is an insect (Living Dex): the board says problem |
-| `audience: .grownUps` | A Kids Category app (Master of Flags). The app opens the board only behind its parental gate. That board takes words only, sends the app's version and the system and nothing else, has no helper, shows no banner and no quick action, and links nowhere |
+| `audience: .grownUps` | A Kids Category app (Master of Flags). The app opens the board only behind its parental gate. That board takes words only, sends the app's version and the system and nothing else, has no helper, shows no banner, and links nowhere. `handle` leaves its quick action to the app, which asks `isQuickAction(_:)`, puts its parental gate up and then calls `open()` |
 | `privacyPolicy:` | An app whose policy is not on midgarcorp.cc |
 
 ## Ways in
@@ -64,7 +64,7 @@ Each needs one tap, and none asks for anything the app knows already.
 | The card at the top of Settings, and the small one at the foot of a sidebar | Always. It says so while there is an answer to read |
 | A small question after a screenshot | The person took a screenshot of the app: *Something wrong here?* It asks at most once in two weeks, and after two refusals in a row not for ninety days |
 | *Tell Me What Happened* on the crash banner | The app crashed and I got the report; the two are joined by the crash's number |
-| Home Screen quick action | A long press on the app's icon |
+| Home Screen quick action | A long press on the app's icon. It invites with a ladybug in flight (`scripts/draw_quick_action.swift` draws it), and says who answered while there is an answer to read, which a tap then opens |
 | Help menu | On the Mac |
 | *Marcus answered* | A banner in the app, once for each answer, that opens the conversation |
 
