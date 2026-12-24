@@ -475,24 +475,55 @@ final class PortalControllerTests: XCTestCase {
 
 final class PortalEntryLayoutTests: XCTestCase {
     func testTextStaysClearOfTheHoneycombInBothDirections() {
-        for width in stride(from: 280.0, through: 900.0, by: 20) {
+        for points in stride(from: 280.0, through: 900.0, by: 20) {
             for scale in [1.0, 2.0] {
+                let width = points * scale
                 let reach = PortalEntryLayout.honeycombReach * scale
-                let leftToRight = PortalEntryLayout(width: width, scale: scale, rightToLeft: false)
+                let leftToRight = PortalEntryLayout(width: width, scale: scale, rightToLeft: false, titleWidth: 159 * scale)
                 XCTAssertLessThanOrEqual(leftToRight.textX + leftToRight.textWidth, leftToRight.honeycombCentreX - reach + 0.001)
                 XCTAssertEqual(leftToRight.textX, PortalEntryLayout.margin * scale)
 
-                let rightToLeft = PortalEntryLayout(width: width, scale: scale, rightToLeft: true)
+                let rightToLeft = PortalEntryLayout(width: width, scale: scale, rightToLeft: true, titleWidth: 159 * scale)
                 XCTAssertGreaterThanOrEqual(rightToLeft.textX, rightToLeft.honeycombCentreX + reach - 0.001)
                 XCTAssertEqual(rightToLeft.textX + rightToLeft.textWidth, width - PortalEntryLayout.margin * scale, accuracy: 0.001)
             }
         }
     }
 
+    /// The apps themselves, as the card draws them, and not only the number the layout keeps.
+    @MainActor func testNoAppOfTheHoneycombReachesTheTitle() {
+        let apps = (1...12).map { MidgarApp(appId: "\($0)", bundleId: "com.example.app\($0)", name: "App \($0)") }
+        let renderer = PortalRenderer(layout: PortalLayout.make(appIDs: [], pitch: 46), scale: 2, reduceMotion: true)
+        renderer.configure(
+            layout: PortalLayout.make(appIDs: apps.map(\.appId), pitch: 46, ghostRings: 1),
+            apps: Dictionary(uniqueKeysWithValues: apps.map { ($0.appId, $0) }), hostBundleID: "com.example.host", installed: []
+        )
+        for width in stride(from: 288.0, through: 900.0, by: 12) {
+            for titleWidth in [90.0, 159, 185, 245] {
+                let sides = PortalEntryLayout(width: width, scale: 1, rightToLeft: false, titleWidth: titleWidth)
+                let center = CGPoint(x: sides.honeycombCentreX, y: 58)
+                renderer.setViewport(size: CGSize(width: width, height: 116), center: center, halfExtent: CGSize(width: 108, height: 78), diameter: 38)
+                renderer.render(camera: .zero, intro: 99)
+                XCTAssertEqual(renderer.frames.count, 13)
+                let outermost = renderer.frames.values.map { $0.center.x - $0.radius }.min() ?? 0
+                XCTAssertGreaterThanOrEqual(outermost, sides.textX + sides.textWidth + 4, "\(width) \(titleWidth)")
+            }
+        }
+    }
+
+    func testTheHoneycombStepsAsideForALongTitle() {
+        let short = PortalEntryLayout(width: 343, scale: 1, rightToLeft: false, titleWidth: 120)
+        XCTAssertEqual(short.honeycombCentreX, 263)
+        let long = PortalEntryLayout(width: 343, scale: 1, rightToLeft: false, titleWidth: 184.4)
+        XCTAssertEqual(long.textWidth, 185, accuracy: 0.001)
+        let narrow = PortalEntryLayout(width: 288, scale: 1, rightToLeft: false, titleWidth: 245)
+        XCTAssertEqual(narrow.honeycombCentreX, 240)
+    }
+
     func testRightToLeftIsTheMirrorImage() {
         let width = 393.0
-        let leftToRight = PortalEntryLayout(width: width, scale: 1, rightToLeft: false)
-        let rightToLeft = PortalEntryLayout(width: width, scale: 1, rightToLeft: true)
+        let leftToRight = PortalEntryLayout(width: width, scale: 1, rightToLeft: false, titleWidth: 159)
+        let rightToLeft = PortalEntryLayout(width: width, scale: 1, rightToLeft: true, titleWidth: 159)
         XCTAssertEqual(rightToLeft.honeycombCentreX, width - leftToRight.honeycombCentreX, accuracy: 0.001)
         XCTAssertEqual(rightToLeft.textWidth, leftToRight.textWidth)
         XCTAssertEqual(rightToLeft.glowStartX, 1 - leftToRight.glowStartX, accuracy: 0.001)

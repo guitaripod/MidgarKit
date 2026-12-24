@@ -244,7 +244,8 @@ final class MidgarSidebarFooterCell: UICollectionViewListCell {
         content.image = loaded ?? footer.symbol.flatMap { UIImage(systemName: $0) }
         if let tint = footer.tint { content.imageProperties.tintColor = tint.uiColor }
         let side = MidgarSidebarStyle.footerMarkSide
-        content.imageProperties.maximumSize = CGSize(width: side, height: side)
+        content.imageProperties.maximumSize = loaded == nil ? .zero : CGSize(width: side, height: side)
+        content.imageProperties.preferredSymbolConfiguration = UIImage.SymbolConfiguration(font: MidgarSidebarStyle.footer, scale: .large)
         contentConfiguration = content
     }
 }

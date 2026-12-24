@@ -130,8 +130,10 @@ public final class MidgarEntryView: UIControl {
         backdrop.frame = bounds
         glow.frame = bounds
         renderer.rootLayer.frame = bounds
+        let anySize = CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
         let sides = PortalEntryLayout(
-            width: bounds.width, scale: PortalMetrics.scale, rightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft
+            width: bounds.width, scale: PortalMetrics.scale, rightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft,
+            titleWidth: titleLabel.sizeThatFits(anySize).width
         )
         let center = CGPoint(x: sides.honeycombCentreX, y: bounds.height / 2)
         renderer.setViewport(

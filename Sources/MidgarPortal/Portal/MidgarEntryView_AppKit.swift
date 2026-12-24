@@ -48,7 +48,8 @@ public final class MidgarEntryView: MidgarMacCard {
         glow.frame = bounds
         renderer.rootLayer.frame = bounds
         let sides = PortalEntryLayout(
-            width: bounds.width, scale: PortalMetrics.scale, rightToLeft: userInterfaceLayoutDirection == .rightToLeft
+            width: bounds.width, scale: PortalMetrics.scale, rightToLeft: userInterfaceLayoutDirection == .rightToLeft,
+            titleWidth: titleLabel.fittingSize.width
         )
         let center = CGPoint(x: sides.honeycombCentreX, y: bounds.height / 2)
         renderer.setViewport(size: bounds.size, center: center, halfExtent: CGSize(width: 108, height: 78), diameter: 38)
