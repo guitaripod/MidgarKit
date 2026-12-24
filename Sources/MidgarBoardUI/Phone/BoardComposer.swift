@@ -306,7 +306,7 @@ private extension BoardComposer {
     }
 
     func buildButtons() {
-        addButton.configuration?.image = UIImage(systemName: "photo.badge.plus")
+        addButton.configuration?.image = UIImage(systemName: "photo.badge.plus") ?? UIImage(systemName: "photo")
         addButton.configuration?.baseForegroundColor = theme.uiSecondaryLabel
         addButton.configuration?.contentInsets = .zero
         addButton.accessibilityLabel = BoardStrings.addPicture
