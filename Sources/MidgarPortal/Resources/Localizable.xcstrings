@@ -230,7 +230,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld개 중 %lld개 보유 중"
+            "value": "%2$lld개 중 %1$lld개 보유 중"
           }
         },
         "nb": {

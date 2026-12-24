@@ -1578,7 +1578,7 @@
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld में से %lld बचे"
+            "value": "%2$lld में से %1$lld बचे"
           }
         },
         "id": {
