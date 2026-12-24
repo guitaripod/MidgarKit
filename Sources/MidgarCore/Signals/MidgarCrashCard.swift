@@ -171,13 +171,12 @@ enum MidgarCrashCards {
         return Array(trail.screens.filter(MidgarTrail.isScreenID).suffix(maximumTrail))
     }
 
-    /// The frames a card carries: the sixteen nearest the fault, then — when none of those sixteen is in the app's own binaries, as in an abort that runs through `libsystem_kernel`, `libc++abi` and `libobjc` — the first eight of the app's frames after them, so the card still names the code that led there. A crash's per-thread tree is one chain that starts at the frame the fault happened in; the attributed thread's is taken. A sampled tree starts at the thread's entry, so its heaviest path is walked to its end and turned round. Launch, hang, processor and disk trees are always sampled, whatever `callStackPerThread` says: launch trees arrive marked per-thread yet start at `libsystem_pthread`.
+    /// The frames a card carries: the sixteen nearest the fault, then — when none of those sixteen is in the app's own binaries, as in an abort that runs through `libsystem_kernel`, `libc++abi` and `libobjc` — the first eight of the app's frames after them, so the card still names the code that led there. A crash's per-thread tree is one chain that starts at the frame the fault happened in; the attributed thread's is taken. A sampled tree starts at the thread's entry, so its heaviest path is walked to its end and turned round; a hang's is taken from the main thread. Launch, hang, processor and disk trees are always sampled, whatever `callStackPerThread` says: launch trees arrive marked per-thread yet start at `libsystem_pthread`.
     private static func frames(of tree: Tree?, kind: MidgarCrashCard.Kind, appBinaries: Set<String>) -> [MidgarCrashFrame] {
         guard let tree, let stacks = tree.callStacks, !stacks.isEmpty else {
             return []
         }
-        let stack = stacks.first { $0.threadAttributed == true } ?? stacks[0]
-        guard let root = (stack.callStackRootFrames ?? []).max(by: { ($0.sampleCount ?? 0) < ($1.sampleCount ?? 0) }) else {
+        guard let root = (kind == .hang ? mainThreadRoot(of: stacks) : nil) ?? attributedRoot(of: stacks) else {
             return []
         }
         var path: [Node] = []
@@ -189,6 +188,20 @@ enum MidgarCrashCards {
         let sampled = kind != .crash || tree.callStackPerThread == false
         let nearestFirst = sampled ? Array(path.reversed()) : path
         return kept(nearestFirst.compactMap { frame($0, appBinaries: appBinaries) })
+    }
+
+    /// Where the main thread of a hang starts: the most sampled root in the dynamic linker, which enters the program on that thread alone. A hang is the main thread not answering, yet MetricKit marks an idle or background thread as attributed, or none, and lists the threads in no order. Nil when no stack starts there.
+    private static func mainThreadRoot(of stacks: [Stack]) -> Node? {
+        heaviest(stacks.flatMap { $0.callStackRootFrames ?? [] }.filter { $0.binaryName == dynamicLinker })
+    }
+
+    /// The most sampled root of the thread marked as attributed, or of the first thread when none is.
+    private static func attributedRoot(of stacks: [Stack]) -> Node? {
+        heaviest((stacks.first { $0.threadAttributed == true } ?? stacks[0]).callStackRootFrames ?? [])
+    }
+
+    private static func heaviest(_ nodes: [Node]) -> Node? {
+        nodes.max { ($0.sampleCount ?? 0) < ($1.sampleCount ?? 0) }
     }
 
     /// The sixteen frames nearest the fault, plus the app's own frames beyond them when the sixteen hold none.
@@ -210,6 +223,7 @@ enum MidgarCrashCards {
         return MidgarCrashFrame(binary: cleanBinary(name), uuid: uuid.uppercased(), offset: offset, inApp: appBinaries.contains(name))
     }
 
+    private static let dynamicLinker = "dyld"
     private static let exceptionNames = [
         1: "EXC_BAD_ACCESS", 2: "EXC_BAD_INSTRUCTION", 3: "EXC_ARITHMETIC", 4: "EXC_EMULATION", 5: "EXC_SOFTWARE", 6: "EXC_BREAKPOINT", 7: "EXC_SYSCALL",
         8: "EXC_MACH_SYSCALL", 9: "EXC_RPC_ALERT", 10: "EXC_CRASH", 11: "EXC_RESOURCE", 12: "EXC_GUARD", 13: "EXC_CORPSE_NOTIFY"

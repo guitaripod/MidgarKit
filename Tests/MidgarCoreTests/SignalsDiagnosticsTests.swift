@@ -164,6 +164,19 @@ private func day(_ text: String) -> Date {
         #expect(card.frames.map(\.offset) == [5, 3, 1])
     }
 
+    @Test(arguments: [true, false])
+    func aHangsCardHoldsTheMainThreadAndNotTheOneMarkedAsAttributed(aWorkerIsMarked: Bool) throws {
+        let worker = frame("libsystem_pthread.dylib", systemUUID, 100, samples: 40, sub: [frame("Metal", systemUUID, 101, samples: 40)])
+        let main = frame("dyld", systemUUID, 200, samples: 40, sub: [frame("Flaccy", appUUID, 201, samples: 40, sub: [frame("libsystem_kernel.dylib", systemUUID, 202, samples: 40)])])
+        let stacks = [
+            #"{"threadAttributed":\#(aWorkerIsMarked),"callStackRootFrames":[\#(worker)]}"#,
+            #"{"threadAttributed":false,"callStackRootFrames":[\#(main)]}"#
+        ].joined(separator: ",")
+        let hang = #"{"callStackTree":{"callStackPerThread":true,"callStacks":[\#(stacks)]},"diagnosticMetaData":{}}"#
+        let card = try #require(cards(payload(hangs: [hang])).first)
+        #expect(card.frames.map(\.offset) == [202, 201, 200])
+    }
+
     @Test func aLaunchTreeMarkedPerThreadIsStillReadFromTheLeaf() throws {
         let tree = frame("libsystem_pthread.dylib", systemUUID, 1, samples: 9, sub: [
             frame("UIKitCore", systemUUID, 2, samples: 9, sub: [frame("Flaccy", appUUID, 3, samples: 9)])
