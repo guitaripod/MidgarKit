@@ -377,6 +377,35 @@ import UIKit
         #expect(spoken.contains { $0.hasPrefix("See Pro, Crucible Pro, Every film, skipped to the good part. A recap before every episode.") }, "\(spoken)")
     }
 
+    /// A plan's line and a price's line longer than a small phone's panel go on on the next line. Cut short, one kept to
+    /// itself whose music starts the free days and the other that there is a single payment.
+    @Test func thePlanAndThePriceAreNeverCut() async throws {
+        var content = MidgarSidebarGallery.content
+        content.header = MidgarSidebarHeader(name: "Flaccy", subtitle: "Deine 7-tägige kostenlose Testphase beginnt mit deiner eigenen Musik")
+        for section in content.sections.indices {
+            for item in content.sections[section].items.indices {
+                guard case .premium(var premium) = content.sections[section].items[item].kind else { continue }
+                premium.title = "Плеер для музыки, которая принадлежит вам."
+                premium.detail = "Testphase beendet · Lifetime kostet 39,99 €, einmalig"
+                content.sections[section].items[item].kind = .premium(premium)
+            }
+        }
+        let (texts, cut) = try await withOpenPanel(size: CGSize(width: 375, height: 667), content: content) { _, overlay in
+            let card = try #require(Self.views(MidgarSidebarPremiumCell.self, in: overlay).first)
+            let head = try #require(Self.views(MidgarSidebarHeaderButton.self, in: overlay).first)
+            let labels = [card, head].flatMap { Self.views(UILabel.self, in: $0) }.filter { !$0.isHidden && $0.bounds.width > 0 }
+            let cut = labels.filter { label in
+                let room = CGRect(x: 0, y: 0, width: label.bounds.width, height: .greatestFiniteMagnitude)
+                return label.textRect(forBounds: room, limitedToNumberOfLines: 0).height > label.bounds.height + 1
+            }
+            return (labels.compactMap(\.text), cut.compactMap(\.text))
+        }
+        for end in ["принадлежит вам.", "einmalig", "eigenen Musik"] {
+            #expect(texts.contains { $0.hasSuffix(end) }, "\(texts)")
+        }
+        #expect(cut.isEmpty, "\(cut)")
+    }
+
     /// The standing card is taken out of the list and stays inside the panel under it, where the list ends, and a tap on
     /// it goes where a tap on any item does. Without one the list has the whole panel again.
     @Test func theStandingCardStaysAtThePanelsFoot() async throws {

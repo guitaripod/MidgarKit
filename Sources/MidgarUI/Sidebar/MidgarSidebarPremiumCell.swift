@@ -10,13 +10,13 @@ import UIKit
 final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
     private let mark = UIImageView()
     private let nameLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.premiumName, MidgarSidebarStyle.premiumNameColor, lines: 1)
-    private let titleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.premiumTitle, .white, lines: 2)
+    private let titleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.premiumTitle, .white, lines: 3)
     private let bodyLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.premiumBody, lines: 3)
     private let captionLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.premiumCaption, .white, lines: 2)
     private let captionSizer = MidgarSidebarCardCell.label(MidgarSidebarStyle.premiumCaption, .clear, lines: 2)
     private let tourLine = UIView()
     private var shownCaption: String?
-    private let detailLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.premiumDetail, lines: 1)
+    private let detailLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.premiumDetail, lines: 3)
     private let actionLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.premiumAction, .white, lines: 1)
     private let actionMark = UIImageView()
     private let pill = MidgarSidebarCapsule()
@@ -113,11 +113,11 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
     }
 
     override func fitTextSize() {
-        fit(titleLabel, lines: 2)
+        fit(titleLabel, lines: 3)
         fit(bodyLabel, lines: 3)
         fit(captionLabel, lines: 3)
         fit(captionSizer, lines: 3)
-        fit(detailLabel, lines: 1)
+        fit(detailLabel, lines: 3)
         fit(actionLabel, lines: 1)
         fit(nameLabel, lines: 1)
     }

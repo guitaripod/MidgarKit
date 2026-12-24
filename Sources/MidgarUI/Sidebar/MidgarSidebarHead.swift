@@ -9,7 +9,7 @@ import UIKit
 final class MidgarSidebarHeaderButton: MidgarTapControl {
     private let avatar = MidgarSidebarAvatar()
     private let nameLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.name, MidgarSidebarStyle.label, lines: 2)
-    private let subtitleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.subtitle, MidgarSidebarStyle.secondaryLabel, lines: 2)
+    private let subtitleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.subtitle, MidgarSidebarStyle.secondaryLabel, lines: 3)
     private let text = UIStackView()
     private let chevron = MidgarSidebarCardCell.chevron()
     private let row = UIStackView()
@@ -63,7 +63,7 @@ final class MidgarSidebarHeaderButton: MidgarTapControl {
         chevron.isHidden = stacked
         widening.isActive = stacked
         nameLabel.numberOfLines = stacked ? 0 : 2
-        subtitleLabel.numberOfLines = stacked ? 0 : 2
+        subtitleLabel.numberOfLines = stacked ? 0 : 3
     }
 
     override var isHighlighted: Bool {
