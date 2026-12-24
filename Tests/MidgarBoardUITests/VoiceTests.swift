@@ -181,6 +181,30 @@ struct VoiceTests {
         #expect(!wordless.message.isEmpty && wordless.message != BoardStrings.youWrote(" "))
     }
 
+    @Test("the quick action invites in the app's own wording, with an emoji that stays beside the last word")
+    func invitation() {
+        let bug = BoardQuickAction.invitation(.bug)
+        #expect(bug.title == "\(BoardStrings.reportBug)\u{A0}🐞")
+        #expect(bug.subtitle == BoardStrings.whatIsBuggingYou)
+        let problem = BoardQuickAction.invitation(.problem)
+        #expect(problem.title == "\(BoardStrings.reportProblem)\u{A0}🛟")
+        #expect(problem.subtitle == BoardStrings.whatWentWrong)
+    }
+
+    @Test("the quick action says who answered, and never what")
+    func answerOnTheHomeScreen() {
+        func title(_ author: MidgarBoardAuthor, _ status: MidgarBoardStatus = .open) -> String {
+            let action = BoardQuickAction.answer(in: summary(status, last: .init(author: author, text: "Found it.", at: now)), .bug)
+            #expect(action.subtitle == BoardStrings.reportBug)
+            #expect(!action.title.contains("Found it."))
+            return action.title
+        }
+        #expect(title(.marcus) == "\(BoardStrings.marcusAnswered)\u{A0}💌")
+        #expect(title(.marcus, .fixed) == title(.marcus))
+        #expect(title(.helper) == "\(BoardStrings.helperAnswered)\u{A0}💌")
+        #expect(title(.board, .fixed) == "\(BoardStrings.statusFixed)\u{A0}🎉")
+    }
+
     @Test("a day begins with a capital, also where a sentence would not give it one", arguments: ["fr", "it", "sv", "fi", "is"])
     func days(language: String) throws {
         let today = BoardVoice.day(Date(), locale: Locale(identifier: language))

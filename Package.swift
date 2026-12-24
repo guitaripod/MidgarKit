@@ -90,7 +90,7 @@ let package = Package(
             name: "MidgarBoardUI",
             dependencies: ["MidgarBoard", "MidgarCore", "MidgarUI"],
             exclude: ["README.md"],
-            resources: xtoolStrings
+            resources: xtoolStrings + [.copy("Resources/QuickAction")]
         ),
         .target(
             name: "MidgarKit",

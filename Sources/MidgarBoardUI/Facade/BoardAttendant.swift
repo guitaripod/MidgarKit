@@ -45,13 +45,12 @@ final class BoardAttendant {
         if Self.isInFront {
             wake()
         }
-        guard model?.configuration.audience == .everyone else {
-            return
-        }
         #if os(iOS)
         MidgarBugBoard.offerQuickAction()
         #elseif os(macOS)
-        MidgarBugBoard.offerMenuItem()
+        if model?.configuration.audience == .everyone {
+            MidgarBugBoard.offerMenuItem()
+        }
         #endif
     }
 
@@ -92,14 +91,12 @@ final class BoardAttendant {
         }
     }
 
-    /// Lets the board rest while the app is away. The quick actions are seen from the Home Screen only, so this is the moment to add the board's again, in case the app has set its own since.
+    /// Lets the board rest while the app is away. The quick actions are seen from the Home Screen only, so this is the moment to add the board's again, in case the app has set its own since or an answer came or was read.
     private func rest() {
         model?.rest()
         #if os(iOS)
-        if let screenshots {
-            screenshots.stop()
-            MidgarBugBoard.offerQuickAction()
-        }
+        screenshots?.stop()
+        MidgarBugBoard.offerQuickAction()
         #endif
         #if os(iOS) || os(visionOS) || os(tvOS)
         finishSending()

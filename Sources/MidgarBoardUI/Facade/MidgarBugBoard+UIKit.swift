@@ -143,15 +143,21 @@ enum BoardStage {
 #if os(iOS)
 extension MidgarBugBoard {
     /// The type of the Home Screen quick action, unlike any of the app's own.
-    static let quickAction = "com.midgarcorp.kit.board"
+    nonisolated static let quickAction = "com.midgarcorp.kit.board"
+    /// Where the quick action keeps the conversation it announces, so that a tap finds it in an app that was not running and has not read its conversations yet.
+    private static let announced = "conversation"
 
-    /// Takes the board's quick action when the app performs one. Call it from the scene delegate's `windowScene(_:performActionFor:completionHandler:)` with every action, and handle the action yourself when it answers false.
+    /// Takes the board's quick action when the app performs one, and opens the answer when it announced one. Call it from the scene delegate's `windowScene(_:performActionFor:completionHandler:)` with every action, and handle the action yourself when it answers false. A Kids app gets false for the board's own action too, because its parental gate comes first: see ``isQuickAction(_:)``.
     @discardableResult
     public static func handle(_ item: UIApplicationShortcutItem) -> Bool {
-        guard item.type == quickAction else {
+        guard isQuickAction(item), model?.configuration.audience != .grownUps else {
             return false
         }
-        show(BoardEntrance(door: .shortcut))
+        if let conversation = (item.userInfo?[announced] as? String).flatMap(UUID.init) {
+            open(conversation)
+        } else {
+            show(BoardEntrance(door: .shortcut))
+        }
         return true
     }
 
@@ -161,11 +167,47 @@ extension MidgarBugBoard {
         options.shortcutItem.map { handle($0) } ?? false
     }
 
-    /// Adds the way in to the app's quick actions, after the app's own.
+    /// Whether a quick action is the board's, for a Kids app, which asks a grown-up first and then calls ``open(from:)``.
+    public nonisolated static func isQuickAction(_ item: UIApplicationShortcutItem) -> Bool {
+        item.type == quickAction
+    }
+
+    /// Adds the way in to the app's quick actions, after the app's own. It says so when there is an answer to read.
     static func offerQuickAction() {
         let others = (UIApplication.shared.shortcutItems ?? []).filter { $0.type != quickAction }
-        let mine = UIApplicationShortcutItem(type: quickAction, localizedTitle: title, localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: BoardVoice.symbol(wording)))
-        UIApplication.shared.shortcutItems = others + [mine]
+        UIApplication.shared.shortcutItems = others + [quickActionItem()]
+    }
+
+    /// The quick action as it stands now. A Kids app's board never speaks up by itself, so there it only invites.
+    static func quickActionItem() -> UIApplicationShortcutItem {
+        let speaks = model?.configuration.audience != .grownUps
+        let answer = speaks ? model?.home.threads.first { $0.unread > 0 } : nil
+        let words = answer.map { BoardQuickAction.answer(in: $0, wording) } ?? .invitation(wording)
+        return UIApplicationShortcutItem(type: quickAction, localizedTitle: words.title, localizedSubtitle: words.subtitle, icon: quickActionIcon, userInfo: answer.map { [announced: $0.id.uuidString as NSString] })
+    }
+
+    private static var quickActionIcon: UIApplicationShortcutIcon {
+        guard wording == .bug, let ladybug = BoardQuickActionArt.name(in: BoardQuickActionArt.home, of: .main) else {
+            return UIApplicationShortcutIcon(systemImageName: BoardVoice.symbol(wording))
+        }
+        return UIApplicationShortcutIcon(templateImageName: ladybug)
+    }
+}
+
+/// The ladybug in flight on the Home Screen, larger than any symbol there and with see-through wings. `scripts/draw_quick_action.swift` draws it.
+enum BoardQuickActionArt {
+    /// The kit's own bundle, which holds the picture.
+    static let home = Bundle.module
+    private static let path = "QuickAction/Ladybug"
+
+    /// The picture's name as the Home Screen finds it. It looks from the app's own bundle, so the name leads from there into the kit's, without the ending. Nil when the kit's bundle lies elsewhere or lacks the picture, where a name would draw a plain dot.
+    static func name(in kit: Bundle, of app: Bundle) -> String? {
+        let root = app.bundleURL.resolvingSymlinksInPath().path + "/"
+        let home = kit.bundleURL.resolvingSymlinksInPath().path
+        guard home.hasPrefix(root), kit.url(forResource: "\(path)@3x", withExtension: "png") != nil else {
+            return nil
+        }
+        return "\(home.dropFirst(root.count))/\(path)"
     }
 }
 
