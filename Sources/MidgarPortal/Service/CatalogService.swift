@@ -102,6 +102,7 @@ actor CatalogService {
 
     static func merge(entry: CatalogEntry, live: ITunesApp?) -> MidgarApp {
         let shipped = shippedFacts[entry.bundleId.lowercased()]
+        let stars = stars(entry: entry, live: live)
         return MidgarApp(
             appId: entry.appId,
             bundleId: entry.bundleId,
@@ -113,8 +114,8 @@ actor CatalogService {
             order: entry.order ?? 999,
             iconURL: live?.artworkUrl512 ?? live?.artworkUrl100 ?? entry.icon,
             screenshotURLs: screenshots(entry: entry, live: live),
-            rating: live?.averageUserRating,
-            ratingCount: live?.userRatingCount,
+            rating: stars.rating,
+            ratingCount: stars.count,
             formattedPrice: live?.formattedPrice,
             platforms: entry.platforms ?? [.ios],
             topics: entry.topics ?? [],
@@ -126,6 +127,15 @@ actor CatalogService {
             slug: entry.slug ?? shipped?.slug,
             moments: entry.moments ?? shipped?.moments ?? [:]
         )
+    }
+
+    /// The worldwide stars the hosted catalog carries, which are the ones the app's page shows. The App Store answers for the
+    /// person's own country only, so its figures stand in when the catalog has none or counts fewer, which only an outdated one can.
+    static func stars(entry: CatalogEntry, live: ITunesApp?) -> (rating: Double?, count: Int?) {
+        guard let rating = entry.rating, let count = entry.ratingCount, count >= (live?.userRatingCount ?? 0) else {
+            return (live?.averageUserRating, live?.userRatingCount)
+        }
+        return (rating, count)
     }
 
     /// Keeps an entry unless live App Store data proves it belongs to a *different* developer than

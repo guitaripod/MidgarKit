@@ -197,7 +197,7 @@ Product pages open with a campaign token `<host>-<placement>` and the provider t
 
 | Route | Purpose |
 | --- | --- |
-| `GET /v1/catalog` | The curated catalog (from `catalog.json`, overridable through the `catalog` KV key) plus auto-discovered apps |
+| `GET /v1/catalog` | The curated catalog (from `catalog.json`, overridable through the `catalog` KV key) plus auto-discovered apps, each rated app with the worldwide `rating` and `ratingCount` its page on midgarcorp.cc shows (read from the site's `/ratings.json`, kept in the `ratings` KV key, at most half an hour behind) |
 | `GET /v1/discovered` | The apps the scheduled lookup found, as stored in the `discovered` KV key |
 | `POST /v1/event` | Anonymous counters: `portal_open`, `impression`, `tap`, `loaded`, `launch`, by host, storefront, placement and day |
 | `GET /v1/stats?by=app\|source\|storefront\|placement\|day&since=YYYY-MM-DD` | Aggregates; send the stats key as `Authorization: Bearer <key>` |

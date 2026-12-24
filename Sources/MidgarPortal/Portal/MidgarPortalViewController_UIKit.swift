@@ -185,7 +185,7 @@ public final class MidgarPortalViewController: UIViewController {
                 title: app.shortName,
                 body: app.tagline ?? app.genre ?? "",
                 bodyLines: 2,
-                rating: app.hasRating ? (app.rating ?? 0).formatted(.number.precision(.fractionLength(1))) : nil,
+                rating: app.ratingLabel,
                 chips: chips,
                 button: model.buttonTitle(for: app).map { PortalCardContent.Button(title: $0, accent: accent) }
             )

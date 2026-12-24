@@ -184,8 +184,9 @@ helia_is_discovered_and_curated_unchanged() {
       const apps = JSON.parse(data).apps;
       const curated = JSON.parse(require("fs").readFileSync("catalog.json", "utf8")).apps.filter((a) => a.bundleId !== process.argv[1]);
       const helia = apps.find((a) => a.bundleId === process.argv[1]);
-      const unchanged = curated.every((c) => JSON.stringify(apps.find((a) => a.bundleId === c.bundleId)) === JSON.stringify(c));
-      process.exit(helia && helia.auto === true && curated.length === 15 && unchanged ? 0 : 1);
+      const unrated = ({ rating, ratingCount, ...app }) => app;
+      const unchanged = curated.every((c) => JSON.stringify(unrated(apps.find((a) => a.bundleId === c.bundleId) || {})) === JSON.stringify(c));
+      process.exit(helia && helia.auto === true && unchanged ? 0 : 1);
     });
   ' "$HELIA"
 }
@@ -198,20 +199,37 @@ discovered_has_many_apps() {
   '
 }
 
+ratings_match_the_site() {
+  catalog_json | node -e '
+    let data = "";
+    process.stdin.on("data", (chunk) => (data += chunk));
+    process.stdin.on("end", async () => {
+      const apps = JSON.parse(data).apps;
+      const site = (await (await fetch("https://midgarcorp.cc/ratings.json")).json()).apps;
+      const listed = apps.filter((a) => site[a.appId]);
+      const same = listed.every((a) => a.rating.toFixed(1) === site[a.appId].average.toFixed(1) && a.ratingCount === site[a.appId].count);
+      const flaccy = new Set(apps.filter((a) => a.slug === "flaccy").map((a) => `${a.rating} ${a.ratingCount}`));
+      process.exit(listed.length > 0 && same && flaccy.size === 1 ? 0 : 1);
+    });
+  '
+}
+
 helia_is_hidden() {
   catalog_json | node -e '
     let data = "";
     process.stdin.on("data", (chunk) => (data += chunk));
     process.stdin.on("end", () => {
       const apps = JSON.parse(data).apps;
-      process.exit(apps.length === 15 && !apps.some((a) => a.bundleId === process.argv[1]) ? 0 : 1);
+      const curated = JSON.parse(require("fs").readFileSync("catalog.json", "utf8")).apps;
+      process.exit(apps.length === curated.length - 1 && !apps.some((a) => a.bundleId === process.argv[1]) ? 0 : 1);
     });
   ' "$HELIA"
 }
 
 check "kv catalog override without helia is written" put_catalog_override ""
 check "scheduled handler runs" trigger_scheduled
-check "catalog gains helia with auto true and keeps the 15 curated entries" helia_is_discovered_and_curated_unchanged
+check "catalog gains helia with auto true and keeps the curated entries" helia_is_discovered_and_curated_unchanged
+check "every rated app carries the stars its page on the site shows" ratings_match_the_site
 check "discovered returns more than 10 apps" discovered_has_many_apps
 check "kv catalog override with hide is written" put_catalog_override "$HELIA"
 check "hide removes the discovered entry" helia_is_hidden

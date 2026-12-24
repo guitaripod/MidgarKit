@@ -129,6 +129,12 @@ public struct MidgarApp: Identifiable, Hashable, Codable, Sendable {
         (ratingCount ?? 0) > 0 && (rating ?? 0) > 0
     }
 
+    /// The stars and how many ratings they come from, such as "4.5 (37)", or `nil` for an app nobody has rated.
+    var ratingLabel: String? {
+        guard hasRating, let rating, let ratingCount else { return nil }
+        return "\(rating.formatted(.number.precision(.fractionLength(1)))) (\(ratingCount.formatted()))"
+    }
+
     /// Price label for the GET pill: `nil`/`"Free"` collapse to "GET".
     public var priceLabel: String {
         guard let price = formattedPrice, !price.isEmpty,

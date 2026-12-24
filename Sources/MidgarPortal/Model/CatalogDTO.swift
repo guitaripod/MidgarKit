@@ -33,6 +33,9 @@ struct CatalogEntry: Codable {
     let status: String?
     let scheme: String?
     let slot: String?
+    /// The product's App Store stars over every country, as its page on midgarcorp.cc shows them.
+    let rating: Double?
+    let ratingCount: Int?
 
     /// Staged entries are listed in the catalog ahead of their release and only appear once the
     /// App Store itself starts returning them.

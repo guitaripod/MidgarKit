@@ -12,6 +12,11 @@ const VALID_EVENTS = new Set(["impression", "tap", "loaded", "launch", "portal_o
 const MAX_APP_ID_LENGTH = 12;
 const DISCOVERED_KEY = "discovered";
 const DISCOVERED_TTL_SECONDS = 14 * 24 * 60 * 60;
+const RATINGS_URL = "https://midgarcorp.cc/ratings.json";
+const RATINGS_KEY = "ratings";
+const RATINGS_TTL_SECONDS = 14 * 24 * 60 * 60;
+const RATINGS_FRESH_MS = 30 * 60 * 1000;
+const RATINGS_RETRY_MS = 60 * 1000;
 const DEVELOPER_PAGE_URL = "https://apps.apple.com/us/developer/midgar-oy/id";
 const PAGE_USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
@@ -73,12 +78,13 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    await refreshDiscovered(env);
+    await Promise.all([refreshDiscovered(env), refreshRatings(env)]);
   },
 };
 
 let bootstrapStarted = false;
 let bundleIdCache = null;
+let ratingsTriedAt = 0;
 
 /**
  * Returns the curated catalog: the `catalog` KV override when it has an apps array,
@@ -121,7 +127,8 @@ async function loadCatalog(env, discovered) {
 }
 
 async function handleCatalog(request, url, env, ctx) {
-  const discovered = await readDiscovered(env);
+  const [discovered, ratings] = await Promise.all([readDiscovered(env), readRatings(env)]);
+  keepRatingsFresh(env, ctx, ratings);
   if (!discovered && ctx && !bootstrapStarted) {
     bootstrapStarted = true;
     ctx.waitUntil(refreshDiscovered(env).then((stored) => { bootstrapStarted = stored !== null; }));
@@ -134,7 +141,7 @@ async function handleCatalog(request, url, env, ctx) {
       .filter(Boolean)
   );
   const seen = new Set();
-  const apps = catalog.apps
+  const apps = withRatings(catalog.apps, ratings)
     .filter((app) => !exclude.has(String(app.bundleId).toLowerCase()))
     .filter((app) => {
       const id = String(app.appId);
@@ -144,7 +151,7 @@ async function handleCatalog(request, url, env, ctx) {
     })
     .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
 
-  const etag = `"${catalog.version}-${catalog.updatedAt || ""}-${catalog.discoveredAt}-${[...exclude].sort().join(",")}"`;
+  const etag = `"${catalog.version}-${catalog.updatedAt || ""}-${catalog.discoveredAt}-${(ratings && ratings.generatedAt) || ""}-${[...exclude].sort().join(",")}"`;
   if (request.headers.get("if-none-match") === etag) {
     return new Response(null, {
       status: 304,
@@ -157,6 +164,75 @@ async function handleCatalog(request, url, env, ctx) {
     200,
     { "cache-control": CATALOG_CACHE, etag }
   );
+}
+
+/**
+ * Returns the stored `{checkedAt, generatedAt, apps}` worldwide ratings, or null when KV has none yet.
+ */
+async function readRatings(env) {
+  if (!env || !env.MIDGAR) return null;
+  const stored = await env.MIDGAR.get(RATINGS_KEY, "json").catch(() => null);
+  return stored && stored.apps && typeof stored.apps === "object" ? stored : null;
+}
+
+/**
+ * Reads the ratings again behind the response once the stored copy is older than RATINGS_FRESH_MS,
+ * at most once per RATINGS_RETRY_MS in an isolate so a site that is down is not asked on every request.
+ */
+function keepRatingsFresh(env, ctx, ratings) {
+  const now = Date.now();
+  if (!ctx || now - ratingsTriedAt < RATINGS_RETRY_MS) return;
+  if (ratings && now - ratings.checkedAt < RATINGS_FRESH_MS) return;
+  ratingsTriedAt = now;
+  ctx.waitUntil(refreshRatings(env));
+}
+
+/**
+ * Stores the ratings the app pages of midgarcorp.cc were last built with, so the portal and the pages
+ * say the same. A failed or empty read keeps the previous value.
+ */
+async function refreshRatings(env) {
+  if (!env || !env.MIDGAR) return null;
+  try {
+    const response = await fetch(RATINGS_URL, { headers: { accept: "application/json" } });
+    if (!response.ok) throw new Error(`answered ${response.status}`);
+    const published = await response.json();
+    const apps = pageRatings(published.apps);
+    if (Object.keys(apps).length === 0) throw new Error("holds no usable rating");
+    const stored = { checkedAt: Date.now(), generatedAt: String(published.generated_at || ""), apps };
+    await env.MIDGAR.put(RATINGS_KEY, JSON.stringify(stored), { expirationTtl: RATINGS_TTL_SECONDS });
+    return stored;
+  } catch (error) {
+    console.error("ratings_failed", error);
+    return null;
+  }
+}
+
+/**
+ * Every usable rating by App Store id, its average rounded with the same `toFixed(1)` the pages use:
+ * Swift rounds a half to the even digit, so 4.25 would read 4.2 in the portal and 4.3 on the page.
+ */
+function pageRatings(published) {
+  const usable = Object.entries(published || {}).filter(
+    ([, world]) => world && Number.isInteger(world.count) && world.count > 0 && world.average >= 1 && world.average <= 5
+  );
+  return Object.fromEntries(
+    usable.map(([appId, world]) => [appId, { rating: Number(world.average.toFixed(1)), ratingCount: world.count }])
+  );
+}
+
+/**
+ * Adds `rating` and `ratingCount` to every rated app. A product with a second store record, such as
+ * Flaccy on the Mac, shares its slug and so its rating, as it shares its page on the site.
+ */
+function withRatings(apps, ratings) {
+  if (!ratings) return apps;
+  const bySlug = new Map();
+  for (const app of apps) {
+    const own = ratings.apps[String(app.appId)];
+    if (own && app.slug && !bySlug.has(app.slug)) bySlug.set(app.slug, own);
+  }
+  return apps.map((app) => ({ ...app, ...(ratings.apps[String(app.appId)] || bySlug.get(app.slug)) }));
 }
 
 /**

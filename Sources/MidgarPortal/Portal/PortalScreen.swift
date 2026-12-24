@@ -202,12 +202,14 @@ struct PortalCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 8)
-                if app.hasRating {
-                    Label((app.rating ?? 0).formatted(.number.precision(.fractionLength(1))), systemImage: "star.fill")
+                if let rating = app.ratingLabel {
+                    Label(rating, systemImage: "star.fill")
                         .font(.system(size: 13 * PortalMetrics.scale, weight: .semibold, design: .rounded))
                         .foregroundStyle(Color(PortalColor(r: 1, g: 0.8, b: 0.25)))
                         .labelStyle(.titleAndIcon)
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
                 }
             }
             Text(app.tagline ?? app.genre ?? "")

@@ -255,16 +255,36 @@ final class MidgarTests: XCTestCase {
         XCTAssertEqual(app.reachableSchemes, ["midgar-05"])
     }
 
-    private func makeEntry(appId: String = "1", screenshots: [URL]? = nil, status: String? = nil) -> CatalogEntry {
+    func testStarsComeFromTheCatalogRatherThanTheStorefront() {
+        let merged = CatalogService.merge(entry: makeEntry(rating: 4.5, ratingCount: 37), live: makeITunes(artistId: 1, rating: 3, ratingCount: 2))
+        XCTAssertEqual(merged.rating, 4.5)
+        XCTAssertEqual(merged.ratingCount, 37)
+    }
+
+    func testStarsFallBackToTheStorefront() {
+        let live = makeITunes(artistId: 1, rating: 3, ratingCount: 2)
+        XCTAssertEqual(CatalogService.merge(entry: makeEntry(), live: live).ratingCount, 2)
+        XCTAssertEqual(CatalogService.merge(entry: makeEntry(rating: 5, ratingCount: 1), live: live).rating, 3)
+    }
+
+    func testRatingLabelCountsTheRatings() {
+        XCTAssertEqual(makeApp(rating: 4.5, ratingCount: 37).ratingLabel, "\(4.5.formatted(.number.precision(.fractionLength(1)))) (37)")
+        XCTAssertNil(makeApp(rating: 0, ratingCount: 0).ratingLabel)
+        XCTAssertNil(makeApp().ratingLabel)
+    }
+
+    private func makeEntry(appId: String = "1", screenshots: [URL]? = nil, status: String? = nil, rating: Double? = nil, ratingCount: Int? = nil) -> CatalogEntry {
         var object: [String: Any] = ["appId": appId, "bundleId": "com.example.\(appId)", "name": "X"]
         if let screenshots { object["screenshots"] = screenshots.map(\.absoluteString) }
         if let status { object["status"] = status }
+        if let rating { object["rating"] = rating }
+        if let ratingCount { object["ratingCount"] = ratingCount }
         let data = try! JSONSerialization.data(withJSONObject: object)
         return try! JSONDecoder().decode(CatalogEntry.self, from: data)
     }
 
-    private func makeITunes(artistId: Int?, phone: [URL]? = nil, ipad: [URL]? = nil) -> ITunesApp {
-        ITunesApp(trackId: 1, artistId: artistId, bundleId: nil, trackName: nil, primaryGenreName: nil, formattedPrice: nil, averageUserRating: nil, userRatingCount: nil, artworkUrl512: nil, artworkUrl100: nil, screenshotUrls: phone, ipadScreenshotUrls: ipad)
+    private func makeITunes(artistId: Int?, phone: [URL]? = nil, ipad: [URL]? = nil, rating: Double? = nil, ratingCount: Int? = nil) -> ITunesApp {
+        ITunesApp(trackId: 1, artistId: artistId, bundleId: nil, trackName: nil, primaryGenreName: nil, formattedPrice: nil, averageUserRating: rating, userRatingCount: ratingCount, artworkUrl512: nil, artworkUrl100: nil, screenshotUrls: phone, ipadScreenshotUrls: ipad)
     }
 
     private func makeApp(
