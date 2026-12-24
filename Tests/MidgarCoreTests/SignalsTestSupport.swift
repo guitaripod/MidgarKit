@@ -103,6 +103,7 @@ final class SignalsHarness: @unchecked Sendable {
         installDate: @escaping @Sendable () -> Date? = { nil },
         isTestInstall: @escaping @Sendable () async -> Bool = { false },
         policy: MidgarSignalsPolicy = .standard,
+        timeout: TimeInterval = 5,
         tokenProvider: (@Sendable () async throws -> String?)? = nil,
         appStore: MidgarAppStoreLookup = MidgarAppStoreLookup { nil },
         crashReplyPresenter: MidgarCrashReplyPresenter.Present? = nil
@@ -113,7 +114,7 @@ final class SignalsHarness: @unchecked Sendable {
             session: makeStubSession(),
             tokenProvider: tokenProvider,
             userAgent: "TestApp/1.0 MidgarKit/4.0.0",
-            timeout: 5
+            timeout: timeout
         )
         let config = config
         let logs = logs

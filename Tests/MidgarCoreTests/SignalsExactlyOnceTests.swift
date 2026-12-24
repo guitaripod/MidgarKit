@@ -88,6 +88,11 @@ private final class CountingServer: @unchecked Sendable {
 @Suite struct SignalsExactlyOnceTests {
     private static let steps = 60
 
+    /// An app a test ends by letting go of it. Its armed timer keeps the instance alive, so nothing may come due for it by the wall clock: an ended app writes no file and gives up on no request, and on a busy machine the write that follows a change by five seconds landed on top of what its successor had saved.
+    private func launch(_ harness: SignalsHarness) -> MidgarSignals {
+        harness.makeSignals(policy: .standard.persisting(after: 86_400), timeout: 600)
+    }
+
     /// Sends until nothing waits, with a network and a service that work.
     private func settle(_ harness: SignalsHarness, _ signals: MidgarSignals, _ server: CountingServer) async {
         server.recover()
@@ -104,7 +109,7 @@ private final class CountingServer: @unchecked Sendable {
         let server = CountingServer(seed: seed, clock: harness.clock)
         harness.host.answer(with: server.answer)
         var random = SplitMix64(seed: seed &* 7_919)
-        var signals = harness.makeSignals()
+        var signals = launch(harness)
         var recorded = 0
         var gone: Set<String> = []
 
@@ -120,7 +125,7 @@ private final class CountingServer: @unchecked Sendable {
             case 8:
                 await signals.waitForIdle()
                 await signals.persistPending()
-                signals = harness.makeSignals()
+                signals = launch(harness)
             default:
                 await signals.waitForIdle()
                 let onDisk = Set(harness.store.load().compactMap { queued -> String? in
@@ -128,7 +133,7 @@ private final class CountingServer: @unchecked Sendable {
                     return "tap \(index)"
                 })
                 gone.formUnion((0..<recorded).map { "tap \($0)" }.filter { !onDisk.contains($0) && server.counts[$0] == nil })
-                signals = harness.makeSignals()
+                signals = launch(harness)
             }
         }
         await settle(harness, signals, server)
@@ -145,7 +150,7 @@ private final class CountingServer: @unchecked Sendable {
         let server = CountingServer(seed: seed, clock: harness.clock)
         harness.host.answer(with: server.answer)
         var random = SplitMix64(seed: seed &* 104_729)
-        var signals = harness.makeSignals()
+        var signals = launch(harness)
 
         for _ in 0..<Self.steps * 3 {
             harness.clock.advance(by: 6)
@@ -163,7 +168,7 @@ private final class CountingServer: @unchecked Sendable {
                 if Bool.random(using: &random) {
                     await signals.persistPending()
                 }
-                signals = harness.makeSignals()
+                signals = launch(harness)
             }
         }
         try harness.disk(refuses: false)
