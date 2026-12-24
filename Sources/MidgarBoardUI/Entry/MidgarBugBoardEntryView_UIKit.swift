@@ -14,7 +14,7 @@ public final class MidgarBugBoardEntryView: UIControl {
     public enum Style: Sendable {
         /// The whole card, for the top of a settings screen.
         case card
-        /// A ladybug and two short lines, for the foot of a sidebar.
+        /// A ladybug, a short title and a line under it, for the foot of a sidebar. A title wider than the sidebar wraps once.
         case compact
     }
 
@@ -87,7 +87,7 @@ public final class MidgarBugBoardEntryView: UIControl {
         backdrop.endPoint = CGPoint(x: 0.8, y: 1)
         ground.layer.addSublayer(backdrop)
         fill(with: ground)
-        look(title, size: style == .card ? 18 : 15, weight: .bold, most: style == .card ? 30 : 20, color: .white, lines: style == .card ? 0 : 1)
+        look(title, size: style == .card ? 18 : 15, weight: .bold, most: style == .card ? 30 : 20, color: .white, lines: style == .card ? 0 : 2)
         look(detail, size: style == .card ? 14 : 13, weight: .medium, most: style == .card ? 24 : 18, color: UIColor(white: 1, alpha: 0.82), lines: style == .card ? 5 : 1)
         words.isUserInteractionEnabled = false
         words.translatesAutoresizingMaskIntoConstraints = false

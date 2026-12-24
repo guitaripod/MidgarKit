@@ -1,10 +1,11 @@
 #if canImport(AppKit) && !canImport(UIKit)
 import AppKit
+import MidgarUI
 
 /// The doorway into the portal on macOS: a card with a live miniature of the honeycomb. Click it
 /// to open the portal as a sheet.
 @MainActor
-public final class MidgarEntryView: NSControl {
+public final class MidgarEntryView: MidgarMacCard {
     public static let preferredHeight: CGFloat = 116
 
     private let config: MidgarConfig
@@ -15,7 +16,6 @@ public final class MidgarEntryView: NSControl {
     private let titleLabel = NSTextField(labelWithString: MidgarStrings.entryTitle)
     private let subtitleLabel = NSTextField(labelWithString: "")
     private var loadedIDs: [String] = []
-    private var pressed = false
 
     public init(config: MidgarConfig = MidgarConfig(placement: "entry")) {
         self.config = config
@@ -29,7 +29,6 @@ public final class MidgarEntryView: NSControl {
         wantsLayer = true
         configureLayers()
         configureLabels()
-        setAccessibilityRole(.button)
         setAccessibilityLabel("Midgar")
         reload()
         PortalEntryContent.refreshIfStale(config: config)
@@ -75,15 +74,7 @@ public final class MidgarEntryView: NSControl {
         titleLabel.frame = NSRect(x: x, y: bottom + subtitleHeight + gap, width: textWidth, height: titleHeight)
     }
 
-    public override func mouseDown(with event: NSEvent) {
-        pressed = true
-        alphaValue = 0.9
-    }
-
-    public override func mouseUp(with event: NSEvent) {
-        alphaValue = 1
-        defer { pressed = false }
-        guard pressed, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+    public override func press() {
         Midgar.present(config: config)
     }
 

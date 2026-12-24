@@ -106,5 +106,20 @@ import Testing
             }
         }
     }
+
+    @Test("a title wider than a sidebar takes a second line on the small card, and one that fits keeps to a single one", arguments: [170, 208, 260] as [CGFloat])
+    func wrapsTheSmallTitle(width: CGFloat) throws {
+        for (words, wraps) in [("Сообщить об ошибке", width < 208), ("Report", false)] {
+            let card = MidgarBugBoardEntryView(style: .compact)
+            card.show(BoardInvitation(title: words, detail: "Write to me", action: "", unread: 1))
+            card.frame = CGRect(x: 0, y: 0, width: width, height: card.height(in: width))
+            card.layoutSubtreeIfNeeded()
+            let title = try #require(card.subviews.compactMap { $0 as? BoardMacLabel }.first { $0.stringValue == words })
+            let wish = title.attributedStringValue.boundingRect(with: CGSize(width: title.frame.width - 4, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin)
+            #expect(title.frame.height + 1 >= wish.height)
+            #expect((title.frame.height > 24) == wraps, "\(words) at \(width) is \(title.frame.height) high")
+            #expect(card.bounds.insetBy(dx: -1, dy: -1).contains(title.frame))
+        }
+    }
 }
 #endif

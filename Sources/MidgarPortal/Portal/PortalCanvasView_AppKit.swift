@@ -21,6 +21,7 @@ final class PortalCanvasView: NSView {
     private var didBegin = false
     private var scrollIdle: Timer?
     private var apps: [String: MidgarApp] = [:]
+    private var cellElements: [PortalCellElement] = []
 
     override init(frame: NSRect) {
         let scale = NSScreen.main?.backingScaleFactor ?? 2
@@ -196,24 +197,39 @@ final class PortalCanvasView: NSView {
 
     override func isAccessibilityElement() -> Bool { false }
 
+    /// One button per icon. They are kept from one question to the next: VoiceOver loses its place when it is handed new ones.
     override func accessibilityChildren() -> [Any]? {
-        controller.layout.cells.map { cell in
-            let element = NSAccessibilityElement()
-            let app = cell.appID.flatMap { apps[$0] }
-            element.setAccessibilityLabel(app?.name ?? "Midgar")
-            element.setAccessibilityHelp(app?.tagline ?? MidgarStrings.coreAccessibilityHint)
-            element.setAccessibilityRole(.button)
-            element.setAccessibilityParent(self)
-            if let frame = controller.frame(forCell: cell.index) {
-                let rect = NSRect(
-                    x: frame.center.x - frame.radius,
-                    y: bounds.height - frame.center.y - frame.radius,
-                    width: frame.radius * 2, height: frame.radius * 2
-                )
-                element.setAccessibilityFrameInParentSpace(rect)
-            }
-            return element
-        }
+        let cells = controller.layout.cells
+        cellElements = Array(cellElements.prefix(cells.count))
+        while cellElements.count < cells.count { cellElements.append(PortalCellElement()) }
+        zip(cellElements, cells).forEach(describe)
+        return cellElements
+    }
+
+    private func describe(_ element: PortalCellElement, as cell: PortalCell) {
+        let app = cell.appID.flatMap { apps[$0] }
+        element.setAccessibilityLabel(app?.name ?? "Midgar")
+        element.setAccessibilityHelp(app?.tagline ?? MidgarStrings.coreAccessibilityHint)
+        element.setAccessibilityRole(.button)
+        element.setAccessibilityParent(self)
+        element.onPress = { [weak self] in self?.onAccessibilityActivate?(cell) }
+        guard let frame = controller.frame(forCell: cell.index) else { return }
+        element.setAccessibilityFrameInParentSpace(NSRect(
+            x: frame.center.x - frame.radius,
+            y: bounds.height - frame.center.y - frame.radius,
+            width: frame.radius * 2, height: frame.radius * 2
+        ))
+    }
+}
+
+/// One icon of the honeycomb as VoiceOver meets it.
+private final class PortalCellElement: NSAccessibilityElement {
+    var onPress: (() -> Void)?
+
+    override func accessibilityPerformPress() -> Bool {
+        guard let onPress else { return false }
+        onPress()
+        return true
     }
 }
 #endif

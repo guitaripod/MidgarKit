@@ -5,12 +5,12 @@ import MidgarUI
 
 /// The way to me on the Mac, at the top of an app's settings right under the Midgar portal's card: a clearing with a ladybug on its leaf, a warm line and a button. Once I answered it says so, and a click goes straight to the answer. It keeps itself up to date.
 @MainActor
-public final class MidgarBugBoardEntryView: NSControl {
+public final class MidgarBugBoardEntryView: MidgarMacCard {
     /// How much room the card takes.
     public enum Style: Sendable {
         /// The whole card, for the top of a settings screen.
         case card
-        /// A ladybug and two short lines, for the foot of a sidebar.
+        /// A ladybug, a short title and a line under it, for the foot of a sidebar. A title wider than the sidebar wraps once.
         case compact
     }
 
@@ -27,7 +27,6 @@ public final class MidgarBugBoardEntryView: NSControl {
     private let stage = BoardMacStage()
     private let bug = BoardMacLadybug()
     private var shown: BoardInvitation?
-    private var isPressed = false
     private var hasWalkedIn = false
 
     /// - Parameters:
@@ -37,7 +36,7 @@ public final class MidgarBugBoardEntryView: NSControl {
         self.style = style
         opensInstead = open
         let theme = MidgarTheme.board
-        title = .make("", .headline, .white, theme: theme, lines: style == .card ? 0 : 1)
+        title = .make("", .headline, .white, theme: theme, lines: style == .card ? 0 : 2)
         detail = .make("", .subheadline, NSColor(white: 1, alpha: 0.82), theme: theme, lines: style == .card ? 5 : 1)
         pillWords = .make("", .subheadline, BoardCardPalette.action.nsColor, theme: theme, lines: 1)
         pill = BoardMacGround(.white, radius: 15, theme: theme)
@@ -46,8 +45,6 @@ public final class MidgarBugBoardEntryView: NSControl {
         wantsLayer = true
         build()
         refresh()
-        setAccessibilityElement(true)
-        setAccessibilityRole(.button)
         setAccessibilityIdentifier("midgar.board.entry")
         NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: MidgarBugBoard.didChange, object: nil)
     }
@@ -188,58 +185,12 @@ public final class MidgarBugBoardEntryView: NSControl {
         }
     }
 
-    // MARK: Under the pointer and the keyboard
-
-    public override var acceptsFirstResponder: Bool {
-        true
-    }
-
-    public override func drawFocusRingMask() {
-        NSBezierPath(roundedRect: bounds, xRadius: layer?.cornerRadius ?? 0, yRadius: layer?.cornerRadius ?? 0).fill()
-    }
-
-    public override var focusRingMaskBounds: NSRect {
-        bounds
-    }
-
-    /// The whole card is one button; none of its parts takes a click for itself.
-    public override func hitTest(_ point: NSPoint) -> NSView? {
-        super.hitTest(point) == nil ? nil : self
-    }
-
-    public override func mouseDown(with event: NSEvent) {
-        isPressed = true
-        alphaValue = 0.9
-    }
-
-    public override func mouseUp(with event: NSEvent) {
-        alphaValue = 1
-        defer { isPressed = false }
-        guard isPressed, bounds.contains(convert(event.locationInWindow, from: nil)) else {
-            return
-        }
-        open()
-    }
-
-    public override func keyDown(with event: NSEvent) {
-        guard event.charactersIgnoringModifiers == " " || event.keyCode == 36 else {
-            super.keyDown(with: event)
-            return
-        }
-        open()
-    }
-
-    private func open() {
+    public override func press() {
         guard let opensInstead else {
             MidgarBugBoard.open()
             return
         }
         opensInstead()
-    }
-
-    public override func accessibilityPerformPress() -> Bool {
-        open()
-        return true
     }
 }
 
