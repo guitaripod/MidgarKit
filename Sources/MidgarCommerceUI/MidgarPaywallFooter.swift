@@ -125,6 +125,11 @@ struct MidgarPaywallFooter: View {
         }
     }
 
+    /// Terms of Use and Privacy Policy with their addresses in one line, for a television, which opens no web page.
+    static func addresses(of links: MidgarPaywallLinks) -> String {
+        "\(MidgarCommerceUIStrings.termsOfUse): \(address(of: links.termsOfUse)) · \(MidgarCommerceUIStrings.privacyPolicy): \(address(of: links.privacyPolicy))"
+    }
+
     /// The address a person types, without the scheme.
     private static func address(of url: URL) -> String {
         let text = url.absoluteString
@@ -173,7 +178,7 @@ private extension View {
 
 /// A footer link under the remote's focus: a soft platter and the slightest lift, so Restore Purchases and Not now
 /// answer the focus engine the way every other control on the television does.
-private struct MidgarFooterLinkStyle: ButtonStyle {
+struct MidgarFooterLinkStyle: ButtonStyle {
     @Environment(\.isFocused) private var isFocused
 
     func makeBody(configuration: Configuration) -> some View {

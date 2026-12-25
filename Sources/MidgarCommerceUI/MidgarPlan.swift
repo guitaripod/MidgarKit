@@ -22,6 +22,10 @@ struct MidgarPlan: Identifiable, Equatable {
     let ctaTitle: String
     /// What the plan costs with how often, e.g. `$19.99/year`, or the price of a one-time product.
     let priceLine: String
+    /// What a plan longer than a month works out to per month.
+    var equivalentLine: String?
+    /// Whether the App Store lets the customer's family use the purchase.
+    var isFamilyShareable = false
 
     /// The purchase button's title with the price in it, and the line that is still worth stating above it. A
     /// plan with an introductory offer keeps its title and its offer line, since the offer is what both say.
@@ -120,7 +124,8 @@ struct MidgarPlanCatalog: Equatable {
             ?? presentation?.badge
             ?? ((months ?? 0) > 1 ? MidgarCommerceUIStrings.bestValue : nil)
         let summary = presentation?.summary
-        let lines = [summary ?? MidgarCommerceUIStrings.cancelAnytime(renewal), equivalentLine(product, terms: terms, locale: locale)]
+        let equivalent = equivalentLine(product, terms: terms, locale: locale)
+        let lines = [summary ?? MidgarCommerceUIStrings.cancelAnytime(renewal), equivalent]
         return MidgarPlan(
             id: product.id,
             name: product.displayName,
@@ -131,7 +136,9 @@ struct MidgarPlanCatalog: Equatable {
             trial: presentation,
             offerLine: summary ?? renewal,
             ctaTitle: ctaTitle(for: presentation),
-            priceLine: renewal
+            priceLine: renewal,
+            equivalentLine: equivalent,
+            isFamilyShareable: product.isFamilyShareable
         )
     }
 
@@ -154,7 +161,8 @@ struct MidgarPlanCatalog: Equatable {
             trial: nil,
             offerLine: ([MidgarCommerceUIStrings.oneTimeOffer(product.displayPrice)] + (note.map { [$0] } ?? [])).joined(separator: " "),
             ctaTitle: MidgarCommerceUIStrings.continueButton,
-            priceLine: product.displayPrice
+            priceLine: product.displayPrice,
+            isFamilyShareable: product.isFamilyShareable
         )
     }
 

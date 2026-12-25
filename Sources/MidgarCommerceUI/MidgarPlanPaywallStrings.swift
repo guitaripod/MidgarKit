@@ -26,6 +26,14 @@ extension MidgarCommerceUIStrings {
         String(localized: "\(renewal) · cancel anytime", bundle: .module, comment: "Detail on a subscription plan card without a trial; the placeholder is the price with its period, e.g. $4.99/month")
     }
 
+    static var cancelAnytime: String {
+        String(localized: "Cancel anytime", bundle: .module, comment: "Line under the price on a monthly plan's button on the Apple TV paywall")
+    }
+
+    static var buysThisPlan: String {
+        String(localized: "Buys this plan", bundle: .module, comment: "VoiceOver hint of a plan on the Apple TV paywall, where pressing the plan opens the App Store's purchase sheet")
+    }
+
     static var payOnceKeepForever: String {
         String(localized: "Pay once. Keep it forever.", bundle: .module, comment: "Detail on the one-time purchase plan card")
     }

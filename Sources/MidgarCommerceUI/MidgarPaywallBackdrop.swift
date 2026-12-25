@@ -67,6 +67,8 @@ private struct MidgarBackdropSlice: View {
 @available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
 struct MidgarPaywallBackground: ViewModifier {
     let colors: [MidgarColor]
+    /// Draws nothing, for a paywall over the app's own picture.
+    var isClear = false
 
     @Environment(\.midgarTheme) private var theme
 
@@ -76,13 +78,15 @@ struct MidgarPaywallBackground: ViewModifier {
         content
         #else
         content.background {
-            ZStack {
-                theme.background.color
-                if !colors.isEmpty {
-                    MidgarBackdropGradient(colors: colors)
+            if !isClear {
+                ZStack {
+                    theme.background.color
+                    if !colors.isEmpty {
+                        MidgarBackdropGradient(colors: colors)
+                    }
                 }
+                .ignoresSafeArea()
             }
-            .ignoresSafeArea()
         }
         #endif
     }

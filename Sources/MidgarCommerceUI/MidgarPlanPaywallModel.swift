@@ -95,6 +95,18 @@ final class MidgarPlanPaywallModel {
         selection.select(id, in: catalog, isBusy: isBusy)
     }
 
+    /// Chooses the plan `id` and buys it, for a paywall whose plans are its purchase buttons.
+    func purchase(_ id: String, using execute: MidgarPurchaseExecutor) async {
+        guard !isBusy else {
+            return
+        }
+        select(id)
+        guard selectedID == id else {
+            return
+        }
+        await purchase(using: execute)
+    }
+
     /// Buys the selected plan with the sheet `execute` shows.
     func purchase(using execute: MidgarPurchaseExecutor) async {
         guard let plan = selectedPlan, !isBusy else {
@@ -216,17 +228,29 @@ final class MidgarPlanPaywallModel {
         }
     }
 
-    /// Tells the app. A success under a stage hero is told once its celebration has been seen, since the app
-    /// closes the paywall on it.
+    /// Tells the app. A success with something to see is told once it has been seen, since the app closes the
+    /// paywall on it.
     private func tell(_ event: MidgarPaywallEvent) {
-        guard event.isSuccess, case .stage = configuration.hero.artwork, let celebration = MidgarHero.celebrationWorthWatching else {
+        guard event.isSuccess, let hold = successHold else {
             onEvent(event)
             return
         }
         Task {
-            try? await Task.sleep(for: celebration)
+            try? await Task.sleep(for: hold)
             onEvent(event)
         }
+    }
+
+    /// How long a success is watched before the app hears of it: the line of thanks over a television's picture, or
+    /// a stage hero's celebration.
+    private var successHold: Duration? {
+        if configuration.isTelevisionScene {
+            return Self.arrivalHold
+        }
+        guard case .stage = configuration.hero.artwork else {
+            return nil
+        }
+        return MidgarHero.celebrationWorthWatching
     }
 
     private func countFeedback(for event: MidgarPaywallEvent) {

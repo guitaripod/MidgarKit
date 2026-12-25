@@ -112,6 +112,8 @@ public struct MidgarPlanPaywallConfiguration: Sendable {
     public let offersCodeRedemption: Bool
     /// A code to scan that buys on the customer's iPhone, drawn beside the plans on tvOS and ignored elsewhere. The paywall then watches for the purchase to arrive from the phone.
     public let phoneHandoff: MidgarPhoneHandoff?
+    /// How the paywall is laid out on an Apple TV.
+    public let televisionLayout: MidgarPaywallTelevisionLayout
 
     public init(
         productIDs: [String],
@@ -125,7 +127,8 @@ public struct MidgarPlanPaywallConfiguration: Sendable {
         oneTimeNote: String? = nil,
         offersCodeRedemption: Bool = false,
         ownsPurchaseOutsideStore: (@Sendable @MainActor () async -> Bool)? = nil,
-        phoneHandoff: MidgarPhoneHandoff? = nil
+        phoneHandoff: MidgarPhoneHandoff? = nil,
+        televisionLayout: MidgarPaywallTelevisionLayout = .columns
     ) {
         self.productIDs = productIDs
         self.links = links
@@ -139,6 +142,16 @@ public struct MidgarPlanPaywallConfiguration: Sendable {
         self.offersCodeRedemption = offersCodeRedemption
         self.ownsPurchaseOutsideStore = ownsPurchaseOutsideStore
         self.phoneHandoff = phoneHandoff
+        self.televisionLayout = televisionLayout
+    }
+
+    /// Whether this paywall stands over the app's picture on a television.
+    var isTelevisionScene: Bool {
+        #if os(tvOS)
+        televisionLayout == .scene
+        #else
+        false
+        #endif
     }
 
     var showsTrialReminder: Bool {

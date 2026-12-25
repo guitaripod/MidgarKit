@@ -104,6 +104,42 @@ struct MidgarPlanPaywallContent: View {
     }
 
     var body: some View {
+        surface
+            .modifier(MidgarPaywallBackground(colors: model.configuration.backdrop, isClear: model.configuration.isTelevisionScene))
+            .modifier(MidgarOutcomeFeedback(successes: model.successCount, failures: model.failureCount))
+            .modifier(MidgarOfferCodeSheet(model: model))
+            .tint(theme.accent.color)
+            .midgarToast($model.toast)
+            .midgarFailureAlert($model.failureMessage)
+            .modifier(MidgarPurchaseElsewhereWatch(model: model))
+            .task {
+                await model.load()
+                focusSelectedPlan()
+                #if DEBUG
+                await rehearseTour()
+                #endif
+            }
+            .onChange(of: model.selectedID) { _, _ in focusSelectedPlan() }
+    }
+
+    /// The offer over the app's picture on a television that asked for it, and the pitch and the plans arranged for the window everywhere else.
+    @ViewBuilder
+    private var surface: some View {
+        #if os(tvOS)
+        if model.configuration.isTelevisionScene {
+            MidgarTelevisionScene(model: model, dismiss: dismiss, focus: $focus) { id in
+                Task { await model.purchase(id, using: { product, options in try await purchaseAction(product, options: options) }) }
+            }
+            .onChange(of: focus) { _, focused in followFocus(focused) }
+        } else {
+            arranged
+        }
+        #else
+        arranged
+        #endif
+    }
+
+    private var arranged: some View {
         GeometryReader { proxy in
             layout(
                 MidgarPaywallArrangement.arrangement(forWidth: proxy.size.width, height: proxy.size.height, fold: fold, isAccessibilitySize: typeSize.isAccessibilitySize && !Self.isTV),
@@ -114,21 +150,6 @@ struct MidgarPlanPaywallContent: View {
         }
         .midgarFold { fold = $0 }
         .coordinateSpace(name: MidgarPaywallSpace.name)
-        .modifier(MidgarPaywallBackground(colors: model.configuration.backdrop))
-        .modifier(MidgarOutcomeFeedback(successes: model.successCount, failures: model.failureCount))
-        .modifier(MidgarOfferCodeSheet(model: model))
-        .tint(theme.accent.color)
-        .midgarToast($model.toast)
-        .midgarFailureAlert($model.failureMessage)
-        .modifier(MidgarPurchaseElsewhereWatch(model: model))
-        .task {
-            await model.load()
-            focusSelectedPlan()
-            #if DEBUG
-            await rehearseTour()
-            #endif
-        }
-        .onChange(of: model.selectedID) { _, _ in focusSelectedPlan() }
     }
 
     #if DEBUG
