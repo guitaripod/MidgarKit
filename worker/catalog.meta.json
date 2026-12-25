@@ -258,7 +258,8 @@
       "family": "flaccy",
       "platforms": [
         "ios",
-        "mac"
+        "mac",
+        "tvos"
       ],
       "topics": [
         "music",
