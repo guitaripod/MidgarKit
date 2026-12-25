@@ -99,7 +99,7 @@ struct MidgarPaywallFooter: View {
     @ViewBuilder
     private var accountActions: some View {
         if let redeem {
-            Button(MidgarCommerceUIStrings.redeemCode, action: redeem)
+            Button(action: redeem) { Text(MidgarCommerceUIStrings.redeemCode).midgarFooterTarget() }
                 .midgarFooterLinkStyle()
         }
         Button {
@@ -112,12 +112,13 @@ struct MidgarPaywallFooter: View {
                     .accessibilityLabel(MidgarCommerceUIStrings.restoring)
             } else {
                 Text(MidgarCommerceUIStrings.restorePurchases)
+                    .midgarFooterTarget()
             }
         }
         .midgarFooterLinkStyle()
         .modifier(MidgarRestoreFocus(focus: focus))
         if let dismiss {
-            Button(dismiss.title, action: dismiss.action)
+            Button(action: dismiss.action) { Text(dismiss.title).midgarFooterTarget() }
                 .midgarFooterLinkStyle()
                 .foregroundStyle(theme.secondaryLabel.color)
                 .modifier(MidgarDismissFocus(focus: focus))
@@ -137,14 +138,29 @@ struct MidgarPaywallFooter: View {
         Text(verbatim: "\(MidgarCommerceUIStrings.termsOfUse): \(Self.address(of: links.termsOfUse))")
         Text(verbatim: "\(MidgarCommerceUIStrings.privacyPolicy): \(Self.address(of: links.privacyPolicy))")
         #else
-        Link(MidgarCommerceUIStrings.termsOfUse, destination: links.termsOfUse)
-        Link(MidgarCommerceUIStrings.privacyPolicy, destination: links.privacyPolicy)
+        Link(destination: links.termsOfUse) { Text(MidgarCommerceUIStrings.termsOfUse).midgarFooterTarget() }
+            .midgarFooterLinkStyle()
+        Link(destination: links.privacyPolicy) { Text(MidgarCommerceUIStrings.privacyPolicy).midgarFooterTarget() }
+            .midgarFooterLinkStyle()
         #endif
     }
 }
 
 /// The paywall's footer links as buttons: plain text elsewhere, and on the television a platter the remote can see.
 private extension View {
+    /// Room for a look and a pinch around a footer link on Vision Pro, lit as a capsule while it is looked at; the text as it is everywhere else.
+    @ViewBuilder
+    func midgarFooterTarget() -> some View {
+        #if os(visionOS)
+        padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .contentShape(Capsule())
+            .contentShape(.hoverEffect, Capsule())
+        #else
+        self
+        #endif
+    }
+
     @ViewBuilder
     func midgarFooterLinkStyle() -> some View {
         #if os(tvOS)

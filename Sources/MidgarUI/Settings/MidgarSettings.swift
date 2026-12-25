@@ -22,7 +22,7 @@ public struct MidgarSettings<PortalCard: View>: View {
 
     public var body: some View {
         screen
-            .background(theme.background.color)
+            .midgarSettingsBackground(theme)
             .onAppear { model.engine.refresh() }
             .midgarToast(toastBinding)
             .alert(pendingTitle, isPresented: pendingBinding) {
@@ -152,6 +152,16 @@ extension MidgarSettings where PortalCard == EmptyView {
 }
 
 extension View {
+    /// The theme's own background, except on Vision Pro, where the window's glass is the background and an opaque one would stand in it as a slab.
+    @ViewBuilder
+    fileprivate func midgarSettingsBackground(_ theme: MidgarTheme) -> some View {
+        #if os(visionOS)
+        self
+        #else
+        background(theme.background.color)
+        #endif
+    }
+
     /// Lets the screen's own background show through the list, where the platform allows it.
     @ViewBuilder
     fileprivate func midgarHidingListBackground() -> some View {
