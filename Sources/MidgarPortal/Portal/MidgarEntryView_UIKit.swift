@@ -73,6 +73,8 @@ public final class MidgarEntryView: UIControl {
     }
 
     #if os(tvOS)
+    public override var canBecomeFocused: Bool { true }
+
     /// The remote's button, which a plain control never turns into an event of its own.
     public override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         guard presses.contains(where: { $0.type == .select }) else {
@@ -230,14 +232,17 @@ public final class MidgarEntryView: UIControl {
         loadArtwork(for: shown)
     }
 
+    /// Whether the card may fetch icons. With a gate it draws the bundled ones, since nothing may reach the network before a grown-up has passed it.
+    private var loadsRemoteArtwork: Bool { config.gate == nil }
+
     private func loadArtwork(for apps: [MidgarApp]) {
         let scale = Self.displayScale()
         for app in apps {
-            Task { @MainActor [weak self] in
+            Task { @MainActor [weak self, loadsRemoteArtwork] in
                 if let fallback = await midgarBundledCGImage(app.appId, maxPixel: 96, scale: scale) {
                     self?.renderer.setArtwork(fallback, forApp: app.appId)
                 }
-                if let remote = await midgarLoadCGImage(app.iconURL, maxPixel: 96, scale: scale) {
+                if loadsRemoteArtwork, let remote = await midgarLoadCGImage(app.iconURL, maxPixel: 96, scale: scale) {
                     self?.renderer.setArtwork(remote, forApp: app.appId)
                 }
             }

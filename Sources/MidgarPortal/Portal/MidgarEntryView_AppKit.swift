@@ -110,6 +110,9 @@ public final class MidgarEntryView: MidgarMacCard {
         addSubview(subtitleLabel)
     }
 
+    /// Whether the card may fetch icons. With a gate it draws the bundled ones, since nothing may reach the network before a grown-up has passed it.
+    private var loadsRemoteArtwork: Bool { config.gate == nil }
+
     private func reload() {
         let host = Bundle.main.bundleIdentifier
         let ranked = PortalEntryContent.ranked(hostBundleID: host, installed: [])
@@ -129,11 +132,11 @@ public final class MidgarEntryView: MidgarMacCard {
         needsLayout = true
         let scale = NSScreen.main?.backingScaleFactor ?? 2
         for app in shown {
-            Task { @MainActor [weak self] in
+            Task { @MainActor [weak self, loadsRemoteArtwork] in
                 if let fallback = await midgarBundledCGImage(app.appId, maxPixel: 96, scale: scale) {
                     self?.renderer.setArtwork(fallback, forApp: app.appId)
                 }
-                if let remote = await midgarLoadCGImage(app.iconURL, maxPixel: 96, scale: scale) {
+                if loadsRemoteArtwork, let remote = await midgarLoadCGImage(app.iconURL, maxPixel: 96, scale: scale) {
                     self?.renderer.setArtwork(remote, forApp: app.appId)
                 }
             }
