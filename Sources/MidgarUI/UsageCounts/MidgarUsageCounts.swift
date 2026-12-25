@@ -36,4 +36,9 @@ extension MidgarUsageCounts {
     public static var status: String {
         MidgarUIStrings.onOff(isEnabled: MidgarSignals.isEnabled)
     }
+
+    /// What the counts are, in one sentence, for an app that puts the switch in a list of its own, as on Apple TV.
+    public static var promise: String {
+        MidgarUIStrings.usageCountsFooter
+    }
 }
