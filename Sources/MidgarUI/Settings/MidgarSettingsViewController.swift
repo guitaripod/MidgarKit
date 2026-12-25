@@ -100,6 +100,16 @@ public final class MidgarSettingsViewController: UIViewController {
         view.tintColor = theme.uiAccent
     }
 
+    /// The view of the row with this id while it is on screen, for a menu or a share sheet that the iPad shows as a
+    /// popover beside what opened it.
+    public func sourceView(forRow id: String) -> UIView? {
+        for (index, section) in sections.enumerated() {
+            guard let row = section.rows.firstIndex(where: { $0.id == id }) else { continue }
+            return tableView.cellForRow(at: IndexPath(row: row, section: index + (hasPortalCard ? 1 : 0)))
+        }
+        return nil
+    }
+
     private func row(at indexPath: IndexPath) -> MidgarSettingsRow {
         sections[indexPath.section - (hasPortalCard ? 1 : 0)].rows[indexPath.row]
     }
