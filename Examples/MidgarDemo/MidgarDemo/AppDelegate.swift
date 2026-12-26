@@ -9,6 +9,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         MidgarLog.configure(fileName: "midgardemo.log")
+        #if DEBUG
+        MidgarFrameWatch.shared.startIfRequested()
+        #endif
+        MidgarOffers.configure(slug: "flaccy", shop: nil)
         return true
     }
 
@@ -32,6 +36,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         self.window = window
         #if DEBUG
         MidgarSelfTest.autorun()
+        MidgarPassDoor.rehearse()
         #endif
     }
 

@@ -129,6 +129,12 @@ final class SidebarDemoScreen: UITableViewController {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    /// The ribbon of a rehearsed campaign (`MIDGAR_OFFERS_REHEARSAL`) lands on this list as it does on an app's first screen.
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        MidgarOfferRibbon.attach(to: self) { _ in MidgarPassDoor.present() }
+    }
+
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         40
     }
