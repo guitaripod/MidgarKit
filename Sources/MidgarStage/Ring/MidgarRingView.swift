@@ -78,7 +78,9 @@ public final class MidgarRingView: UIView {
     /// Lets a finger that moves across `area` turn the ring, and lets the ring run on when it lifts.
     public func turns(under area: UIView) {
         let pan = UIPanGestureRecognizer(target: self, action: #selector(turned(_:)))
+        #if !os(tvOS)
         pan.maximumNumberOfTouches = 1
+        #endif
         pan.delegate = self
         area.addGestureRecognizer(pan)
     }
