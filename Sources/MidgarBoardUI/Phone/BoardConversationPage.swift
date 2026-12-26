@@ -1,5 +1,6 @@
 #if os(iOS) || os(visionOS)
 import MidgarBoard
+import MidgarCore
 import MidgarUI
 import UIKit
 
@@ -615,7 +616,7 @@ extension BoardConversationPage: BoardRowDelegate {
     }
 
     func rowOpens(_ url: URL) {
-        UIApplication.shared.open(url)
+        if !MidgarLinkDoor.open(url) { UIApplication.shared.open(url) }
     }
 
     func rowGrew(_ row: UIView) {

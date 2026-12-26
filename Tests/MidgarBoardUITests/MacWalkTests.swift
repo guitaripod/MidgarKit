@@ -2,6 +2,7 @@
 import AppKit
 @testable import MidgarBoard
 @testable import MidgarBoardUI
+import MidgarCore
 import MidgarUI
 import Testing
 
@@ -189,6 +190,18 @@ struct MacWalkTests {
             #expect(words.contains { !$0.links.isEmpty } == isLeading)
             #expect((stage.button(BoardStrings.update) != nil) == isLeading)
         }
+    }
+
+    @Test("a link the app opens itself never leaves it")
+    func ownLink() async throws {
+        var opened: [URL] = []
+        MidgarLinkDoor.open = { opened.append($0); return true }
+        defer { MidgarLinkDoor.open = { _ in false } }
+        let stage = try await Stage(.leading, conversation: StageBoard.coming)
+        let words = try #require(stage.words.first { !$0.links.isEmpty })
+        let link = try #require(words.links.first)
+        words.clicked(onLink: link, at: 0)
+        #expect(opened == [link])
     }
 
     @Test("going back while a page is still coming leaves the first screen where it was")

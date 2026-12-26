@@ -83,6 +83,12 @@ final class BoardMacWords: NSTextView {
         return lines.isNull ? .zero : CGSize(width: ceil(lines.width), height: ceil(lines.maxY))
     }
 
+    override func clicked(onLink link: Any, at index: Int) {
+        guard let url = link as? URL, MidgarLinkDoor.open(url) else {
+            return super.clicked(onLink: link, at: index)
+        }
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = super.menu(for: event) ?? NSMenu()
         for (index, item) in (extras() + [.separator()]).enumerated() {
@@ -342,7 +348,7 @@ final class BoardMacBubble: BoardMacView {
             })
         }
         actions += words.links.map { link in
-            NSAccessibilityCustomAction(name: link.absoluteString) { NSWorkspace.shared.open(link) }
+            NSAccessibilityCustomAction(name: link.absoluteString) { MidgarLinkDoor.open(link) || NSWorkspace.shared.open(link) }
         }
         speaker.setAccessibilityCustomActions(actions)
     }

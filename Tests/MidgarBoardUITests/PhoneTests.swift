@@ -1,6 +1,7 @@
 #if os(iOS)
 @testable import MidgarBoard
 @testable import MidgarBoardUI
+import MidgarCore
 import MidgarUI
 import Testing
 import UIKit
@@ -399,6 +400,18 @@ extension OnPhone {
                 #expect(stage.views(UITextView.self).contains { $0.text.contains("midgarcorp.cc/flags") } == isLeading)
                 #expect(stage.views(UIButton.self).contains { $0.configuration?.title == BoardStrings.update } == isLeading)
             }
+        }
+
+        @Test("a link the app opens itself never leaves it")
+        func ownLink() async throws {
+            var opened: [URL] = []
+            MidgarLinkDoor.open = { opened.append($0); return true }
+            defer { MidgarLinkDoor.open = { _ in false } }
+            let stage = try await Stage(.leading, conversation: StageBoard.coming)
+            let words = try #require(stage.views(BoardWords.self).first { !$0.links.isEmpty })
+            let link = try #require(words.links.first)
+            words.onOpen?(link)
+            #expect(opened == [link])
         }
 
         @Test("a report that was never taken keeps its words and takes no more")
