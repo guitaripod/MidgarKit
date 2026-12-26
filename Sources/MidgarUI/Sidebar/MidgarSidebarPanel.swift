@@ -507,7 +507,7 @@ final class MidgarSidebarPanel: UIView {
     private func stageCards(_ premium: MidgarSidebarPremium) async -> [MidgarHeroCard] {
         var cards: [MidgarHeroCard] = []
         for card in premium.cards {
-            if stagePictures[card.art] == nil, let images, let image = await images(card.art)?.cgImage {
+            if stagePictures[card.art] == nil, let image = await stagePicture(card.art)?.cgImage {
                 stagePictures[card.art] = image
             }
             guard let image = stagePictures[card.art] else { continue }
@@ -517,6 +517,12 @@ final class MidgarSidebarPanel: UIView {
             cards.append(symbol)
         }
         return cards
+    }
+
+    /// A stage picture from the campaign the tier wears when it is one of the campaign's own, else from the app.
+    private func stagePicture(_ art: MidgarSidebarArt) async -> UIImage? {
+        guard art.key.hasPrefix(MidgarSidebarOffers.artPrefix) else { return await images?(art) }
+        return await MidgarSidebarOffers.picture?(String(art.key.dropFirst(MidgarSidebarOffers.artPrefix.count)))
     }
 
     /// The panel came to rest open: the crown's hero, if it is in sight, swells once.
@@ -726,6 +732,7 @@ extension MidgarSidebarPanel: UICollectionViewDelegate {
         case .item(let id):
             guard let item = items[id] else { return }
             MidgarHaptics.shared.selection()
+            if case .premium(let premium) = item.kind, let campaign = premium.campaign, MidgarSidebarOffers.opened?(campaign) == true { return }
             follow(item)
         case .footer:
             MidgarHaptics.shared.selection()

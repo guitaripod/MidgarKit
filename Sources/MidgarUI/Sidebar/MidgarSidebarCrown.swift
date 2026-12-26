@@ -18,6 +18,7 @@ final class MidgarSidebarCrown: UIView {
     private var placed: Placement?
     private var inSight = false
     private var laidWidth: CGFloat = 0
+    private var told: String?
 
     /// Where the hero's pictures come from: the panel, which asks the app once for each and keeps them.
     var cards: ((MidgarSidebarPremium) async -> [MidgarHeroCard])?
@@ -196,6 +197,18 @@ final class MidgarSidebarCrown: UIView {
 
     private func placeHero() {
         hero?.isOutOfSight = !(panelShows && inSight && shown != nil)
+        tellCampaign()
+    }
+
+    /// Says once each time the panel comes out that the crown wears a campaign, once some of it is in sight.
+    private func tellCampaign() {
+        guard panelShows else {
+            told = nil
+            return
+        }
+        guard inSight, let campaign = shown?.campaign, campaign != told else { return }
+        told = campaign
+        MidgarSidebarOffers.shown?(campaign)
     }
 
     /// The panel came to rest open with the hero in sight: it swells once, at most once a minute.

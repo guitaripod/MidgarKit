@@ -25,13 +25,14 @@ Add `MidgarKit` to every app target that ships. MidgarKit is one package with se
 | `MidgarKit` | Umbrella: `@_exported import` of every product below | all products |
 | `MidgarCore` | Logging, config, HTTP, identity, signals, `MidgarKitVersion` | Foundation, os, Security, DeviceCheck, MetricKit, CryptoKit (Apple only) |
 | `MidgarOffers` | The offers Marcus publishes from Libra: reads them, decides on the device whom each is for, counts how far it gets (its README) | MidgarCore |
+| `MidgarOffersUI` | Draws them: the ribbon on an app's first screen, the campaign's words on the sidebar's crown, the inspector for test builds (its README) | MidgarOffers, MidgarUI, MidgarStage, UIKit, AppKit, QuartzCore, ImageIO |
 | `MidgarCommerce` | StoreKit purchases and entitlements | MidgarCore, MidgarOffers, StoreKit |
-| `MidgarCommerceUI` | The shared paywalls: `MidgarPaywall` and the plan picker `MidgarPlanPaywall` (fold-aware, every platform) | MidgarCommerce, MidgarOffers, MidgarUI, MidgarStage, StoreKit, SwiftUI |
+| `MidgarCommerceUI` | The shared paywalls: `MidgarPaywall` and the plan picker `MidgarPlanPaywall` (fold-aware, every platform) | MidgarCommerce, MidgarOffers, MidgarOffersUI, MidgarUI, MidgarStage, StoreKit, SwiftUI |
 | `MidgarCredits` | AI credit packs on the Midgar ID wallet: balance, history, pack purchase and fast-track credit (replaces `AICredits`) | MidgarCore, MidgarCommerce |
 | `MidgarCreditsUI` | The credit store screen for packs on the Midgar ID wallet, under the app's hero when it passes one | MidgarCommerceUI, MidgarCredits, MidgarStage, MidgarUI |
 | `MidgarAccount` | Sign in with Apple and account linking | MidgarCore, AuthenticationServices |
 | `MidgarUI` | Shared UIKit, AppKit and SwiftUI scaffolding | MidgarCore, UIKit, AppKit, SwiftUI, QuartzCore, CoreText, ImageIO |
-| `MidgarPortal` | The portal: catalog, entry card and view, `Midgar.present`, telemetry, resources, privacy manifest | MidgarUI, MidgarCore, StoreKit, UIKit, AppKit, SwiftUI, QuartzCore, CoreText, ImageIO |
+| `MidgarPortal` | The portal: catalog, entry card and view, `Midgar.present`, telemetry, resources, privacy manifest | MidgarUI, MidgarCore, MidgarOffers, MidgarOffersUI, StoreKit, UIKit, AppKit, SwiftUI, QuartzCore, CoreText, ImageIO |
 | `MidgarIntelligence` | On-device and cloud model access, FoundationModels behind `#if canImport(FoundationModels)` | MidgarCore, FoundationModels |
 | `MidgarDemo` | Demo mode and seeded data | MidgarCore |
 | `MidgarStage` | Metal stages drawn off the main thread: an opening stage and the hero every paywall shares (`MidgarHeroView`, `MidgarHero`) | MidgarCore, Metal, QuartzCore, CoreMotion, UIKit, AppKit, SwiftUI |

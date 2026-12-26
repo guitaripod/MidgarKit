@@ -19,6 +19,7 @@ struct MidgarPaywallFooter: View {
     var focus: FocusState<MidgarPaywallFocus?>.Binding?
 
     @Environment(\.midgarTheme) private var theme
+    @Environment(\.midgarShowsOffer) private var showsOffer
 
     var body: some View {
         VStack(spacing: theme.spacing.s) {
@@ -111,7 +112,7 @@ struct MidgarPaywallFooter: View {
                     .controlSize(.small)
                     .accessibilityLabel(MidgarCommerceUIStrings.restoring)
             } else {
-                Text(MidgarCommerceUIStrings.restorePurchases)
+                Text(showsOffer ? MidgarCommerceUIStrings.alreadyHaveIt : MidgarCommerceUIStrings.restorePurchases)
                     .midgarFooterTarget()
             }
         }
@@ -218,5 +219,17 @@ private struct MidgarDismissFocus: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// Whether an offer lowers a price on this paywall. The footer then asks whoever has it already not to pay again, in the place where it otherwise says Restore Purchases.
+private struct MidgarShowsOfferKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var midgarShowsOffer: Bool {
+        get { self[MidgarShowsOfferKey.self] }
+        set { self[MidgarShowsOfferKey.self] = newValue }
     }
 }

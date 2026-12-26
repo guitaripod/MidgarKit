@@ -15,6 +15,7 @@ let package = Package(
         .library(name: "MidgarKit", targets: ["MidgarKit"]),
         .library(name: "MidgarCore", targets: ["MidgarCore"]),
         .library(name: "MidgarOffers", targets: ["MidgarOffers"]),
+        .library(name: "MidgarOffersUI", targets: ["MidgarOffersUI"]),
         .library(name: "MidgarCommerce", targets: ["MidgarCommerce"]),
         .library(name: "MidgarCommerceUI", targets: ["MidgarCommerceUI"]),
         .library(name: "MidgarCredits", targets: ["MidgarCredits"]),
@@ -48,7 +49,13 @@ let package = Package(
         ),
         .target(
             name: "MidgarCommerceUI",
-            dependencies: ["MidgarCommerce", "MidgarOffers", "MidgarUI", "MidgarStage"],
+            dependencies: ["MidgarCommerce", "MidgarOffers", "MidgarOffersUI", "MidgarUI", "MidgarStage"],
+            exclude: ["README.md"],
+            resources: xtoolStrings
+        ),
+        .target(
+            name: "MidgarOffersUI",
+            dependencies: ["MidgarOffers", "MidgarUI", "MidgarStage"],
             exclude: ["README.md"],
             resources: xtoolStrings
         ),
@@ -67,7 +74,7 @@ let package = Package(
         ),
         .target(
             name: "MidgarPortal",
-            dependencies: ["MidgarCore", "MidgarUI"],
+            dependencies: ["MidgarCore", "MidgarOffers", "MidgarOffersUI", "MidgarUI"],
             resources: xtoolStrings + [
                 .process("Resources/catalog.fallback.json"),
                 .copy("Resources/fallback-icons"),
@@ -99,6 +106,7 @@ let package = Package(
             dependencies: [
                 "MidgarCore",
                 "MidgarOffers",
+                "MidgarOffersUI",
                 "MidgarCommerce",
                 "MidgarCommerceUI",
                 "MidgarCredits",
@@ -115,6 +123,7 @@ let package = Package(
         ),
         .testTarget(name: "MidgarCoreTests", dependencies: ["MidgarCore"]),
         .testTarget(name: "MidgarOffersTests", dependencies: ["MidgarOffers", "MidgarCore"]),
+        .testTarget(name: "MidgarOffersUITests", dependencies: ["MidgarOffersUI", "MidgarOffers", "MidgarCore", "MidgarUI", "MidgarStage"]),
         .testTarget(
             name: "MidgarCommerceTests",
             dependencies: ["MidgarCommerce", "MidgarOffers", "MidgarCore"],

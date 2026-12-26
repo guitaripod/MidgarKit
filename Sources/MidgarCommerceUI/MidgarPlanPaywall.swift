@@ -120,6 +120,7 @@ struct MidgarPlanPaywallContent: View {
                 #endif
             }
             .task { await model.followOffers() }
+            .environment(\.midgarShowsOffer, model.offer != nil)
             .onChange(of: model.selectedID) { _, _ in focusSelectedPlan() }
     }
 

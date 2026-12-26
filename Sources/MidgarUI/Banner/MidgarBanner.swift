@@ -105,9 +105,9 @@ package enum MidgarBannerPresenter {
 
 /// Counts down a banner's time on screen. Whoever is busy with the banner holds it, and once nobody is the time starts again from the beginning. A person who hears the screen or works it with a switch gets all the time they need: for them it never runs out.
 @MainActor
-final class MidgarBannerTimer {
+package final class MidgarBannerTimer {
     /// What shows that someone is busy with the banner.
-    enum Hold: Hashable {
+    package enum Hold: Hashable {
         case touch, pointer, focus
     }
 
@@ -117,7 +117,7 @@ final class MidgarBannerTimer {
     private var holds: Set<Hold> = []
     private var countdown: Task<Void, Never>?
 
-    init(lifetime: Duration, isUnhurried: @escaping @MainActor () -> Bool, onEnd: @escaping @MainActor () -> Void) {
+    package init(lifetime: Duration, isUnhurried: @escaping @MainActor () -> Bool, onEnd: @escaping @MainActor () -> Void) {
         self.lifetime = lifetime
         self.isUnhurried = isUnhurried
         self.onEnd = onEnd
@@ -127,7 +127,7 @@ final class MidgarBannerTimer {
         countdown?.cancel()
     }
 
-    func start() {
+    package func start() {
         stop()
         guard holds.isEmpty else {
             return
@@ -141,12 +141,12 @@ final class MidgarBannerTimer {
         }
     }
 
-    func stop() {
+    package func stop() {
         countdown?.cancel()
         countdown = nil
     }
 
-    func hold(_ hold: Hold, _ isOn: Bool) {
+    package func hold(_ hold: Hold, _ isOn: Bool) {
         guard holds.contains(hold) != isOn else {
             return
         }

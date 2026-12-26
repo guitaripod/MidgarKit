@@ -6,6 +6,10 @@ enum MidgarCommerceUIStrings {
         String(localized: "Restore Purchases", bundle: .module, comment: "Button on the paywall that restores earlier App Store purchases")
     }
 
+    static var alreadyHaveIt: String {
+        String(localized: "Already have it? Restore", bundle: .module, comment: "Paywall footer action while an offer lowers the price; in place of Restore Purchases, so whoever bought it before does not pay again")
+    }
+
     static var termsOfUse: String {
         String(localized: "Terms of Use", bundle: .module, comment: "Link on the paywall to the terms of use")
     }

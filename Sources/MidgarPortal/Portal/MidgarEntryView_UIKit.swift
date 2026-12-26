@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+import MidgarOffersUI
 import UIKit
 
 /// The doorway into the portal: a card that shows a live miniature of the honeycomb, with the
@@ -34,6 +35,7 @@ public final class MidgarEntryView: UIControl {
         accessibilityLabel = "Midgar"
         #if !os(tvOS)
         addTarget(self, action: #selector(tapped), for: .touchUpInside)
+        MidgarOffersInspector.open(onLongPressOf: self)
         #endif
         reload()
         PortalEntryContent.refreshIfStale(config: config)

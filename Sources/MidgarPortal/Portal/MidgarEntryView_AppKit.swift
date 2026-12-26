@@ -1,5 +1,6 @@
 #if canImport(AppKit) && !canImport(UIKit)
 import AppKit
+import MidgarOffersUI
 import MidgarUI
 
 /// The doorway into the portal on macOS: a card with a live miniature of the honeycomb. Click it
@@ -32,6 +33,7 @@ public final class MidgarEntryView: MidgarMacCard {
         setAccessibilityLabel("Midgar")
         reload()
         PortalEntryContent.refreshIfStale(config: config)
+        MidgarOffersInspector.open(fromMenuOf: self)
     }
 
     @available(*, unavailable)

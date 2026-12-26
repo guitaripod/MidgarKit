@@ -9,6 +9,7 @@
 @_exported import MidgarDemo
 @_exported import MidgarIntelligence
 @_exported import MidgarOffers
+@_exported import MidgarOffersUI
 @_exported import MidgarPortal
 @_exported import MidgarStage
 @_exported import MidgarUI

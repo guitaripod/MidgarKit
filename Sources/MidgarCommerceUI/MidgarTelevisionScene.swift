@@ -278,7 +278,7 @@ struct MidgarTelevisionScene: View {
                     guard !model.isBusy, !isUnlocked else { return }
                     Task { await model.restore() }
                 } label: {
-                    Text(model.isRestoring ? MidgarCommerceUIStrings.restoring : MidgarCommerceUIStrings.restorePurchases)
+                    Text(model.isRestoring ? MidgarCommerceUIStrings.restoring : model.offer == nil ? MidgarCommerceUIStrings.restorePurchases : MidgarCommerceUIStrings.alreadyHaveIt)
                 }
                 .buttonStyle(MidgarFooterLinkStyle())
                 .focused(focus, equals: .restore)

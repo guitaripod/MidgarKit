@@ -149,10 +149,28 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
         actionLabel.textColor = onTint
         actionMark.tintColor = onTint
         pill.backgroundColor = tint
-        detailLabel.text = premium.detail
-        detailLabel.isHidden = premium.detail == nil
+        detailLabel.attributedText = Self.costLine(premium)
+        detailLabel.isHidden = premium.detail == nil && premium.price == nil
         speak(premium.spokenLabel, value: premium.spokenValue, lockedLabel: lockedLabel, names: [premium.action, premium.title, premium.name])
         shown = premium
+    }
+
+    /// The lines under the action: the regular price struck through and what the tier costs now while an offer is on,
+    /// then the tier's own line.
+    private static func costLine(_ premium: MidgarSidebarPremium) -> NSAttributedString {
+        let quiet: [NSAttributedString.Key: Any] = [.foregroundColor: MidgarSidebarStyle.premiumDetail, .font: MidgarSidebarStyle.cardDetail]
+        let line = NSMutableAttributedString()
+        if let price = premium.price {
+            if let regular = price.regular {
+                line.append(NSAttributedString(string: regular, attributes: quiet.merging([.strikethroughStyle: NSUnderlineStyle.single.rawValue]) { $1 }))
+                line.append(NSAttributedString(string: "\u{2002}", attributes: quiet))
+            }
+            line.append(NSAttributedString(string: price.now, attributes: [.foregroundColor: UIColor.white, .font: MidgarSidebarStyle.premiumAction]))
+        }
+        if let detail = premium.detail {
+            line.append(NSAttributedString(string: (premium.price == nil ? "" : "\n") + detail, attributes: quiet))
+        }
+        return line
     }
 
     /// Another card took the front of the hand: the tour's line names it.

@@ -9,7 +9,7 @@ import MidgarCore
 @MainActor
 public final class MidgarOffers {
     /// The instance ``configure(slug:http:shop:)`` made. The Kit's own screens read it, so an app hands it to none of them.
-    public private(set) static var shared: MidgarOffers?
+    public internal(set) static var shared: MidgarOffers?
 
     /// Everything around the offers that a test replaces.
     struct Surroundings: Sendable {
@@ -357,6 +357,17 @@ public final class MidgarOffers {
             return
         }
         Task { [send = surroundings.signal] in await send(event) }
+    }
+
+    /// Forgets what was shown and said, but not who heard from the service when.
+    func startOver() {
+        memory.records = [:]
+        memory.runs = max(memory.runs, 2)
+        hadRibbon = false
+        shownThisRun = []
+        openedThisRun = [:]
+        told = []
+        remember()
     }
 
     private func remember() {

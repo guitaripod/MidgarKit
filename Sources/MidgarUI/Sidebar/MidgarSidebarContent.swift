@@ -422,6 +422,19 @@ public struct MidgarSidebarPremium: Hashable, Sendable {
         }
     }
 
+    /// What the tier costs while an offer is on.
+    public struct Price: Hashable, Sendable {
+        /// What it costs now: "€4.99".
+        public var now: String
+        /// The regular price, drawn struck through before it, or nil when the offer has none.
+        public var regular: String?
+
+        public init(now: String, regular: String? = nil) {
+            self.now = now
+            self.regular = regular
+        }
+    }
+
     /// The tier's name over the stage: "Founding Member", "Crucible Pro".
     public var name: String
     /// The SF Symbol before the name, and the card the stage hangs while none of `cards` has a picture.
@@ -432,6 +445,10 @@ public struct MidgarSidebarPremium: Hashable, Sendable {
     public var action: String
     /// The line under the action, such as the price: "$9.99 once, yours for good".
     public var detail: String?
+    /// The price the action leads to while an offer is on, on a line of its own over `detail`.
+    public var price: Price?
+    /// The campaign whose words the tier wears, or nil when it wears the app's own.
+    package var campaign: String?
     public var look: MidgarHeroLook
     public var cards: [Card]
     /// The colour of the name's mark, the card's edge and the action: nil draws them in the accent.

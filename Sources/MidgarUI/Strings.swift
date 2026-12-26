@@ -1,7 +1,7 @@
 import Foundation
 
 /// Every string MidgarUI shows to people, looked up in the package's own string catalog.
-enum MidgarUIStrings {
+package enum MidgarUIStrings {
     static var settings: String {
         String(localized: "Settings", bundle: .module, comment: "Title of the settings screen")
     }
@@ -126,7 +126,7 @@ enum MidgarUIStrings {
         close
     }
 
-    static var close: String {
+    package static var close: String {
         String(localized: "Close", bundle: .module, comment: "VoiceOver label of a control that closes something: the shade beside the open sidebar, the banner with the developer's reply to a crash report")
     }
 

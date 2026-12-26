@@ -1,6 +1,7 @@
 import Foundation
 import MidgarCommerce
 import MidgarOffers
+import MidgarOffersUI
 
 /// One choice of the plan picker: an auto-renewable subscription or a one-time product, with every line the picker states for it.
 struct MidgarPlan: Identifiable, Equatable {
@@ -48,7 +49,7 @@ struct MidgarPlan: Identifiable, Equatable {
 
     /// Name, price, badge, then the detail lines, for VoiceOver.
     var accessibilityLabel: String {
-        ([name, displayPrice] + (regularPrice.map { [MidgarCommerceUIStrings.regularPrice($0)] } ?? []) + (badge.map { [$0] } ?? []) + detailLines).joined(separator: ", ")
+        ([name, displayPrice] + (regularPrice.map { [MidgarOffersUIStrings.regularPrice($0)] } ?? []) + (badge.map { [$0] } ?? []) + detailLines).joined(separator: ", ")
     }
 
     /// The same plan while `offer` sells it: the regular price beside it, what is saved as the badge, and the offer's own line, such as its last day, right under the name.
