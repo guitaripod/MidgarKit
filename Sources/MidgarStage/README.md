@@ -4,6 +4,10 @@ On iPhone, iPad, Apple TV and the Mac: a Metal surface that holds a ProMotion di
 
 The rules behind it were measured on Solar Beam's opening and Master of Flags' globe (memory `promotion-single-rate-display-link`): the display is uneven for about 0.7 s after an app's first frame, so a scene holds its fast motion until `MidgarStageTick.onTimeRun` shows a steady run; shaders are compiled with the app; `CADisableMinimumFrameDurationOnPhone` must be in the app's Info.plist or a single 120 runs at 60.
 
+A hold-up of a single frame can cost a stage its step with the display for good, and `MidgarStageFooting` brings it back. With glass over the stage the compositor takes two of the display's beats for a picture, and the system then lends the layer a fourth drawable. After a hold-up it takes that one back, and with three the display link hands out two frames every three beats: 80 a second instead of 120. On the iPad Pro M1 (iPadOS 27.4, 2026-12-27) 33 of 34 forced hold-ups of 8 to 80 ms left the stage there for as long as it was watched. The loop now touches a property of the layer that nobody sees, on the main thread, with every late frame until the step is back, and 45 of 45 were back within 0.3 s (`<label> was out of step with the display for N ms` in the log). A pause, a skipped frame, another latency, a new display link or a commit that leaves the layer out do not help.
+
+What a frame draws from is best named from the first frame on (`useResources`): memory the chip first fetches in the middle of a movement is such a hold-up. An 80 MB texture took 6 to 13 ms on the same iPad, and 23 ms once.
+
 Used by Double Kick's opening. Solar Beam's opening predates it and still carries its own copy (`SolarBeamOpening`).
 
 ## Ring

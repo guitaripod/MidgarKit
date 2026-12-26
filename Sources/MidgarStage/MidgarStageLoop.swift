@@ -13,7 +13,8 @@ import QuartzCore
 ///
 /// While the scene moves it asks for the display's fastest rate and nothing else, because a range there settles on
 /// 80 as soon as anything animates over the layer; a calm scene gets ``calmRate`` and one at rest ``restingRate``
-/// (``MidgarStagePace``). Every stretch logs how evenly its frames arrived (`<label> in flight: ... fps of ... asked, ... late`), which is how a run on a real
+/// (``MidgarStagePace``). A stage that has lost its step with the display is helped back into it
+/// (``MidgarStageFooting``). Every stretch logs how evenly its frames arrived (`<label> in flight: ... fps of ... asked, ... late`), which is how a run on a real
 /// device is judged.
 @available(iOS 17.0, tvOS 17.0, macOS 14.0, *)
 final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendable {
@@ -29,6 +30,7 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     private var pace = MidgarStagePace.full
     private var phase = ""
     private var pacing = MidgarStagePacing()
+    private var footing = MidgarStageFooting()
     private var drewFirstFrame = false
     private var metalLink: CAMetalDisplayLink?
     #if canImport(UIKit)
@@ -147,6 +149,7 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
             plainLink?.isPaused = paused.boolValue
             #endif
             pacing.restart()
+            footing.restart()
         }
     }
 
@@ -194,9 +197,31 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
                 fitDrawable()
             }
             pacing.note(timestamp: shownAt, rate: Double(askedRate))
+            keepStep(at: shownAt)
             guard !drewFirstFrame else { return }
             drewFirstFrame = true
             MidgarLog.info("\(label) first frame \(drawable.texture.width)x\(drawable.texture.height)", category: .ui)
+        }
+    }
+
+    /// Touches the layer while the stage is out of step with the display, and logs how long it was. Called with the
+    /// state lock held.
+    private func keepStep(at shownAt: CFTimeInterval) {
+        switch footing.note(timestamp: shownAt, rate: Double(askedRate)) {
+        case .nothing: break
+        case .touch: touchLayer()
+        case .back(let seconds): MidgarLog.info("\(label) was out of step with the display for \(Int(seconds * 1000)) ms", category: .ui)
+        }
+    }
+
+    /// Changes something on the layer that nobody can see, which has Core Animation look at its drawables again. The
+    /// layer belongs to a view, so it is touched on the main thread.
+    private func touchLayer() {
+        DispatchQueue.main.async { [self] in
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layer.shadowRadius = layer.shadowRadius == 3 ? 3.5 : 3
+            CATransaction.commit()
         }
     }
 
@@ -232,6 +257,7 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     private func settleRate(_ next: MidgarStagePace) {
         guard next != pace else { return }
         closeStretch()
+        footing.restart()
         pace = next
         metalLink?.preferredFrameRateRange = .single(askedRate)
         #if canImport(UIKit)
