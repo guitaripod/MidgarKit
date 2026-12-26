@@ -56,6 +56,8 @@ public enum MidgarSignal: Sendable, Equatable {
     case labConverted(experiment: String, variant: String)
     /// How far an offer got, namely whether it reached the app, fitted, was seen, opened, pressed and bought, so an offer nobody can see is found.
     case offerStep(campaign: String, step: OfferStepStep)
+    /// How far passing the app on to friends got, namely whether an owner saw their passes, sent one, a friend used and bought, and the owner picked a reward and sent again, so the step where the round stops is found.
+    case passStep(step: PassStepStep)
     /// Why an offer that reached the app was not shown, so a broken one is told from one that is not for you.
     case offerHeld(campaign: String, reason: OfferHeldReason)
     /// Where in the app an offer was seen.
@@ -184,6 +186,11 @@ public enum MidgarSignal: Sendable, Equatable {
         case reached, fits, seen, opened, pressed, bought
     }
 
+    /// The closed set PassStepStep; the worker stores any other value as `other`.
+    public enum PassStepStep: String, Sendable, CaseIterable {
+        case held, sent, claimed, used, bought, ready, picked, again
+    }
+
     /// The closed set OfferHeldReason; the worker stores any other value as `other`.
     public enum OfferHeldReason: String, Sendable, CaseIterable {
         case owned, audience, country, outranked, newHere = "new_here", notSure = "not_sure", signedOut = "signed_out", noMoment = "no_moment", oldVersion = "old_version", noProduct = "no_product", notCheaper = "not_cheaper", noWords = "no_words"
@@ -235,6 +242,7 @@ public enum MidgarSignal: Sendable, Equatable {
         case .labExposed: return "lab.exposed"
         case .labConverted: return "lab.converted"
         case .offerStep: return "offer.step"
+        case .passStep: return "pass.step"
         case .offerHeld: return "offer.held"
         case .offerView: return "offer.view"
         case .offerOpen: return "offer.open"
@@ -244,7 +252,7 @@ public enum MidgarSignal: Sendable, Equatable {
     }
 
     /// Every event name the registry declares.
-    public static let allNames: [String] = ["app.launch", "app.active", "onboarding.complete", "paywall.view", "paywall.purchase", "paywall.checkout", "funnel.step", "portal_open", "impression", "tap", "loaded", "launch", "overlay", "metrics.daily", "metrics.diagnostics", "metrics.exits", "health.crashed", "error.hit", "review.ask", "app.tier", "feature.use", "value.first", "purchase.story", "renewal.off", "lab.exposed", "lab.converted", "offer.step", "offer.held", "offer.view", "offer.open", "offer.close", "offer.story"]
+    public static let allNames: [String] = ["app.launch", "app.active", "onboarding.complete", "paywall.view", "paywall.purchase", "paywall.checkout", "funnel.step", "portal_open", "impression", "tap", "loaded", "launch", "overlay", "metrics.daily", "metrics.diagnostics", "metrics.exits", "health.crashed", "error.hit", "review.ask", "app.tier", "feature.use", "value.first", "purchase.story", "renewal.off", "lab.exposed", "lab.converted", "offer.step", "pass.step", "offer.held", "offer.view", "offer.open", "offer.close", "offer.story"]
 
     /// The props the event sends, without the cohort and the context, which MidgarKit stamps.
     public var props: [String: MidgarSignalValue] {
@@ -315,6 +323,7 @@ public enum MidgarSignal: Sendable, Equatable {
         case .labExposed(let experiment, let variant): return ["experiment": .string(experiment), "variant": .string(variant)]
         case .labConverted(let experiment, let variant): return ["experiment": .string(experiment), "variant": .string(variant)]
         case .offerStep(let campaign, let step): return ["campaign": .string(campaign), "step": .string(step.rawValue)]
+        case .passStep(let step): return ["step": .string(step.rawValue)]
         case .offerHeld(let campaign, let reason): return ["campaign": .string(campaign), "reason": .string(reason.rawValue)]
         case .offerView(let campaign, let place): return ["campaign": .string(campaign), "place": .string(place.rawValue)]
         case .offerOpen(let campaign, let place): return ["campaign": .string(campaign), "place": .string(place.rawValue)]
@@ -353,6 +362,7 @@ public enum MidgarSignal: Sendable, Equatable {
         case .labExposed: return .lifetime
         case .labConverted: return .lifetime
         case .offerStep: return .lifetime
+        case .passStep: return .lifetime
         case .offerHeld: return .lifetime
         case .offerView: return .daily
         case .offerOpen: return .daily

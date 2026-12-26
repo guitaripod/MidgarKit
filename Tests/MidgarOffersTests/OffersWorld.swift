@@ -142,6 +142,10 @@ final class World: @unchecked Sendable {
         lock.withLock { clock.addTimeInterval(seconds) }
     }
 
+    func count(_ signal: MidgarSignal) {
+        lock.withLock { counted.append(signal) }
+    }
+
     /// Lets the wait after launch end.
     func settle() {
         let waiting = lock.withLock {

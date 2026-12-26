@@ -140,7 +140,7 @@ extension MidgarStore {
     }
 
     /// Sandbox and Xcode builds read the ledger's Sandbox environment; production reads Production. The environment is what StoreKit says about this install (`AppTransaction.environment`) unless a transaction already showed a non-production one.
-    private func ledgerUsesSandbox() async -> Bool {
+    func ledgerUsesSandbox() async -> Bool {
         if resolvedEnvironment == nil {
             resolvedEnvironment = await storeKit.appEnvironment()
         }

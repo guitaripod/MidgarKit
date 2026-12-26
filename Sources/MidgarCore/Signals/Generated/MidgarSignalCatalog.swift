@@ -314,6 +314,18 @@ public enum MidgarSignalCatalog {
             isAdoptedOnly: true
         ),
         Entry(
+            name: "pass.step",
+            purpose: "How far passing the app on to friends got, namely whether an owner saw their passes, sent one, a friend used and bought, and the owner picked a reward and sent again, so the step where the round stops is found.",
+            uniqueness: .lifetime,
+            carriesCohort: false,
+            isReserved: false,
+            isStory: false,
+            props: [Prop(name: "step", values: .list(MidgarSignal.PassStepStep.allCases.map(\.rawValue)))],
+            measurements: [],
+            apps: ["app-of-the-dead", "crucible", "double-kick", "dream-eater", "embr", "flaccy", "helia", "living-dex", "master-of-flags", "master-of-inventory", "pay-day", "pixiepocket", "psybeam", "psywave", "sforesight", "solar-beam", "tailscode"],
+            isAdoptedOnly: true
+        ),
+        Entry(
             name: "offer.held",
             purpose: "Why an offer that reached the app was not shown, so a broken one is told from one that is not for you.",
             uniqueness: .lifetime,

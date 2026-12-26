@@ -58,6 +58,7 @@ public final class MidgarOffers {
     private var listeners: [UUID: AsyncStream<Void>.Continuation] = [:]
     private var running: [Task<Void, Never>] = []
     private var foreground: MidgarForegroundObserver?
+    private var lent: MidgarPasses?
 
     /// Creates the app's offers, makes them ``shared`` and starts them.
     ///
@@ -77,8 +78,33 @@ public final class MidgarOffers {
         let offers = MidgarOffers(slug: slug, http: http, shop: shop, surroundings: surroundings)
         shared?.stop()
         shared = offers
+        offers.lendPasses(of: sold)
         offers.start()
         return offers
+    }
+
+    /// Gives the app's owners their passes. A store that cannot say who is asking has none.
+    private func lendPasses(of store: any MidgarOffersShop) {
+        #if DEBUG
+        if let rehearsal = MidgarPassesRehearsal(slug: slug) {
+            return follow(rehearsal.passes)
+        }
+        #endif
+        guard let store = store as? any MidgarPassesShop else {
+            return
+        }
+        follow(MidgarPasses(
+            slug: slug, service: MidgarPassesClient(slug: slug, shop: store), shop: shop, refreshShop: { await store.refresh() },
+            terms: { [weak self] in self?.passes }, surroundings: surroundings
+        ))
+    }
+
+    /// Keeps the passes up to date together with the offers.
+    func follow(_ passes: MidgarPasses) {
+        MidgarPasses.shared?.stop()
+        MidgarPasses.shared = passes
+        lent = passes
+        passes.start()
     }
 
     /// Whether this Debug launch rehearses a campaign (`MIDGAR_OFFERS_REHEARSAL`). A launch staged for screenshots shows no offer unless it does.
@@ -176,6 +202,7 @@ public final class MidgarOffers {
             }
         }
         await evaluate()
+        await lent?.refresh(force: force)
     }
 
     private func settle() {

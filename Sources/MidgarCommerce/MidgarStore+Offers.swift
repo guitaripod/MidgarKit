@@ -1,4 +1,5 @@
 import Foundation
+import MidgarCore
 import MidgarOffers
 
 /// What the offers need from the store: who the person is, what things cost here, and when something was asked for or bought.
@@ -73,5 +74,16 @@ extension MidgarStore: MidgarOffersShop {
                 entry.granted != MidgarEntitlement.Gift.pass.rawValue && (entry.kind == "non_consumable" || Self.activeExpiry(of: entry, at: date) != nil)
             }.map(\.app))
         }
+    }
+}
+
+/// What the passes need besides: calls to the gateway in this person's name, and whether purchases here are Apple's sandbox ones.
+extension MidgarStore: MidgarPassesShop {
+    public func passHTTP() async -> MidgarHTTPClient {
+        ledger.http
+    }
+
+    public func isSandbox() async -> Bool {
+        await ledgerUsesSandbox()
     }
 }
