@@ -21,9 +21,10 @@ public final class MidgarOfferRibbon: UIViewController {
     private weak var screen: UIViewController?
     private weak var header: UIView?
     private weak var ribbon: MidgarOfferRibbonView?
-    private var room: MidgarOfferRibbonRoom?
+    private var room: (any MidgarOfferRibbonMakingRoom)?
     private let isGoodMoment: @MainActor () -> Bool
     private let openPlans: @MainActor (MidgarOffer) -> Void
+    private let makeRoom: (@MainActor (CGFloat, Bool) -> Void)?
     private var scrolling: NSKeyValueObservation?
     private lazy var director = MidgarOfferRibbonDirector(stage: MidgarOfferRibbonDirector.Stage(
         isClear: { [weak self] in self?.isClear ?? false },
@@ -38,10 +39,14 @@ public final class MidgarOfferRibbon: UIViewController {
     ///   - screen: The app's first screen, whose view is loaded.
     ///   - header: A bar of the app's own at the top of the screen, which the ribbon then lands under. Without one it lands under the navigation bar.
     ///   - isGoodMoment: Whether nothing the person does right now should be spoken over, such as a game or a stream. Asked again until it is.
+    ///   - makeRoom: For a screen that lays itself out, such as a SwiftUI one: how tall an empty row to keep at the head of its content, zero when none, and whether the change slides into view. A UIKit screen leaves it out, and its scroll view is moved for it.
     ///   - openPlans: Opens the app's paywall, which shows the same offer.
     @discardableResult
-    public static func attach(to screen: UIViewController, below header: UIView? = nil, isGoodMoment: @escaping @MainActor () -> Bool = { true }, openPlans: @escaping @MainActor (MidgarOffer) -> Void) -> MidgarOfferRibbon {
-        let ribbon = MidgarOfferRibbon(screen: screen, header: header, isGoodMoment: isGoodMoment, openPlans: openPlans)
+    public static func attach(
+        to screen: UIViewController, below header: UIView? = nil, isGoodMoment: @escaping @MainActor () -> Bool = { true },
+        makeRoom: (@MainActor (CGFloat, Bool) -> Void)? = nil, openPlans: @escaping @MainActor (MidgarOffer) -> Void
+    ) -> MidgarOfferRibbon {
+        let ribbon = MidgarOfferRibbon(screen: screen, header: header, isGoodMoment: isGoodMoment, makeRoom: makeRoom, openPlans: openPlans)
         screen.addChild(ribbon)
         screen.view.addSubview(ribbon.view)
         ribbon.settle(in: screen.view)
@@ -49,10 +54,11 @@ public final class MidgarOfferRibbon: UIViewController {
         return ribbon
     }
 
-    private init(screen: UIViewController, header: UIView?, isGoodMoment: @escaping @MainActor () -> Bool, openPlans: @escaping @MainActor (MidgarOffer) -> Void) {
+    private init(screen: UIViewController, header: UIView?, isGoodMoment: @escaping @MainActor () -> Bool, makeRoom: (@MainActor (CGFloat, Bool) -> Void)?, openPlans: @escaping @MainActor (MidgarOffer) -> Void) {
         self.screen = screen
         self.header = header
         self.isGoodMoment = isGoodMoment
+        self.makeRoom = makeRoom
         self.openPlans = openPlans
         super.init(nibName: nil, bundle: nil)
     }
@@ -125,9 +131,16 @@ public final class MidgarOfferRibbon: UIViewController {
         self.ribbon = ribbon
         ribbon.fit(width: min(Self.widest, view.safeAreaLayoutGuide.layoutFrame.width - 2 * Self.margin))
         view.superview?.layoutIfNeeded()
-        room = scroller.flatMap { MidgarOfferRibbonRoom(in: $0, for: view) }
+        room = scroller.flatMap(roomOn)
         ribbon.land { [room] in room?.open() }
         foldWithScrolling()
+    }
+
+    private func roomOn(_ scroller: UIScrollView) -> (any MidgarOfferRibbonMakingRoom)? {
+        guard let makeRoom else {
+            return MidgarOfferRibbonRoom(in: scroller, for: view)
+        }
+        return MidgarOfferRibbonRow(in: scroller, for: view, give: makeRoom)
     }
 
     private func foldWithScrolling() {

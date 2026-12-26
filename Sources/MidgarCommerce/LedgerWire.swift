@@ -24,6 +24,8 @@ struct LedgerEntitlement: Codable, Sendable, Equatable {
     let graceExpiresDate: Double?
     let inGracePeriod: Bool
     let ownership: String?
+    /// `pass`, `reward` or `gift` on something this person was given instead of buying it.
+    let granted: String?
 }
 
 /// The ledger calls, over the app's authorizing HTTP client. Neither call retries inside the client: the store has its own queue and fallbacks.

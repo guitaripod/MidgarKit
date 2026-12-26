@@ -26,7 +26,8 @@ extension MidgarStore {
             case "non_consumable":
                 return MidgarEntitlement(
                     name: name, productID: entry.productId, kind: .nonConsumable, expirationDate: nil,
-                    isInGracePeriod: false, ownership: ownership, sources: .ledger, app: entry.app
+                    isInGracePeriod: false, ownership: ownership, sources: .ledger, app: entry.app,
+                    gift: entry.granted.flatMap(MidgarEntitlement.Gift.init)
                 )
             case "subscription":
                 guard isFresh, let expiry = Self.activeExpiry(of: entry, at: date) else {
@@ -34,7 +35,8 @@ extension MidgarStore {
                 }
                 return MidgarEntitlement(
                     name: name, productID: entry.productId, kind: .subscription, expirationDate: expiry.date,
-                    isInGracePeriod: expiry.isGrace, ownership: ownership, sources: .ledger, app: entry.app
+                    isInGracePeriod: expiry.isGrace, ownership: ownership, sources: .ledger, app: entry.app,
+                    gift: entry.granted.flatMap(MidgarEntitlement.Gift.init)
                 )
             default:
                 return nil

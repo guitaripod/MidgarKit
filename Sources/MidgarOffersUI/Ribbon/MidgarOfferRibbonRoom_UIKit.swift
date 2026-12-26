@@ -1,16 +1,29 @@
 #if canImport(UIKit) && (os(iOS) || os(visionOS))
 import UIKit
 
-/// The room a screen makes for the ribbon. What the screen shows slides down as the ribbon lands, so no button and no word of the app's own lies under it, and slides back once the ribbon is gone.
+/// The room a screen makes for the ribbon while it is out.
+@MainActor
+protocol MidgarOfferRibbonMakingRoom: AnyObject {
+    /// Slides the content down, with the ribbon's landing.
+    func open()
+    /// Follows the ribbon to another height, when the window turns or the words grow.
+    func fit(_ place: UIView)
+    /// How far the ribbon has to move from where it is laid out to stay at the head of the content, as a row of it would.
+    func drift(of place: UIView) -> CGFloat
+    /// Takes the room back once that moves nothing under a finger.
+    func close()
+}
+
+/// Makes room on a UIKit screen, whose scroll view's inset it borrows. What the screen shows slides down as the ribbon lands, so no button and no word of the app's own lies under it, and slides back once the ribbon is gone.
 ///
 /// Only a screen that rests at the top of its content makes room. Further down nothing moves under the reader, and the ribbon lies over the content.
 @MainActor
-final class MidgarOfferRibbonRoom {
+final class MidgarOfferRibbonRoom: MidgarOfferRibbonMakingRoom {
     private static let slide: TimeInterval = 0.34
     private static let dissolve: TimeInterval = 0.24
     private static let look: Duration = .milliseconds(100)
     /// Kept free under the ribbon, for a screen whose content starts right at its top.
-    private static let gap: CGFloat = 8
+    static let gap: CGFloat = 8
 
     private let scroller: UIScrollView
     /// From where the content starts at rest to the top of the ribbon.
@@ -55,7 +68,6 @@ final class MidgarOfferRibbonRoom {
         scroller.layoutIfNeeded()
     }
 
-    /// Follows the ribbon to another height, when the window turns or the words grow.
     func fit(_ place: UIView) {
         let wanted = lead + place.bounds.height + Self.gap
         guard isOpen, closing == nil, place.bounds.height > 0, abs(wanted - height) > 0.5, scroller.contentInset.top >= given else {
@@ -70,7 +82,6 @@ final class MidgarOfferRibbonRoom {
         }
     }
 
-    /// How far the ribbon has to move from where it is laid out to stay at the head of the content, as a row of it would.
     func drift(of place: UIView) -> CGFloat {
         guard isOpen, scroller.contentInset.top >= given, let parent = place.superview else {
             return 0
@@ -134,11 +145,11 @@ final class MidgarOfferRibbonRoom {
         }
     }
 
-    private static func rest(of scroller: UIScrollView) -> CGFloat {
+    static func rest(of scroller: UIScrollView) -> CGFloat {
         -scroller.adjustedContentInset.top
     }
 
-    private static func isAtRest(_ scroller: UIScrollView) -> Bool {
+    static func isAtRest(_ scroller: UIScrollView) -> Bool {
         abs(scroller.contentOffset.y - rest(of: scroller)) < 1
     }
 }

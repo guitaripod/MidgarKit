@@ -13,9 +13,9 @@ extension MidgarStore: MidgarOffersShop {
         configuration.entitlement(of: productID)
     }
 
-    /// The person as their purchases describe them. They are known once StoreKit was read and the ledger answered, since either alone can miss something they paid for: StoreKit a purchase under another Apple Account, the ledger one it was never told of.
+    /// The person as their purchases describe them, and what they were given for good. A friend's pass is neither: they are trying the app, and may be offered it. They are known once StoreKit was read and the ledger answered, since either alone can miss something they paid for: StoreKit a purchase under another Apple Account, the ledger one it was never told of.
     public func offerPerson() async -> MidgarOfferPerson {
-        let held = entitlements
+        let held = entitlements.filter { $0.gift != .pass }
         let lasting = held.filter { $0.kind == .nonConsumable }.map(\.name)
         let rented = held.filter { $0.kind == .subscription }.map(\.name)
         return MidgarOfferPerson(
@@ -70,7 +70,7 @@ extension MidgarStore: MidgarOffersShop {
     private func ownedApps(at date: Date) -> Set<String>? {
         state.ledger.map { snapshot in
             Set(snapshot.entitlements.filter { entry in
-                entry.kind == "non_consumable" || Self.activeExpiry(of: entry, at: date) != nil
+                entry.granted != MidgarEntitlement.Gift.pass.rawValue && (entry.kind == "non_consumable" || Self.activeExpiry(of: entry, at: date) != nil)
             }.map(\.app))
         }
     }

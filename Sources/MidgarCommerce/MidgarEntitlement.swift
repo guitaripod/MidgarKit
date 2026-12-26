@@ -12,6 +12,16 @@ public struct MidgarEntitlement: Sendable, Hashable {
         case familyShared
     }
 
+    /// How this person came by something they did not pay for here.
+    public enum Gift: String, Sendable, Hashable {
+        /// A friend lent it until ``MidgarEntitlement/expirationDate``.
+        case pass
+        /// They picked it for bringing a friend.
+        case reward
+        /// Someone bought it for them.
+        case gift
+    }
+
     /// Where the grant was seen. Both flags mean the ledger and this device agree.
     public struct Sources: OptionSet, Sendable, Hashable {
         public let rawValue: Int
@@ -34,6 +44,8 @@ public struct MidgarEntitlement: Sendable, Hashable {
     public let sources: Sources
     /// The registry slug of the app that sold it, known only from the ledger.
     public let app: String?
+    /// Set when all of it was given: nil as soon as one of the grants of this name was paid for.
+    public internal(set) var gift: Gift?
 
     /// True while the grant is valid at `date`. A non-consumable never lapses; a subscription needs an expiration after `date`.
     func isActive(at date: Date) -> Bool {
@@ -59,7 +71,8 @@ public struct MidgarEntitlement: Sendable, Hashable {
             isInGracePeriod: winner.isInGracePeriod,
             ownership: winner.ownership,
             sources: sources.union(other.sources),
-            app: winner.app ?? other.app ?? app
+            app: winner.app ?? other.app ?? app,
+            gift: gift == nil || other.gift == nil ? nil : winner.gift
         )
     }
 

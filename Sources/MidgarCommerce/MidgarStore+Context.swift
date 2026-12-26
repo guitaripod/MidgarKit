@@ -17,17 +17,17 @@ extension MidgarStore {
         await noteRenewalsOff()
     }
 
-    /// Free until an entitlement was ever held, lapsed after one ended, a trial while every active entitlement is a free introductory period, paid otherwise. Credits and other consumables grant no entitlement, so an install that only bought those stays free.
+    /// Free until an entitlement was ever held, lapsed after one ended, a trial while every active entitlement is a free introductory period or a friend's pass, paid otherwise. A pass that ended leaves the person as free as before it, since nothing they had chosen is gone. Credits and other consumables grant no entitlement, so an install that only bought those stays free.
     func currentTier() -> MidgarSignal.Tier {
         let active = entitlements
         guard !active.isEmpty else {
             return state.hadEntitlement == true ? .lapsed : .free
         }
-        if state.hadEntitlement != true {
+        if state.hadEntitlement != true, active.contains(where: { $0.gift != .pass }) {
             state.hadEntitlement = true
             persist()
         }
-        return active.allSatisfy { trialProducts.contains($0.productID) } ? .trial : .paid
+        return active.allSatisfy { $0.gift == .pass || trialProducts.contains($0.productID) } ? .trial : .paid
     }
 
     /// Tells signals once about each running subscription whose renewal is off. Turning it back on, or the subscription ending, forgets it, so a later change of mind counts again.

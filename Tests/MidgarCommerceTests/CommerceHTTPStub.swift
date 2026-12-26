@@ -140,12 +140,13 @@ final class FakeLedger: @unchecked Sendable {
         expires: Date? = nil,
         grace: Date? = nil,
         inGrace: Bool = false,
-        ownership: String = "PURCHASED"
+        ownership: String = "PURCHASED",
+        granted: String? = nil
     ) -> String {
         let name = entitlement.map { "\"\($0)\"" } ?? "null"
         let expiresText = expires.map { String(Int($0.timeIntervalSince1970 * 1000)) } ?? "null"
         let graceText = grace.map { String(Int($0.timeIntervalSince1970 * 1000)) } ?? "null"
-        return #"{"app":"\#(app)","entitlement":\#(name),"productId":"\#(productId)","kind":"\#(kind)","originalTransactionId":"1","expiresDate":\#(expiresText),"graceExpiresDate":\#(graceText),"inGracePeriod":\#(inGrace),"ownership":"\#(ownership)"}"#
+        return #"{"app":"\#(app)","entitlement":\#(name),"productId":"\#(productId)","kind":"\#(kind)","originalTransactionId":"1","expiresDate":\#(expiresText),"graceExpiresDate":\#(graceText),"inGracePeriod":\#(inGrace),"ownership":"\#(ownership)"\#(granted.map { ",\"granted\":\"\($0)\"" } ?? "")}"#
     }
 
     private func answer(_ request: CapturedRequest) -> StubReply {
