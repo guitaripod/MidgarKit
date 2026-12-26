@@ -1,4 +1,5 @@
 #if canImport(UIKit) && os(iOS)
+import MidgarCore
 import UIKit
 
 /// The small drawings a sidebar marks its items with: a symbol on a tile of its colour, as Settings marks its places,
@@ -175,6 +176,7 @@ final class MidgarSidebarLiveMark: UIView {
                 continue
             }
             let rise = CABasicAnimation(keyPath: "transform.scale.y")
+            rise.preferredFrameRateRange = MidgarFrameRate.drift.range()
             rise.fromValue = 0.3
             rise.toValue = 1
             rise.duration = Self.periods[index]

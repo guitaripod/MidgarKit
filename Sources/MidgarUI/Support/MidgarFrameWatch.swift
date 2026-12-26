@@ -71,6 +71,7 @@ public final class MidgarFrameWatch: NSObject {
     public func start(reportingEvery interval: TimeInterval? = nil) {
         guard link == nil else { return }
         let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.preferredFrameRateRange = MidgarFrameRate.follow.range()
         link.add(to: .main, forMode: .common)
         self.link = link
         guard let interval, interval > 0 else { return }

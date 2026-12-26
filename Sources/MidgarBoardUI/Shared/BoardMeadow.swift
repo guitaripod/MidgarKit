@@ -1,4 +1,5 @@
 #if canImport(QuartzCore)
+import MidgarCore
 import MidgarUI
 import QuartzCore
 
@@ -168,6 +169,7 @@ extension BoardMeadow {
         }
         turn.values = angles
         let hop = CAAnimationGroup()
+        hop.preferredFrameRateRange = MidgarFrameRate.motion.range()
         hop.animations = [round, turn]
         hop.duration = Self.hopDuration
         hop.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
@@ -189,6 +191,7 @@ extension BoardMeadow {
             return
         }
         let sway = CABasicAnimation(keyPath: "transform.rotation.z")
+        sway.preferredFrameRateRange = MidgarFrameRate.drift.range()
         sway.fromValue = -0.012
         sway.toValue = 0.022
         sway.duration = 3.6

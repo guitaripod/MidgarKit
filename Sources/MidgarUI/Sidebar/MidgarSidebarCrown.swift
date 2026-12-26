@@ -1,4 +1,5 @@
 #if canImport(UIKit) && os(iOS)
+import MidgarCore
 import MidgarStage
 import UIKit
 
@@ -301,7 +302,7 @@ final class MidgarSidebarFloor: UIView {
     private func startListening() {
         guard listening == nil else { return }
         let link = CADisplayLink(target: MidgarSidebarFloorEar(self), selector: #selector(MidgarSidebarFloorEar.hear(_:)))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: Self.hearingRate, maximum: Self.hearingRate, preferred: Self.hearingRate)
+        link.preferredFrameRateRange = MidgarFrameRate.ambient.range(on: self)
         link.add(to: .main, forMode: .common)
         listening = link
         hear()
@@ -317,10 +318,6 @@ final class MidgarSidebarFloor: UIView {
     fileprivate func hear() {
         hero?.sound = listen?() ?? .silence
     }
-
-    /// How many times a second a spectrum floor asks for the music. The light eases between answers at the display's
-    /// rate.
-    private static let hearingRate: Float = 30
 
     #if DEBUG
     var heroDraws: Bool { hero.map { !$0.isOutOfSight } ?? false }

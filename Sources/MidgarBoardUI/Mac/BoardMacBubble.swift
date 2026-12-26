@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import MidgarBoard
+import MidgarCore
 import MidgarUI
 
 /// What a row of a conversation can ask of its page.
@@ -500,6 +501,7 @@ extension BoardMacBubble {
     /// Shows for a moment that this is the message the person went to.
     func glow() {
         let glow = CABasicAnimation(keyPath: "opacity")
+        glow.preferredFrameRateRange = MidgarFrameRate.motion.range()
         (glow.fromValue, glow.toValue, glow.duration, glow.autoreverses, glow.repeatCount) = (1, 0.45, 0.22, true, 2)
         layer?.add(glow, forKey: "glow")
     }

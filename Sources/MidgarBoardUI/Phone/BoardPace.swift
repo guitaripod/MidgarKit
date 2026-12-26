@@ -1,4 +1,5 @@
 #if os(iOS) || os(visionOS)
+import MidgarCore
 import UIKit
 
 /// Lets a page grow a little in every frame instead of a lot in one, so that a scroll keeps its pace. It waits while the page scrolls by itself, since such a scroll knows only the place it goes to and a page that grew would have moved it, and while the page is beyond one of its ends and on its way back.
@@ -28,6 +29,7 @@ final class BoardPace {
             return
         }
         let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.preferredFrameRateRange = MidgarFrameRate.follow.range()
         link.add(to: .main, forMode: .common)
         self.link = link
     }

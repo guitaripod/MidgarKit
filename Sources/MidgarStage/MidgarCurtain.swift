@@ -1,4 +1,5 @@
 #if canImport(UIKit) && !os(watchOS) && !os(visionOS)
+import MidgarCore
 import QuartzCore
 import UIKit
 
@@ -42,14 +43,12 @@ extension UIView {
     /// Fades the view to `alpha` with a Core Animation fade asked for the screen's single fastest rate. A
     /// `UIView.animate` names no rate, and over a stage it drags a ProMotion display to 80 for as long as it runs.
     public func fadeAtFullRate(to alpha: CGFloat, over seconds: TimeInterval, completion: (() -> Void)? = nil) {
-        let scene = (self as? UIWindow ?? window)?.windowScene
-        let rate = Float(scene?.screen.maximumFramesPerSecond ?? 60)
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = layer.presentation()?.opacity ?? layer.opacity
         fade.toValue = Float(alpha)
         fade.duration = seconds
         fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        fade.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range(on: self)
         CATransaction.begin()
         CATransaction.setCompletionBlock(completion)
         layer.add(fade, forKey: "midgar.fade")

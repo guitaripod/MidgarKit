@@ -1,5 +1,6 @@
 #if os(iOS) || os(visionOS)
 import MidgarBoard
+import MidgarCore
 import MidgarUI
 import UIKit
 
@@ -272,6 +273,7 @@ extension BoardBubbleView {
     func glow() {
         let target = content?.bubble.text.isEmpty == true && content?.bubble.quote == nil ? pictures : bubble
         let glow = CABasicAnimation(keyPath: "opacity")
+        glow.preferredFrameRateRange = MidgarFrameRate.motion.range()
         (glow.fromValue, glow.toValue, glow.duration, glow.autoreverses, glow.repeatCount) = (1, 0.45, 0.22, true, 2)
         target.layer.add(glow, forKey: "glow")
     }

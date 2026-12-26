@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import MidgarCore
 import MidgarUI
 
 /// How the board moves on the Mac: gently, and only by fading for people who asked for less motion.
@@ -19,6 +20,7 @@ enum BoardMacMotion {
         let rise = CABasicAnimation(keyPath: "transform.translation.y")
         rise.fromValue = isReduced ? 0 : 12
         let entrance = CAAnimationGroup()
+        entrance.preferredFrameRateRange = MidgarFrameRate.motion.range()
         entrance.animations = [fade, rise]
         entrance.duration = isReduced ? 0.25 : 0.4
         entrance.beginTime = CACurrentMediaTime() + delay
@@ -30,6 +32,7 @@ enum BoardMacMotion {
     /// Lets a view fade in where it is.
     static func appear(_ view: NSView) {
         let fade = CABasicAnimation(keyPath: "opacity")
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         (fade.fromValue, fade.duration) = (0, 0.15)
         view.layer?.add(fade, forKey: "appear")
     }

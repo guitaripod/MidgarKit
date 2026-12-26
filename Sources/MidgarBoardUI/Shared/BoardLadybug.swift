@@ -1,4 +1,5 @@
 #if canImport(QuartzCore)
+import MidgarCore
 import MidgarUI
 import QuartzCore
 
@@ -202,6 +203,7 @@ extension BoardLadybug {
                 continue
             }
             let whir = CABasicAnimation(keyPath: "transform.rotation.z")
+            whir.preferredFrameRateRange = MidgarFrameRate.drift.range()
             whir.fromValue = side * 0.12
             whir.toValue = side * 0.55
             whir.duration = 0.045
@@ -215,6 +217,7 @@ extension BoardLadybug {
     func wiggle() {
         for (index, side) in [CGFloat(1), -1].enumerated() {
             let wiggle = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+            wiggle.preferredFrameRateRange = MidgarFrameRate.motion.range()
             wiggle.values = [0, side * 0.22, side * -0.1, side * 0.16, 0]
             wiggle.keyTimes = [0, 0.25, 0.5, 0.75, 1]
             wiggle.duration = 0.7
@@ -231,6 +234,7 @@ extension BoardLadybug {
         part.setValue(angle, forKeyPath: "transform.rotation.z")
         CATransaction.commit()
         let turn = CABasicAnimation(keyPath: "transform.rotation.z")
+        turn.preferredFrameRateRange = MidgarFrameRate.motion.range()
         turn.fromValue = from
         turn.toValue = angle
         turn.duration = duration

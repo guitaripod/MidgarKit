@@ -1,4 +1,5 @@
 #if DEBUG && canImport(UIKit) && !os(tvOS) && !os(visionOS)
+import MidgarCore
 import StoreKit
 import UIKit
 
@@ -175,7 +176,7 @@ private final class FrameMeter: NSObject {
 
     func start() {
         let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
-        link.preferredFrameRateRange = PortalFrameRate.motion
+        link.preferredFrameRateRange = MidgarFrameRate.motion.range()
         link.add(to: .main, forMode: .common)
         self.link = link
     }

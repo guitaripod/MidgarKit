@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+import MidgarCore
 import UIKit
 
 extension PortalColor {
@@ -448,7 +449,7 @@ final class PortalCardView: UIView {
         fade.toValue = 1
         fade.duration = 0.16
         fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        fade.preferredFrameRateRange = PortalFrameRate.motion
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         content.layer.add(fade, forKey: "fadeIn")
     }
 
@@ -545,7 +546,7 @@ final class PortalBackdropView: UIView {
         fade.toValue = colors
         fade.duration = 0.7
         fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        fade.preferredFrameRateRange = PortalFrameRate.motion
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         accentGlow.add(fade, forKey: "accent")
     }
 

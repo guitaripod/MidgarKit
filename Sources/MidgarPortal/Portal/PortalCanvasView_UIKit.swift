@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+import MidgarCore
 import UIKit
 
 /// The portal canvas on iOS, iPadOS, tvOS and visionOS: a plain view that hosts the renderer's
@@ -183,20 +184,9 @@ final class PortalCanvasView: UIView {
         guard displayLink == nil, window != nil else { return }
         Self.warnIfCappedAtSixtyHertz(window)
         let link = CADisplayLink(target: DisplayLinkProxy(self), selector: #selector(DisplayLinkProxy.fire(_:)))
-        link.preferredFrameRateRange = frameRate()
+        link.preferredFrameRateRange = MidgarFrameRate.motion.range(on: self)
         link.add(to: .main, forMode: .common)
         displayLink = link
-    }
-
-    /// One rate, the fastest of the screen the canvas is on, while the canvas moves. A range lets the
-    /// system settle on a rate in between (80 Hz on ProMotion phones), which reads as judder in a pan.
-    private func frameRate() -> CAFrameRateRange {
-        #if os(visionOS)
-        return PortalFrameRate.motion
-        #else
-        guard let screen = window?.windowScene?.screen else { return PortalFrameRate.motion }
-        return PortalFrameRate.single(Float(screen.maximumFramesPerSecond))
-        #endif
     }
 
     private static var checkedHighRefresh = false

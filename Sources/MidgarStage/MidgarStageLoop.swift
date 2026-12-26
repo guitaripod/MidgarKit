@@ -56,7 +56,7 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
             let link = CAMetalDisplayLink(metalLayer: layer)
             link.delegate = self
             link.preferredFrameLatency = 2
-            link.preferredFrameRateRange = Self.single(fastestRate)
+            link.preferredFrameRateRange = .single(fastestRate)
             link.add(to: .current, forMode: .default)
             stateLock.withLock { metalLink = link }
             while RunLoop.current.run(mode: .default, before: .distantFuture) {}
@@ -120,12 +120,6 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
 
     // MARK: On the drawing thread
 
-    /// One rate and no range: asked for 60 to 120, a ProMotion iPhone settles on 80 as soon as anything animates
-    /// over the layer.
-    private static func single(_ rate: Float) -> CAFrameRateRange {
-        CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
-    }
-
     private var askedRate: Float {
         switch pace {
         case .rest: Self.restingRate
@@ -163,7 +157,7 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
             metalLink?.invalidate()
             metalLink = nil
             let link = CADisplayLink(target: self, selector: #selector(plainLinkFired(_:)))
-            link.preferredFrameRateRange = Self.single(askedRate)
+            link.preferredFrameRateRange = .single(askedRate)
             link.add(to: .current, forMode: .default)
             plainLink = link
             MidgarLog.notice("\(label) fell back to a plain display link", category: .ui)
@@ -239,9 +233,9 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         guard next != pace else { return }
         closeStretch()
         pace = next
-        metalLink?.preferredFrameRateRange = Self.single(askedRate)
+        metalLink?.preferredFrameRateRange = .single(askedRate)
         #if canImport(UIKit)
-        plainLink?.preferredFrameRateRange = Self.single(askedRate)
+        plainLink?.preferredFrameRateRange = .single(askedRate)
         #endif
     }
 }

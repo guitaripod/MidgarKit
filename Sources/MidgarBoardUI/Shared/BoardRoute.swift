@@ -1,4 +1,5 @@
 #if canImport(QuartzCore)
+import MidgarCore
 import QuartzCore
 
 /// A way for the ladybug to go: where it is and which way its head points at every step, in a space whose y grows downwards.
@@ -43,6 +44,7 @@ struct BoardRoute: Equatable {
     }
 
     /// The whole way as one animation of a layer's position, rotation and size.
+    @MainActor
     func animation(duration: TimeInterval) -> CAAnimation {
         let position = CAKeyframeAnimation(keyPath: "position")
         position.values = points.map { point in
@@ -57,6 +59,7 @@ struct BoardRoute: Equatable {
         let scale = CAKeyframeAnimation(keyPath: "transform.scale")
         scale.values = scales
         let group = CAAnimationGroup()
+        group.preferredFrameRateRange = MidgarFrameRate.motion.range()
         group.animations = [position, rotation, scale]
         group.duration = duration
         return group

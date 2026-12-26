@@ -169,8 +169,7 @@ final class MidgarSidebarDragProbe: NSObject {
     func start(on screen: UIScreen?, _ tick: @escaping (MidgarSidebarDragProbe) -> Void) {
         self.tick = tick
         let link = CADisplayLink(target: self, selector: #selector(fire(_:)))
-        let rate = Float(screen?.maximumFramesPerSecond ?? 60)
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
+        link.preferredFrameRateRange = MidgarFrameRate.motion.range(fastest: Float(screen?.maximumFramesPerSecond ?? 60))
         link.add(to: .main, forMode: .common)
         self.link = link
     }

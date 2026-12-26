@@ -1,4 +1,5 @@
 #if canImport(UIKit) && os(iOS)
+import MidgarCore
 import UIKit
 
 /// Holds the display at its single fastest rate while the panel moves. A spring that names no rate is shown at 48, 60
@@ -17,9 +18,8 @@ final class MidgarSidebarPace {
             return
         }
         guard link == nil else { return }
-        let rate = Float(screen?.maximumFramesPerSecond ?? 60)
         let link = CADisplayLink(target: MidgarSidebarPaceTick(owner: self), selector: #selector(MidgarSidebarPaceTick.tick(_:)))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
+        link.preferredFrameRateRange = MidgarFrameRate.motion.range(fastest: Float(screen?.maximumFramesPerSecond ?? 60))
         link.add(to: .main, forMode: .common)
         self.link = link
     }

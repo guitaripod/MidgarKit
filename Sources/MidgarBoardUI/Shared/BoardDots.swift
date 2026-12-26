@@ -1,4 +1,5 @@
 #if canImport(QuartzCore)
+import MidgarCore
 import QuartzCore
 
 /// Three dots that breathe while somebody writes.
@@ -30,6 +31,7 @@ final class BoardDots {
             return
         }
         let breath = CABasicAnimation(keyPath: "opacity")
+        breath.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         breath.fromValue = 1
         breath.toValue = 0.25
         breath.duration = 0.66
