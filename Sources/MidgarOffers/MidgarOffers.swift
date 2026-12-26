@@ -48,7 +48,7 @@ public final class MidgarOffers {
     private var person: MidgarOfferPerson?
     private var quotes: [String: MidgarOfferQuote]?
     private var hadRibbon = false
-    private var isSettled = false
+    private(set) var isSettled = false
     private var shownThisRun: Set<String> = []
     private var openedThisRun: [String: MidgarOfferPlace] = [:]
     private var told: Set<String> = []
@@ -358,7 +358,7 @@ public final class MidgarOffers {
 
     // MARK: Counting
 
-    /// Counts what became of every campaign that reached this install, once each.
+    /// Counts what became of every campaign that reached this install, once each. The reasons are for whoever does not get to see an offer, so an install that saw it gives none once it bought the thing or had its last ribbon.
     private func report() {
         for campaign in document?.campaigns ?? [] {
             guard let verdict = resolution.verdicts[campaign.id], verdict != .over else {
@@ -372,17 +372,21 @@ public final class MidgarOffers {
                 continue
             case .held(.owned) where isLate(campaign):
                 signal(.offerHeld(campaign: campaign.id, reason: .ownedLate), about: campaign)
-            case .held(let reason):
+            case .held(let reason) where !hasSeen(campaign):
                 signal(.offerHeld(campaign: campaign.id, reason: reason), about: campaign)
-            case .over, .waiting:
+            case .held, .over, .waiting:
                 continue
             }
         }
     }
 
+    private func hasSeen(_ campaign: MidgarCampaign) -> Bool {
+        memory.record(campaign.id)?.firstSeen != nil
+    }
+
     /// True when the person was shown a price for something they turn out to have had all along. It must never happen, so it is counted by a name of its own.
     private func isLate(_ campaign: MidgarCampaign) -> Bool {
-        memory.record(campaign.id).map { $0.firstSeen != nil && !$0.isSettled } ?? false
+        hasSeen(campaign) && memory.record(campaign.id)?.isSettled != true
     }
 
     /// Sends a signal once per run. A draft is his alone, so nothing about it is counted.

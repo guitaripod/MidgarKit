@@ -123,6 +123,8 @@ final class World: @unchecked Sendable {
     private var isAwake = false
     var isTestInstall = false
     var device = testDevice
+    /// Takes every signal as well, when a test wants to see what leaves the phone.
+    var counter: MidgarSignals?
 
     init(shop: FakeShop = FakeShop()) {
         self.shop = shop
@@ -184,7 +186,10 @@ final class World: @unchecked Sendable {
         around.device = { [unowned self] in device }
         around.now = { [unowned self] in now }
         around.sleep = { [unowned self] _ in await sleep() }
-        around.signal = { [unowned self] signal in lock.withLock { counted.append(signal) } }
+        around.signal = { [unowned self] signal in
+            lock.withLock { counted.append(signal) }
+            await counter?.send(signal)
+        }
         around.isTestInstall = { [unowned self] in isTestInstall }
         around.open = { Data(base64Encoded: $0) ?? Data() }
         around.directory = directory
@@ -212,6 +217,20 @@ final class OffersStub: URLProtocol {
     }
 
     static let answers = Answers()
+
+    static func body(of request: URLRequest) -> Data? {
+        guard request.httpBody == nil, let stream = request.httpBodyStream else {
+            return request.httpBody
+        }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4_096)
+        while case let count = stream.read(&buffer, maxLength: buffer.count), count > 0 {
+            data.append(buffer, count: count)
+        }
+        return data
+    }
 
     override class func canInit(with request: URLRequest) -> Bool { request.url?.host?.hasSuffix(".offers-stub.test") ?? false }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }

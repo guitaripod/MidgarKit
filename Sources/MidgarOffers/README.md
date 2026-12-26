@@ -54,4 +54,4 @@ A Debug build launched with `MIDGAR_OFFERS_REHEARSAL` set to a campaign, as the 
 - `<Application Support>/Midgar/offers-<slug>.jws`: the last good document. It is verified again on every read, and the lowest version accepted is kept apart from it.
 - `<Application Support>/Midgar/offers-memory-<slug>.json`: when an offer was first seen, how often, and whether its ribbon is done. Forgotten 90 days after the campaign is gone. It never leaves the device.
 
-Tests: `swift test --filter MidgarOffersTests`. `services/offers/test/served.json` is the document both sides are held to.
+Tests: `swift test --filter MidgarOffersTests`. `services/offers/test/served.json` is the document both sides are held to, and `services/offers/test/installs.json` what 200 installs count. `OwnerColdStartTests` in MidgarCommerceTests opens an owner's fresh install 200 times on a quick, a slow and a cut network and watches that no price is ever drawn.

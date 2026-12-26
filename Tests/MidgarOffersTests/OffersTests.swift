@@ -32,7 +32,7 @@ import Testing
             .offerStep(campaign: "winter", step: .reached), .offerStep(campaign: "winter", step: .fits), .offerStep(campaign: "winter", step: .seen),
             .offerStep(campaign: "winter", step: .opened), .offerStep(campaign: "winter", step: .pressed), .offerStep(campaign: "winter", step: .bought),
             .offerView(campaign: "winter", place: .ribbon), .offerView(campaign: "winter", place: .paywall), .offerOpen(campaign: "winter", place: .ribbon),
-            .offerStory(place: .ribbon, showingsBefore: .two, since: .sameDay), .offerHeld(campaign: "winter", reason: .owned)
+            .offerStory(place: .ribbon, showingsBefore: .two, since: .sameDay)
         ]
         #expect(await eventually { world.signals.count >= expected.count })
         #expect(world.signals.count == expected.count)
@@ -131,8 +131,9 @@ import Testing
         app.didShow(try #require(app.offer(at: .crown)), at: .crown)
         world.shop.say(.bought(productID: Goods.regular))
         world.shop.become(MidgarOfferPerson(tier: .owner, isKnown: true, owns: ["pro"], country: "FI"))
-        #expect(await eventually { world.signals.contains(.offerHeld(campaign: "winter", reason: .owned)) })
-        #expect(!world.signals.contains(.offerHeld(campaign: "winter", reason: .ownedLate)))
+        #expect(await eventually { app.resolution.verdicts["winter"] == .held(.owned) })
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(!world.signals.contains { $0.name == "offer.held" })
         #expect(!world.signals.contains(.offerStep(campaign: "winter", step: .bought)))
     }
 
