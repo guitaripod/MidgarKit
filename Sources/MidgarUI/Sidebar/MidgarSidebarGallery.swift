@@ -72,6 +72,7 @@ enum MidgarSidebarGallery {
             ]),
             MidgarSidebarSection(id: "server", title: "Crucible Server", items: [
                 MidgarSidebarItem(id: "server", kind: .status(MidgarSidebarStatus(symbol: "server.rack", health: .good, title: "arch", status: "Ready · Pennyroyal", tallies: ["1,284 episodes matched", "37 recaps written"]))),
+                MidgarSidebarItem(id: "passes", kind: .status(MidgarSidebarStatus(symbol: "gift", title: "Pass it on", status: "2 to give", tallies: ["1 friend kept it"], ring: MidgarRingLook(own: MidgarHeroColor(hex: 0xE5A00D), friends: [MidgarHeroColor(hex: 0xFF5D8F)], hasRoom: true)))),
                 MidgarSidebarItem(id: "trouble", kind: .status(MidgarSidebarStatus(symbol: "creditcard", health: .trouble, title: "Credits", status: "None left", isAlarming: true))),
                 MidgarSidebarItem(id: "offer", kind: .offer(MidgarSidebarOffer(symbol: "sparkles", title: "Skips that land exactly", body: "And a Previously On before you press play. Free, in about two minutes.", action: "Set Up", tint: MidgarColor(hex: 0xE5A00D)))),
                 MidgarSidebarItem(id: "write", kind: .standing(MidgarSidebarStanding(title: "Report a Bug") { standingCard(follow: $0) })),

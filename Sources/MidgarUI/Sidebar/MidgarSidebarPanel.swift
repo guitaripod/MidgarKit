@@ -52,13 +52,13 @@ final class MidgarSidebarPanel: UIView {
     var isShowing = false {
         didSet {
             guard isShowing != oldValue else { return }
-            for mark in liveMarks.allObjects { mark.settle() }
+            for mover in movers.allObjects { (mover as? any MidgarSidebarMover)?.settle() }
             crown.panelShows = isShowing
             floor.panelShows = isShowing
         }
     }
 
-    private let liveMarks = NSHashTable<MidgarSidebarLiveMark>.weakObjects()
+    private let movers = NSHashTable<AnyObject>.weakObjects()
     private let stages = NSHashTable<MidgarSidebarPremiumCell>.weakObjects()
     private let crown = MidgarSidebarCrown()
     private let floor = MidgarSidebarFloor()
@@ -274,12 +274,12 @@ final class MidgarSidebarPanel: UIView {
     }
 
     /// A live mark on the panel, moved only while the panel shows.
-    func watch(_ mark: MidgarSidebarLiveMark) {
-        liveMarks.add(mark)
+    func watch(_ mover: any MidgarSidebarMover) {
+        movers.add(mover)
     }
 
-    func forget(_ mark: MidgarSidebarLiveMark) {
-        liveMarks.remove(mark)
+    func forget(_ mover: any MidgarSidebarMover) {
+        movers.remove(mover)
     }
 
     /// Fades the list where rows pass under the head and past the foot, each edge only as far as there is more to

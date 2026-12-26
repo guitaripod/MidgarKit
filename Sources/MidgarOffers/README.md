@@ -43,6 +43,25 @@ Buying needs no call. `MidgarStore` tells the offers when a product was asked fo
 
 `MidgarShelf` reads what a product unlocks from its name: `<bundle id>.shelf.<entitlement>.<name>` for the buyer, `<bundle id>.gift.<entitlement>` for a friend. `MidgarStoreConfiguration` accepts only entitlements one of the app's own products unlocks, so no name can invent one.
 
+## Passes
+
+Whoever owns an app may lend it. A friend opens the link, has everything in the app for a while, and if they buy it within that time or after, the giver picks one of my other apps to keep. `services/offers` decides all of it; the app only asks and shows.
+
+`MidgarOffers.configure` makes `MidgarPasses.shared`, so there is nothing to set up. While passes are switched off for an app (they are until I turn them on in Libra) it asks nothing and shows nothing. The pages are in MidgarPortal behind `MidgarPassDoor`, and an app says only when:
+
+```swift
+if MidgarPassDoor.open(url) { return }                   // a link that opened the app
+MidgarPassDoor.presentInvitation()                       // in sceneDidBecomeActive: a pass nobody answered yet
+await MidgarPassDoor.presentAfterPurchase()              // once the paywall is gone, after a purchase and not after a restore
+cards.append(MidgarPassDoor.sidebarItem())               // the owner's ring; reload on MidgarPasses.didChange
+MidgarPassDoor.open(sidebarItem: item.id)
+```
+
+- A friend's pass counts as a trial, a picked reward as owned for good (`MidgarStore` reads both from the ledger).
+- The friend's name stays on the giver's phone. The giver's name travels in the part of the link after `#`, which no server is sent.
+- A problem that is final (`isFinal`: used, taken back, another app's) puts the invitation away; any other leaves it for another try.
+- `MIDGAR_PASSES_REHEARSAL=owner|round|none|friend` in a Debug build plays the service, so every page can be seen before passes are on, and `MIDGAR_PASSES_PAGE=passes|bought|send|pick|invitation` opens one of them in an app that calls `MidgarPassDoor.rehearse()`.
+
 ## Drafts
 
 A test install can turn on drafts in the inspector (`showDrafts(_:)`). It then reads `/v1/offers/<app>/test`, which also holds what he has not published. Off by default, never on outside a test install, and nothing about a draft is counted.

@@ -79,7 +79,7 @@ enum MidgarSidebarMarks {
 /// off; shut, the panel keeps it still, so nothing animates out of sight.
 @available(iOS 17.0, *)
 @MainActor
-final class MidgarSidebarLiveMark: UIView {
+final class MidgarSidebarLiveMark: UIView, MidgarSidebarMover {
     /// Whether the mark moves whatever the setting says, for render tests; nil follows Reduce Motion.
     static var movesOverride: Bool?
 
@@ -156,15 +156,6 @@ final class MidgarSidebarLiveMark: UIView {
         settle()
     }
 
-    private func enclosingPanel() -> MidgarSidebarPanel? {
-        var view = superview
-        while let current = view {
-            if let panel = current as? MidgarSidebarPanel { return panel }
-            view = current.superview
-        }
-        return nil
-    }
-
     /// Moves the mark while it is on a showing panel and motion is welcome, and holds it still otherwise.
     @objc func settle() {
         let moves = (Self.movesOverride ?? !UIAccessibility.isReduceMotionEnabled) && window != nil && !isHidden && panel?.isShowing == true
@@ -190,6 +181,27 @@ final class MidgarSidebarLiveMark: UIView {
 
     override var isHidden: Bool {
         didSet { settle() }
+    }
+}
+
+/// Something on the panel that moves by itself, and only while the panel shows.
+@available(iOS 17.0, *)
+@MainActor
+protocol MidgarSidebarMover: AnyObject {
+    /// Moves or holds still, as the panel and the person's settings are now.
+    func settle()
+}
+
+@available(iOS 17.0, *)
+extension UIView {
+    /// The panel the view stands on.
+    func enclosingPanel() -> MidgarSidebarPanel? {
+        var view = superview
+        while let current = view {
+            if let panel = current as? MidgarSidebarPanel { return panel }
+            view = current.superview
+        }
+        return nil
     }
 }
 #endif

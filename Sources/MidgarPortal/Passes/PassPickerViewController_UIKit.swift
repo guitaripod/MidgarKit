@@ -133,15 +133,16 @@ private final class PassAppCell: UITableViewCell {
 
     private static let side: CGFloat = 48
 
+    /// Every row keeps the mark's room, so choosing one never wraps its words anew.
     var isChosen = false {
         didSet {
-            accessoryType = isChosen ? .checkmark : .none
-            tintColor = MidgarTheme.current.uiAccent
+            tintColor = isChosen ? MidgarTheme.current.uiAccent : .clear
             accessibilityTraits = isChosen ? [.button, .selected] : .button
         }
     }
 
     func show(_ app: MidgarApp, isChosen: Bool) {
+        accessoryType = .checkmark
         name.text = app.shortName
         line.text = app.tagline ?? app.genre
         line.isHidden = line.text == nil

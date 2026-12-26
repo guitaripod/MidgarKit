@@ -358,12 +358,15 @@ public struct MidgarSidebarStatus: Hashable, Sendable {
     public var spokenLabel: String
     /// The tile's colour: nil draws it in the accent.
     public var tint: MidgarColor?
+    /// The person's ring of light, turning in the tile's place: one strand for them and one for each friend they brought. The words say the same, since VoiceOver hears nothing of it.
+    public var ring: MidgarRingLook?
 
     public init(
         symbol: String, health: Health? = nil, title: String, status: String, isAlarming: Bool = false, tallies: [String] = [],
-        spokenLabel: String? = nil, tint: MidgarColor? = nil
+        spokenLabel: String? = nil, tint: MidgarColor? = nil, ring: MidgarRingLook? = nil
     ) {
         self.tint = tint
+        self.ring = ring
         self.symbol = symbol
         self.health = health
         self.title = title

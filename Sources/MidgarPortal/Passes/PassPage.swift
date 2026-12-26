@@ -18,8 +18,8 @@ struct PassPage: Equatable {
 
     let headline: String
     let body: String
-    /// How many friends kept the app, in words beside the ring that shows it.
-    let kept: String?
+    /// The line under the headline: how many friends kept the app, in words beside the ring that shows it, or how many passes are left where the friends are the news.
+    let note: String?
     let canSend: Bool
     /// The pass an app may be picked for.
     let ready: String?
@@ -32,9 +32,12 @@ struct PassPage: Equatable {
     ///   - facts: What is known of the other apps, for a reward's name and colour.
     init(_ standing: MidgarPassStanding, app: String, own: MidgarHeroColor, isAfterPurchase: Bool, facts: PassAppFacts, locale: Locale = .autoupdatingCurrent) {
         let days = Self.days(standing.days, locale)
-        headline = isAfterPurchase && standing.left > 0 ? PassStrings.comesWith(standing.left) : standing.left > 0 ? PassStrings.toGive(standing.left) : PassStrings.allOut
+        let friends = standing.kept > 0 ? PassStrings.kept(standing.kept) : nil
+        let passes = standing.left == 0 ? PassStrings.allOut : isAfterPurchase ? PassStrings.comesWith(standing.left) : PassStrings.toGive(standing.left)
+        let isNews = friends != nil && !isAfterPurchase && (standing.left == 0 || !standing.ready.isEmpty)
+        headline = isNews ? friends ?? passes : passes
+        note = isNews ? passes : friends
         body = standing.days > 0 ? PassStrings.promise(app, for: days) : ""
-        kept = standing.kept > 0 ? PassStrings.kept(standing.kept) : nil
         canSend = standing.left > 0
         ready = standing.ready.first?.id
         rows = standing.passes.map { pass in
@@ -52,6 +55,17 @@ struct PassPage: Equatable {
             pass.reward.flatMap(facts.color) ?? MidgarRingLook.friendColors[index % MidgarRingLook.friendColors.count]
         }
         return MidgarRingLook(own: own, friends: friends, hasRoom: standing.left > 0)
+    }
+
+    /// The passes in one short line: an app that waits to be picked before how many are left.
+    static func summary(_ standing: MidgarPassStanding) -> String {
+        if !standing.ready.isEmpty { return PassStrings.pick }
+        return standing.left > 0 ? PassStrings.left(standing.left) : PassStrings.allOut
+    }
+
+    /// What the ring beside ``summary(_:)`` shows, in words.
+    static func summaryTallies(_ standing: MidgarPassStanding) -> [String] {
+        standing.kept > 0 ? [PassStrings.kept(standing.kept)] : []
     }
 
     private static func line(_ pass: MidgarPass, _ facts: PassAppFacts, _ locale: Locale) -> String {
@@ -95,6 +109,9 @@ struct PassAppFacts: Equatable {
         return PassAppFacts(known.apps.merging(PassAppFacts(cached).apps) { $1 }.map(\.value))
     }
 
+    /// ``known`` as it was when first asked for, for a place drawn again and again. Reading the catalogue takes a file.
+    static let remembered = known
+
     func name(_ slug: String) -> String? {
         apps[slug]?.shortName
     }
@@ -107,9 +124,14 @@ struct PassAppFacts: Equatable {
 /// The app that shows these pages.
 @MainActor
 enum PassHost {
+    /// The name under the app's icon, in the letters the catalogue writes it with.
     static var name: String {
         let info = Bundle.main.object(forInfoDictionaryKey:)
-        return info("CFBundleDisplayName") as? String ?? info("CFBundleName") as? String ?? ProcessInfo.processInfo.processName
+        let name = info("CFBundleDisplayName") as? String ?? info("CFBundleName") as? String ?? ProcessInfo.processInfo.processName
+        guard let known = MidgarPasses.shared.flatMap({ PassAppFacts.remembered.name($0.slug) }), known.caseInsensitiveCompare(name) == .orderedSame else {
+            return name
+        }
+        return known
     }
 
     static var color: MidgarHeroColor {

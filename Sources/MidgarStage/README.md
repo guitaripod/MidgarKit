@@ -6,6 +6,15 @@ The rules behind it were measured on Solar Beam's opening and Master of Flags' g
 
 Used by Double Kick's opening. Solar Beam's opening predates it and still carries its own copy (`SolarBeamOpening`).
 
+## Ring
+
+`MidgarRingView(label:look:isAmbient:)` (UIKit on iPhone, iPad and Apple TV, AppKit on the Mac) is the ring of light on every page about passing an app on: one strand for its owner and one for each friend who kept the app, at most eight. A light leaves, goes round and comes back, and its return is the next departure, so a lap has no seam (`MidgarRingTests` compares the first picture with the one a lap later). The strands are drawn from a table worked out once per look; `MidgarRingLook.hasRoom` leaves a place for one more.
+
+- `look` may change at any time: a strand that joins grows in. `pulse()` swells once, as when a pass sets out. `turns(under:)` lets a finger turn it, and it runs on when the finger lifts.
+- It asks for the display's full rate only while something changes and for 30 a second at rest. `isAmbient` is for a ring beside something else, such as the card in the sidebar: slow, small, never above 30, and one still picture in Low Power Mode.
+- Under Reduce Motion it draws one picture and holds it. Out of sight (`isOutOfSight`), covered or in the background it draws nothing.
+- It says nothing to VoiceOver. Whoever shows it says the same in words beside it.
+
 ## Hero
 
 The moving picture at the top of a paywall or an offer, one engine for every app: `MidgarHeroView` (UIKit on iPhone, iPad and Apple TV; AppKit on the Mac from macOS 14) and `MidgarHero` for SwiftUI, which shows one settled picture of the same hero where no stage runs (visionOS, iOS 16, macOS 13). An app tells its hero apart with two things:

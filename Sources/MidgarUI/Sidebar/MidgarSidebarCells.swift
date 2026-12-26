@@ -356,6 +356,7 @@ final class MidgarSidebarCapsule: UIView {
 @available(iOS 17.0, *)
 final class MidgarSidebarStatusCell: MidgarSidebarCardCell {
     private let tile = MidgarSidebarTile()
+    private let ring = MidgarSidebarRingTile()
     private let titleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardTitle, MidgarSidebarStyle.label, lines: 1)
     private let statusLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.secondaryLabel, lines: 2)
     private let talliesLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.tertiaryLabel, lines: 2)
@@ -368,7 +369,7 @@ final class MidgarSidebarStatusCell: MidgarSidebarCardCell {
         text.axis = .vertical
         text.spacing = MidgarSidebarStyle.cardLineSpacing
         clearsLock = text
-        for view in [tile, text, chevron] {
+        for view in [tile, ring, text, chevron] {
             row.addArrangedSubview(view)
         }
         row.spacing = MidgarSidebarStyle.cardSpacing
@@ -389,6 +390,8 @@ final class MidgarSidebarStatusCell: MidgarSidebarCardCell {
 
     func show(_ status: MidgarSidebarStatus, lockedLabel: String?) {
         tile.show(symbol: status.symbol, health: status.health, tint: status.tint)
+        tile.isHidden = status.ring != nil
+        ring.show(status.ring)
         titleLabel.text = status.title
         statusLabel.text = status.status
         statusLabel.textColor = status.isAlarming ? MidgarSidebarStyle.destructive : MidgarSidebarStyle.secondaryLabel

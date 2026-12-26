@@ -15,6 +15,7 @@ final class PassHeroView: UIView {
     private let note = PassHeroView.label(.subheadline, color: UIColor(white: 1, alpha: 0.62))
     private let body = PassHeroView.label(.callout, color: UIColor(white: 1, alpha: 0.74))
     private let problem = PassHeroView.label(.subheadline, color: UIColor(red: 1, green: 0.72, blue: 0.42, alpha: 1))
+    private let words: UIStackView
     private lazy var ringHeight = ring.heightAnchor.constraint(equalToConstant: Self.tallestRing)
 
     private static let tallestRing: CGFloat = 300
@@ -22,11 +23,11 @@ final class PassHeroView: UIView {
 
     init(ring look: MidgarRingLook, label: String) {
         ring = MidgarRingView(label: label, look: look)
+        words = UIStackView(arrangedSubviews: [headline, note, body, problem, primary, secondary])
         super.init(frame: .zero)
-        let words = UIStackView(arrangedSubviews: [headline, note, body, problem, primary, secondary])
+        preservesSuperviewLayoutMargins = true
         words.axis = .vertical
         words.spacing = 10
-        words.setCustomSpacing(6, after: headline)
         words.setCustomSpacing(22, after: body)
         words.setCustomSpacing(16, after: problem)
         for view in [ring, words] {
@@ -59,6 +60,7 @@ final class PassHeroView: UIView {
         self.headline.text = headline
         self.body.text = body
         self.body.isHidden = body.isEmpty
+        words.setCustomSpacing(body.isEmpty && note == nil ? 22 : 6, after: self.headline)
         self.note.text = note
         self.note.isHidden = note == nil
         complain(nil)
@@ -80,12 +82,13 @@ final class PassHeroView: UIView {
     }
 
     private static func label(_ style: MidgarTextStyle, color: UIColor) -> UILabel {
-        let label = UILabel()
+        let label = PassBalancedLabel()
         label.font = MidgarTheme.current.uiFont(style)
         label.adjustsFontForContentSizeCategory = true
         label.textColor = color
         label.textAlignment = .center
         label.numberOfLines = 0
+        label.lineBreakMode = .byWordWrapping
         return label
     }
 
@@ -109,6 +112,37 @@ final class PassHeroView: UIView {
         button.titleLabel?.textAlignment = .center
         button.configurationUpdateHandler = { $0.alpha = $0.isHighlighted ? 0.7 : 1 }
         return button
+    }
+}
+
+/// Centred words on lines of about the same length, so no language leaves its last word alone on a line.
+@available(iOS 17.0, *)
+final class PassBalancedLabel: UILabel {
+    override func drawText(in rect: CGRect) {
+        super.drawText(in: rect.insetBy(dx: (rect.width - Self.width(of: attributedText, within: rect.width)) / 2, dy: 0))
+    }
+
+    /// The narrowest width that takes no more lines than `most` does.
+    static func width(of text: NSAttributedString?, within most: CGFloat) -> CGFloat {
+        guard let text, text.length > 0, most > 1 else { return most }
+        let words = wrapping(text)
+        let height = { (width: CGFloat) in words.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, context: nil).height }
+        let tallest = height(most) + 0.5
+        var narrow = most / 2, wide = most
+        while wide - narrow > 2 {
+            let middle = (narrow + wide) / 2
+            if height(middle) <= tallest { wide = middle } else { narrow = middle }
+        }
+        return min(most, wide.rounded(.up) + 1)
+    }
+
+    /// `text` set to wrap by words, since a label's own text says to cut the line off, and is then measured as one line however narrow it gets.
+    private static func wrapping(_ text: NSAttributedString) -> NSAttributedString {
+        let words = NSMutableAttributedString(attributedString: text)
+        let style = (text.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)?.mutableCopy() as? NSMutableParagraphStyle ?? NSMutableParagraphStyle()
+        style.lineBreakMode = .byWordWrapping
+        words.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: words.length))
+        return words
     }
 }
 

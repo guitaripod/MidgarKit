@@ -96,6 +96,10 @@ enum MidgarSidebarStyle {
     static let progressTrack = UIColor.black.withAlphaComponent(0.45)
     static let tileSide: CGFloat = 44
     static let tileRadius: CGFloat = 12
+    static let ringTileSide: CGFloat = 60
+    static let ringTileRadius: CGFloat = 16
+    /// The dark a ring of light turns on, the same in either appearance.
+    static let ringGround = UIColor(red: 0.035, green: 0.035, blue: 0.055, alpha: 1)
     static let tileFill = 0.16
     static let tileSymbol = UIImage.SymbolConfiguration(pointSize: 19, weight: .semibold)
     static let ringSide: CGFloat = 16

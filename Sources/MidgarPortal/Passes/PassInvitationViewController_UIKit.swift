@@ -9,7 +9,7 @@ import UIKit
 @MainActor
 final class PassInvitationViewController: PassPageController {
     private let passes: MidgarPasses
-    private let invitation: MidgarPassInvitation
+    let invitation: MidgarPassInvitation
 
     init(_ passes: MidgarPasses, invitation: MidgarPassInvitation) {
         self.passes = passes

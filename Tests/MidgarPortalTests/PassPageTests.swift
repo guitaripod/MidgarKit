@@ -2,6 +2,9 @@ import Foundation
 import MidgarOffers
 import MidgarStage
 import Testing
+#if os(iOS)
+import UIKit
+#endif
 @testable import MidgarPortal
 
 private let own = MidgarHeroColor(hex: 0x4F7BFF)
@@ -42,7 +45,16 @@ struct PassPageTests {
     func picking() {
         let page = page(left: 1, [pass("a", .used), pass("b", .ready, label: "Mum")])
         #expect(page.ready == "b" && page.canSend && page.rows[1].name == "Mum")
-        #expect(page.kept == "1 friend kept it")
+        #expect(page.headline == "1 friend kept it" && page.note == "1 pass to give")
+    }
+
+    @Test("friends who kept the app are the headline once the passes are out, and a line under what is left before")
+    func news() {
+        let all = page(left: 0, [pass("a", .bought), pass("b", .picked, reward: "helia"), pass("c", .sent)])
+        #expect(all.headline == "2 friends kept it" && all.note == "Your passes are all out")
+        let some = page(left: 2, [pass("a", .bought)])
+        #expect(some.headline == "2 passes to give" && some.note == "1 friend kept it")
+        #expect(page(left: 1).note == nil)
     }
 
     @Test("the ring has a strand for every friend who kept the app, in the colour of the app it brought, and room while a pass is left")
@@ -67,3 +79,32 @@ struct PassPageTests {
         #expect(words.allSatisfy { !$0.isEmpty } && Set(words).count == words.count)
     }
 }
+
+#if os(iOS)
+@Suite("Words on lines of one length")
+@MainActor
+struct PassBalancedLabelTests {
+    @Test("the lines get shorter and never more, also for a label's own text, which says to cut lines off", arguments: [CGFloat(240), 330, 361, 402])
+    func balance(width: CGFloat) throws {
+        let label = UILabel()
+        label.numberOfLines = 0
+        label.font = .systemFont(ofSize: 16)
+        label.text = "A friend gets Flaccy for 30 days, with everything open. If they keep it, you pick one of my apps to keep."
+        let height = { (width: CGFloat) in label.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height }
+        let balanced = PassBalancedLabel.width(of: label.attributedText, within: width)
+        #expect(balanced <= width && balanced > width / 2)
+        #expect(height(balanced) == height(width))
+        let untouched = PassBalancedLabel.width(of: nil, within: width)
+        #expect(untouched == width)
+    }
+
+    @Test("words that fit on one line are never broken")
+    func oneLine() {
+        let label = UILabel()
+        label.font = .systemFont(ofSize: 28, weight: .bold)
+        label.text = "2 friends kept it"
+        let balanced = PassBalancedLabel.width(of: label.attributedText, within: 361)
+        #expect(balanced >= label.intrinsicContentSize.width.rounded(.down) && balanced <= 361)
+    }
+}
+#endif

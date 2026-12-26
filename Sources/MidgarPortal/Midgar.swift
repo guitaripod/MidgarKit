@@ -62,9 +62,14 @@ public enum Midgar {
     static func topViewController() -> UIViewController? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
-        let root = scene?.windows.first(where: \.isKeyWindow)?.rootViewController
-            ?? scene?.windows.first?.rootViewController
-        return root.map(topMost)
+        return scene.flatMap(standingWindow)?.rootViewController.map(topMost)
+    }
+
+    /// The window the app itself stands in. A window laid over it, such as one that covers a start, may be the key one for a moment and takes whatever is presented on it away with it.
+    @MainActor
+    private static func standingWindow(of scene: UIWindowScene) -> UIWindow? {
+        let standing = scene.windows.filter { !$0.isHidden && $0.windowLevel <= .normal }
+        return standing.first(where: \.isKeyWindow) ?? standing.first ?? scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first
     }
 
     @MainActor

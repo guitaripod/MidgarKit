@@ -1,6 +1,7 @@
 import Foundation
 import MidgarOffers
 #if os(iOS)
+import MidgarUI
 import UIKit
 
 /// The ways into the pages about passes. An app says when; what they show, and whether there is anything to show, is worked out here.
@@ -20,10 +21,31 @@ public enum MidgarPassDoor {
 
     /// The menu's words: the title, and how many passes are left or that an app waits.
     public static var row: (title: String, detail: String?) {
-        let standing = MidgarPasses.shared?.standing
-        let detail = standing?.ready.isEmpty == false ? PassStrings.pick : standing.flatMap { $0.left > 0 ? PassStrings.left($0.left) : nil }
-        return (PassStrings.title, detail)
+        (PassStrings.title, MidgarPasses.shared.map { PassPage.summary($0.standing) })
     }
+
+    /// The owner's ring for a ``MidgarSidebar``, with what it says in words beside it, or nil while there is nothing to give or to look after. List it among the cards, reload the sidebar on `MidgarPasses.didChange`, and give every tap to ``open(sidebarItem:from:)`` first.
+    public static func sidebarItem() -> MidgarSidebarItem? {
+        guard let standing = MidgarPasses.shared?.standing, standing.isWorthShowing else {
+            return nil
+        }
+        let ring = PassPage.ring(standing, own: PassHost.color, standing.passes.contains { $0.reward != nil } ? PassAppFacts.remembered : PassAppFacts([]))
+        let status = MidgarSidebarStatus(symbol: "gift", title: PassStrings.title, status: PassPage.summary(standing), tallies: PassPage.summaryTallies(standing), ring: ring)
+        return MidgarSidebarItem(id: sidebarID, kind: .status(status))
+    }
+
+    /// Opens the owner's passes when `id` is their entry in the sidebar, and tells whether it was.
+    @discardableResult
+    public static func open(sidebarItem id: String, from presenter: UIViewController? = nil) -> Bool {
+        guard id == sidebarID else {
+            return false
+        }
+        present(from: presenter)
+        return true
+    }
+
+    /// The id of ``sidebarItem()``.
+    public nonisolated static let sidebarID = "midgar.passes"
 
     /// Takes a link that opened the app. True when it was a pass of this app, whose page then shows.
     @discardableResult
@@ -35,15 +57,27 @@ public enum MidgarPassDoor {
         return true
     }
 
-    /// Shows the pass somebody sent, if one waits for an answer. An app that was busy when the link arrived, with its first run for instance, calls it once it is not.
+    /// Shows the pass somebody sent, if one waits for an answer, and does nothing while it is on screen already. An app calls it whenever it comes to the front, so a pass that was opened while the app was busy, or was on screen when it was closed, is not lost.
     @discardableResult
     public static func presentInvitation(from presenter: UIViewController? = nil) -> Bool {
-        guard let passes = MidgarPasses.shared, let invitation = passes.invitation, let host = presenter ?? Midgar.topViewController(), host.presentedViewController == nil else {
+        guard let passes = MidgarPasses.shared, let invitation = passes.invitation else {
             return false
         }
-        host.presentPassPage(PassInvitationViewController(passes, invitation: invitation))
+        if let letter, letter.presentingViewController != nil {
+            guard letter.invitation.token != invitation.token else { return true }
+            letter.dismiss(animated: false)
+        }
+        guard let host = presenter ?? Midgar.topViewController(), host.presentedViewController == nil else {
+            return false
+        }
+        let page = PassInvitationViewController(passes, invitation: invitation)
+        letter = page
+        host.presentPassPage(page)
         return true
     }
+
+    /// The page about the pass somebody sent, while it is on screen.
+    private static weak var letter: PassInvitationViewController?
 
     /// Shows an owner their passes.
     @discardableResult
@@ -62,6 +96,25 @@ public enum MidgarPassDoor {
         }
         return passes.standing.left > 0 && show(from: presenter, isAfterPurchase: true)
     }
+
+    #if DEBUG
+    /// Shows the page named in `MIDGAR_PASSES_PAGE` (`passes`, `bought`, `send`, `pick` or `invitation`) a moment after launch, so each can be looked at in any app beside `MIDGAR_PASSES_REHEARSAL`. Call it once the first screen is up.
+    public static func rehearse() {
+        guard let page = ProcessInfo.processInfo.environment["MIDGAR_PASSES_PAGE"], !page.isEmpty else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            switch page {
+            case "invitation": presentInvitation()
+            case "bought": await presentAfterPurchase()
+            default:
+                guard present() else { return }
+                try? await Task.sleep(for: .seconds(1))
+                (Midgar.topViewController() as? UINavigationController ?? Midgar.topViewController()?.navigationController)?.viewControllers.lazy
+                    .compactMap { $0 as? PassesViewController }.first?.rehearse(page)
+            }
+        }
+    }
+    #endif
 
     private static func show(from presenter: UIViewController?, isAfterPurchase: Bool) -> Bool {
         guard let passes = MidgarPasses.shared, passes.standing.isWorthShowing, let host = presenter ?? Midgar.topViewController(), host.presentedViewController == nil else {

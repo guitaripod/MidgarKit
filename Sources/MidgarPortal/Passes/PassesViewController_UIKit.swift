@@ -46,7 +46,7 @@ final class PassesViewController: PassPageController {
     private func show(animated: Bool) {
         change {
             hero.ring.look = page.ring
-            hero.say(page.headline, page.body, note: page.kept)
+            hero.say(page.headline, page.body, note: page.note)
             hero.primary.isHidden = page.ready == nil && !page.canSend
             hero.secondary.isHidden = true
             switch (page.ready, page.canSend) {
@@ -134,6 +134,17 @@ final class PassesViewController: PassPageController {
             }
         }
     }
+
+    #if DEBUG
+    /// Goes on to `page` as a tap on its button does.
+    func rehearse(_ page: String) {
+        switch (page, self.page.ready) {
+        case ("send", _): send()
+        case ("pick", let ready?): pick(for: ready)
+        default: break
+        }
+    }
+    #endif
 
     private func send() {
         change { hero.complain(nil) }
