@@ -26,6 +26,8 @@ An app with a sidebar puts the glass card at its foot, so the board is one tap a
 sidebar.bottomBarView = MidgarBugBoard.sidebarFoot()
 ```
 
+A sidebar of an app's own takes `MidgarBugBoard.sidebarFoot(over: list)` instead and pins it over the list's end: glass needs something behind it, so the list goes on there and comes to rest above the card. The list's bottom is the foot's to pin: it ends by the card's lower edge, so no row peeks out under it.
+
 The iPhone's `MidgarSidebar` takes `MidgarBugBoard.sidebarItem()` in any section, stands the same card at the panel's foot with the list going on behind it, and the app gives a chosen item to `open(sidebarItem:)`. Whatever text sends somebody to the card names `MidgarBugBoard.callToAction`, so the two never disagree. There is no email row beside it: the chat is the one way to reach me from inside an app.
 
 The board wears what the app calls its own look: `MidgarTheme.install(_:)` at launch, and again whenever that look changes. An app that never does it gets a board in the kit's indigo.

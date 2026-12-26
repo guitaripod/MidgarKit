@@ -226,6 +226,25 @@ extension OnPhone {
             #expect(height >= 70 && height < 120)
         }
 
+        @Test("a list keeps going behind the glass at a sidebar's foot, ends by the card's lower edge and rests above it")
+        func listRunsBehindTheFoot() throws {
+            let sidebar = UIView()
+            let list = UIScrollView()
+            let foot = MidgarBugBoard.sidebarFoot(over: list)
+            for part in [list, foot] {
+                part.translatesAutoresizingMaskIntoConstraints = false
+                sidebar.addSubview(part)
+                NSLayoutConstraint.activate([part.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor), part.trailingAnchor.constraint(equalTo: sidebar.trailingAnchor)])
+            }
+            NSLayoutConstraint.activate([list.topAnchor.constraint(equalTo: sidebar.topAnchor), foot.bottomAnchor.constraint(equalTo: sidebar.bottomAnchor)])
+            sidebar.frame = CGRect(x: 0, y: 0, width: 320, height: 700)
+            sidebar.layoutIfNeeded()
+            #expect(list.frame.maxY == 690 && foot.frame.height >= 70)
+            #expect(list.contentInset.bottom == foot.frame.height - 10)
+            #expect(sidebar.hitTest(CGPoint(x: 4, y: 660), with: nil) === list)
+            #expect(sidebar.hitTest(CGPoint(x: 160, y: 660), with: nil) is MidgarBugBoardEntryView)
+        }
+
         private func keep(_ window: UIWindow, _ name: String, height: CGFloat? = nil) throws {
             guard let path = ProcessInfo.processInfo.environment["MIDGAR_SNAPSHOT_DIR"], !path.isEmpty else {
                 return

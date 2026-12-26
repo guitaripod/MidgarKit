@@ -56,19 +56,58 @@ public final class MidgarBugBoardEntryView: MidgarEntryTile {
 }
 
 extension MidgarBugBoard {
-    /// The card in its small form with room around it, to pin under the list of a sidebar, or over its end so that the list goes on behind the glass.
-    public static func sidebarFoot() -> NSView {
-        let foot = NSView()
-        let card = MidgarBugBoardEntryView(style: .compact)
+    /// The card in its glass form with room around it, to pin over the end of a sidebar's list. The list goes on behind the glass and comes to rest above it. Leave the list's bottom to the foot, which ends it by the card's lower edge once both are in the sidebar.
+    public static func sidebarFoot(over list: NSScrollView) -> NSView {
+        BoardMacFoot(over: list)
+    }
+}
+
+/// The card with room around it, and what it asks of the list behind it. The list's room is an additional safe area, so that a list which makes way for the window's bar by itself goes on doing so.
+private final class BoardMacFoot: NSView {
+    private static let margin: CGFloat = 10
+
+    private weak var list: NSScrollView?
+    private let card = MidgarBugBoardEntryView(style: .compact)
+
+    init(over list: NSScrollView) {
+        self.list = list
+        super.init(frame: .zero)
         card.translatesAutoresizingMaskIntoConstraints = false
-        foot.addSubview(card)
+        addSubview(card)
         NSLayoutConstraint.activate([
-            card.topAnchor.constraint(equalTo: foot.topAnchor, constant: 10),
-            card.bottomAnchor.constraint(equalTo: foot.bottomAnchor, constant: -10),
-            card.leadingAnchor.constraint(equalTo: foot.leadingAnchor, constant: 10),
-            card.trailingAnchor.constraint(equalTo: foot.trailingAnchor, constant: -10)
+            card.topAnchor.constraint(equalTo: topAnchor, constant: Self.margin),
+            card.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Self.margin),
+            card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.margin),
+            card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.margin)
         ])
-        return foot
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override func viewDidMoveToSuperview() {
+        super.viewDidMoveToSuperview()
+        guard let list, let superview, list.isDescendant(of: superview) else {
+            return
+        }
+        list.bottomAnchor.constraint(equalTo: card.bottomAnchor).isActive = true
+    }
+
+    override func layout() {
+        super.layout()
+        let room = bounds.height - Self.margin
+        guard let list, room > 0, list.additionalSafeAreaInsets.bottom != room else {
+            return
+        }
+        list.additionalSafeAreaInsets.bottom = room
+    }
+
+    /// The room around the card belongs to the rows behind it.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        return hit === self ? nil : hit
     }
 }
 #endif

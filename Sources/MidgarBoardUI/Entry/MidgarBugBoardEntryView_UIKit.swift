@@ -61,11 +61,57 @@ public final class MidgarBugBoardEntryView: MidgarEntryTile {
 
 #if !os(tvOS)
 extension MidgarBugBoard {
-    /// The card in its small form with room around it, for the foot of a sidebar. A `UITabBarController` takes it as its sidebar's `bottomBarView`; any other sidebar pins it over its list and lets the list end above it.
+    /// The card in its glass form with room around it, which a `UITabBarController` takes as its sidebar's `bottomBarView`. A sidebar of an app's own takes ``sidebarFoot(over:)``.
     public static func sidebarFoot() -> UIView {
-        let foot = UIView()
-        MidgarBugBoardEntryView(style: .compact).embed(in: foot, verticalInset: 10, horizontalInset: 12)
-        return foot
+        BoardFoot(over: nil)
+    }
+
+    /// The card in its glass form with room around it, to pin over the end of a sidebar's list. The list goes on behind the glass and comes to rest above it. Leave the list's bottom to the foot, which ends it by the card's lower edge once both are in the sidebar, so that no row peeks out under it.
+    public static func sidebarFoot(over list: UIScrollView) -> UIView {
+        BoardFoot(over: list)
+    }
+}
+
+/// The card with room around it, and what it asks of the list behind it: to end where the card does, with room to rest above it however tall its words make it.
+private final class BoardFoot: UIView {
+    private static let margin: CGFloat = 10
+
+    private weak var list: UIScrollView?
+    private let card = MidgarBugBoardEntryView(style: .compact)
+
+    init(over list: UIScrollView?) {
+        self.list = list
+        super.init(frame: .zero)
+        card.embed(in: self, verticalInset: Self.margin, horizontalInset: 12)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        guard let list, let superview, list.isDescendant(of: superview) else {
+            return
+        }
+        list.bottomAnchor.constraint(equalTo: card.bottomAnchor).isActive = true
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let room = bounds.height - Self.margin
+        guard let list, room > 0, list.contentInset.bottom != room else {
+            return
+        }
+        list.contentInset.bottom = room
+        list.verticalScrollIndicatorInsets.bottom = room
+    }
+
+    /// The room around the card belongs to the rows behind it.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        return hit === self ? nil : hit
     }
 }
 #endif

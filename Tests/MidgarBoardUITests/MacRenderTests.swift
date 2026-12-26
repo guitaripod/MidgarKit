@@ -129,5 +129,23 @@ import Testing
             #expect(card.bounds.insetBy(dx: -1, dy: -1).contains(title.frame))
         }
     }
+
+    @Test("a list keeps going behind the glass at a sidebar's foot, ends by the card's lower edge and rests above it")
+    func listRunsBehindTheFoot() {
+        let sidebar = NSView(frame: CGRect(x: 0, y: 0, width: 240, height: 600))
+        let list = NSScrollView()
+        let foot = MidgarBugBoard.sidebarFoot(over: list)
+        for part in [list, foot] {
+            part.translatesAutoresizingMaskIntoConstraints = false
+            sidebar.addSubview(part)
+            NSLayoutConstraint.activate([part.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor), part.trailingAnchor.constraint(equalTo: sidebar.trailingAnchor)])
+        }
+        NSLayoutConstraint.activate([list.topAnchor.constraint(equalTo: sidebar.topAnchor), foot.bottomAnchor.constraint(equalTo: sidebar.bottomAnchor)])
+        let window = NSWindow(contentRect: sidebar.frame, styleMask: .borderless, backing: .buffered, defer: true)
+        window.contentView = sidebar
+        sidebar.layoutSubtreeIfNeeded()
+        #expect(list.frame.minY == 10 && list.frame.maxY == 600)
+        #expect(foot.frame.height >= 68 && list.contentInsets.bottom == foot.frame.height - 10)
+    }
 }
 #endif
