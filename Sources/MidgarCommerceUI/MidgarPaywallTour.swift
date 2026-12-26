@@ -210,6 +210,7 @@ struct MidgarPlanTiles: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// A plan's tile. While one plan shows a struck-through price, the others keep its line free, so the names and prices stand level.
     private func tile(_ plan: MidgarPlan) -> some View {
         let isSelected = plan.id == selectedID
         return Button(action: { select(plan.id) }) {
@@ -221,6 +222,10 @@ struct MidgarPlanTiles: View {
                 Text(verbatim: plan.priceLine)
                     .midgarFont(.headline)
                     .foregroundStyle(theme.label.color)
+                if plans.contains(where: { $0.regularPrice != nil }) {
+                    MidgarRegularPrice(plan.regularPrice ?? plan.displayPrice)
+                        .opacity(plan.regularPrice == nil ? 0 : 1)
+                }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)

@@ -119,6 +119,7 @@ struct MidgarPlanPaywallContent: View {
                 await rehearseTour()
                 #endif
             }
+            .task { await model.followOffers() }
             .onChange(of: model.selectedID) { _, _ in focusSelectedPlan() }
     }
 

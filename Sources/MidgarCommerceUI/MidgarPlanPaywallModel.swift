@@ -1,5 +1,6 @@
 import MidgarCommerce
 import MidgarCore
+import MidgarOffers
 import MidgarStage
 import MidgarUI
 import Observation
@@ -35,7 +36,11 @@ final class MidgarPlanPaywallModel {
     /// A purchase made on another device has unlocked this paywall (``watchForPurchaseElsewhere()``).
     private(set) var purchaseArrivedElsewhere = false
 
+    /// The offer on the plans right now, or nil when they cost what they always do.
+    private(set) var offer: MidgarOffer?
+
     @ObservationIgnored let store: MidgarStore
+    @ObservationIgnored private let offers: MidgarOffers?
     @ObservationIgnored private let trialPolicy: MidgarTrialPolicy
     @ObservationIgnored private let loadProduct: @Sendable (String) async throws -> Product?
     @ObservationIgnored private let onEvent: @MainActor (MidgarPaywallEvent) -> Void
@@ -45,12 +50,14 @@ final class MidgarPlanPaywallModel {
         configuration: MidgarPlanPaywallConfiguration,
         store: MidgarStore,
         trialPolicy: MidgarTrialPolicy,
+        offers: MidgarOffers? = .shared,
         loadProduct: @escaping @Sendable (String) async throws -> Product? = { id in try await Product.products(for: [id]).first },
         onEvent: @escaping @MainActor (MidgarPaywallEvent) -> Void
     ) {
         self.configuration = configuration
         self.store = store
         self.trialPolicy = trialPolicy
+        self.offers = offers
         self.loadProduct = loadProduct
         self.onEvent = onEvent
     }
@@ -73,9 +80,12 @@ final class MidgarPlanPaywallModel {
             phase = .loading
         }
         do {
-            let products = try await store.products().filter { configuration.productIDs.contains($0.id) }
-            let terms = try await trialPolicy.terms(for: configuration.productIDs)
-            let presentations = try await trialPolicy.presentations(for: configuration.productIDs)
+            let current = offers?.offer(at: .paywall)
+            let planOffer = MidgarPlanOffer(current, among: configuration.productIDs)
+            let productIDs = configuration.productIDs + (planOffer.map { [$0.productID] } ?? [])
+            let products = try await store.products(productIDs)
+            let terms = try await trialPolicy.terms(for: productIDs)
+            let presentations = try await trialPolicy.presentations(for: productIDs)
             apply(MidgarPlanCatalog.make(
                 products: products,
                 terms: terms,
@@ -83,11 +93,37 @@ final class MidgarPlanPaywallModel {
                 order: configuration.productIDs,
                 featuredID: configuration.featuredProductID,
                 names: configuration.planNames,
-                oneTimeNote: configuration.oneTimeNote
+                oneTimeNote: configuration.oneTimeNote,
+                offer: planOffer
             ))
+            show(planOffer == nil ? nil : current)
         } catch {
             MidgarLog.info("paywall: could not load plans: \(error)", category: .commerce)
             apply(.empty)
+        }
+    }
+
+    /// Says that the offer is on screen, once its plan is.
+    private func show(_ current: MidgarOffer?) {
+        offer = current.flatMap { catalog.plan(id: $0.deal.product) == nil ? nil : $0 }
+        if let offer {
+            offers?.didShow(offer, at: .paywall)
+        }
+    }
+
+    /// Keeps the plans at what they cost while the paywall is up: an offer that starts or stops meanwhile changes them, but never under a purchase that is running.
+    func followOffers() async {
+        guard let offers else {
+            return
+        }
+        for await _ in offers.changes() {
+            while isBusy {
+                try? await Task.sleep(for: .milliseconds(300))
+            }
+            let current = offers.offer(at: .paywall)
+            if current != offer, successCount == 0, MidgarPlanOffer(current, among: configuration.productIDs) != MidgarPlanOffer(offer, among: configuration.productIDs) {
+                await load()
+            }
         }
     }
 
@@ -175,7 +211,8 @@ final class MidgarPlanPaywallModel {
     static let arrivalHold = Duration.seconds(2.5)
 
     private func ownsAPlan() async -> Bool {
-        await store.entitlements.contains { configuration.productIDs.contains($0.productID) }
+        let unlocks = Set(configuration.productIDs.compactMap { store.unlock(of: $0) })
+        return await store.entitlements.contains { configuration.productIDs.contains($0.productID) || unlocks.contains($0.name) }
     }
 
     /// Opens the offer code sheet.

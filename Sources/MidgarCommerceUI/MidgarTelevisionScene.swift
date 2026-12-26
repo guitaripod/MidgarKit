@@ -367,9 +367,17 @@ struct MidgarTelevisionPlanFace: View {
                         .background(isFocused ? Color.black.opacity(0.16) : theme.accent.color.opacity(0.32), in: Capsule())
                 }
             }
-            Text(verbatim: plan.priceLine)
-                .font(.system(size: 42, weight: .bold, design: theme.fontDesign.swiftUI))
-                .minimumScaleFactor(0.6)
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                Text(verbatim: plan.priceLine)
+                    .font(.system(size: 42, weight: .bold, design: theme.fontDesign.swiftUI))
+                if let regular = plan.regularPrice {
+                    Text(verbatim: regular)
+                        .strikethrough()
+                        .font(.system(size: 28, weight: .medium))
+                        .opacity(0.7)
+                }
+            }
+            .minimumScaleFactor(0.6)
             Text(verbatim: plan.sceneLine)
                 .font(.system(size: 23, weight: .medium))
                 .opacity(0.8)

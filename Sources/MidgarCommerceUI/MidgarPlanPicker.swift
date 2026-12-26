@@ -134,10 +134,15 @@ struct MidgarPlanChoice: View {
     }
 
     private var priceText: some View {
-        Text(verbatim: plan.displayPrice)
-            .midgarFont(.headline)
-            .foregroundStyle(theme.label.color)
-            .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: theme.spacing.xxs) {
+            Text(verbatim: plan.displayPrice)
+                .midgarFont(.headline)
+                .foregroundStyle(theme.label.color)
+                .fixedSize(horizontal: false, vertical: true)
+            if let regular = plan.regularPrice {
+                MidgarRegularPrice(regular)
+            }
+        }
     }
 
     private func badgeView(_ badge: String) -> some View {
@@ -149,6 +154,26 @@ struct MidgarPlanChoice: View {
             .padding(.vertical, theme.spacing.xxs)
             .background(theme.accent.color.opacity(0.28), in: Capsule())
             .fixedSize()
+    }
+}
+
+/// What a plan costs without the offer on it, struck through.
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, visionOS 1.0, *)
+struct MidgarRegularPrice: View {
+    private let price: String
+
+    @Environment(\.midgarTheme) private var theme
+
+    init(_ price: String) {
+        self.price = price
+    }
+
+    var body: some View {
+        Text(verbatim: price)
+            .strikethrough()
+            .midgarFont(.subheadline)
+            .foregroundStyle(theme.secondaryLabel.color)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
