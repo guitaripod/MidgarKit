@@ -21,6 +21,7 @@ public final class MidgarOfferRibbon: UIViewController {
     private weak var screen: UIViewController?
     private weak var header: UIView?
     private weak var ribbon: MidgarOfferRibbonView?
+    private var prepared: MidgarOfferRibbonView?
     private var room: (any MidgarOfferRibbonMakingRoom)?
     private let isGoodMoment: @MainActor () -> Bool
     private let openPlans: @MainActor (MidgarOffer) -> Void
@@ -28,6 +29,10 @@ public final class MidgarOfferRibbon: UIViewController {
     private var scrolling: NSKeyValueObservation?
     private lazy var director = MidgarOfferRibbonDirector(stage: MidgarOfferRibbonDirector.Stage(
         isClear: { [weak self] in self?.isClear ?? false },
+        prepare: { [weak self] offer in
+            guard let width = self?.width else { return }
+            self?.prepared = await MidgarOfferRibbonView.prepared(for: offer, theme: .current, width: width)
+        },
         present: { [weak self] offer, end in self?.present(offer, end) },
         withdraw: { [weak self] in self?.ribbon?.leave(.withdrawn) },
         openPlans: { [weak self] offer in self?.openPlans(offer) }
@@ -111,8 +116,15 @@ public final class MidgarOfferRibbon: UIViewController {
 
     // MARK: Showing
 
+    /// How wide the ribbon stands on this screen.
+    private var width: CGFloat {
+        min(Self.widest, view.safeAreaLayoutGuide.layoutFrame.width - 2 * Self.margin)
+    }
+
     private func present(_ offer: MidgarOffer, _ onEnd: @escaping @MainActor (MidgarBanner.End) -> Void) {
-        let ribbon = MidgarOfferRibbonView(offer: offer, theme: .current) { [weak self] end in
+        let ribbon = prepared.flatMap { $0.offer == offer ? $0 : nil } ?? MidgarOfferRibbonView(offer: offer, theme: .current)
+        prepared = nil
+        ribbon.onEnd = { [weak self] end in
             self?.makeWayAgain()
             onEnd(end)
         }
@@ -130,8 +142,20 @@ public final class MidgarOfferRibbon: UIViewController {
             width
         ])
         self.ribbon = ribbon
-        ribbon.fit(width: min(Self.widest, view.safeAreaLayoutGuide.layoutFrame.width - 2 * Self.margin))
+        ribbon.fit(width: self.width)
         view.superview?.layoutIfNeeded()
+        ribbon.wait()
+        Task { [weak self] in
+            try? await Task.sleep(for: MidgarOfferRibbonView.breath)
+            self?.land(ribbon)
+        }
+    }
+
+    /// Lands the ribbon a frame after it was laid out and its words were drawn. It may have been called back in between.
+    private func land(_ ribbon: MidgarOfferRibbonView) {
+        guard !ribbon.isLeaving else {
+            return
+        }
         room = scroller.flatMap(roomOn)
         ribbon.land { [room] in room?.open() }
         foldWithScrolling()

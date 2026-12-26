@@ -58,6 +58,18 @@ import UIKit
         #expect((view.accessibilityElements?.last as? UIView)?.accessibilityLabel == MidgarUIStrings.close)
     }
 
+    @Test func madeReadyInStepsItIsTheSameRibbon() async throws {
+        let offer = try Self.offer("Half price")
+        let whole = MidgarOfferRibbonView(offer: offer, theme: .standard)
+        let stepped = await MidgarOfferRibbonView.prepared(for: offer, theme: .standard, width: 360)
+        let sizes = [whole, stepped].map { ribbon in
+            ribbon.fit(width: 360)
+            return ribbon.systemLayoutSizeFitting(CGSize(width: 360, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+        }
+        #expect(sizes[0] == sizes[1] && sizes[0].height > 44)
+        #expect(stepped.accessibilityElements?.count == whole.accessibilityElements?.count)
+    }
+
     @Test func aTapOpensAndTheCloseButtonCloses() throws {
         var ends: [String] = []
         for press in ["surface", "close"] {

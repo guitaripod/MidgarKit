@@ -9,16 +9,44 @@ final class MidgarOfferRibbonView: UIView {
     static let corner: CGFloat = 26
     private static let drop: CGFloat = 28
     private static let disc: CGFloat = 38
+    /// How small the disc is as it sets out.
+    private static let discAtFirst: CGFloat = 0.5
     fileprivate static let close: CGFloat = 44
     /// The narrowest the words get beside the price before it moves under them.
     private static let leastWords: CGFloat = 150
     /// Larger words would make the ribbon the page instead of a line above it. The offer waits on the paywall in any size.
     private static let largestWords = UIContentSizeCategory.accessibilityLarge
+    /// Long enough for the screen to draw a frame between two steps, at any refresh rate.
+    static let breath: Duration = .milliseconds(20)
+
+    /// What a ribbon has to look up before it can be built, which needs no main thread and takes an iPhone XS 25 ms the first time.
+    struct Findings: Sendable {
+        let symbol: UIImage?
+        let close: UIImage?
+        let closeName: String
+        /// The words before and after the regular price.
+        let around: [String]
+        /// All of the ribbon in one sentence, for VoiceOver.
+        let spoken: String
+
+        nonisolated init(_ offer: MidgarOffer) {
+            let bold = UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)
+            symbol = UIImage(systemName: offer.look.symbol, withConfiguration: bold) ?? UIImage(systemName: "sparkles", withConfiguration: bold)
+            close = UIImage(systemName: "xmark")
+            closeName = MidgarUIStrings.close
+            around = offer.regular.map { MidgarOffersUIStrings.aroundRegularPrice($0.displayPrice) }.map { [$0.before, $0.after] } ?? []
+            spoken = [offer.title, offer.regular.map { MidgarOffersUIStrings.regularPrice($0.displayPrice) }, offer.price?.displayPrice, offer.regular == nil ? offer.body : nil]
+                .compactMap { $0 }
+                .joined(separator: ". ")
+        }
+    }
 
     let offer: MidgarOffer
+    private let found: Findings
     private let theme: MidgarTheme
     private let tint: MidgarColor
-    private let onEnd: @MainActor (MidgarBanner.End) -> Void
+    /// Hears how the ribbon ended.
+    var onEnd: @MainActor (MidgarBanner.End) -> Void
     private let effect: UIVisualEffect?
     private let glass = UIVisualEffectView(effect: nil)
     private let gleam = MidgarOfferGleam()
@@ -27,16 +55,19 @@ final class MidgarOfferRibbonView: UIView {
     private let row = UIStackView()
     private let words = UIStackView()
     private lazy var price = cost()
-    private var isLeaving = false
+    private(set) var isLeaving = false
     private lazy var timer = MidgarBannerTimer(
         lifetime: .seconds(MidgarOfferRibbonDirector.lifetime),
         isUnhurried: { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning },
         onEnd: { [weak self] in self?.leave(.faded) }
     )
 
-    /// - Parameter effect: What the ribbon is made of; glass where the system has it, a thin material before. Render tests pass a material, since a layer render draws no glass.
-    init(offer: MidgarOffer, theme: MidgarTheme, effect: UIVisualEffect? = nil, onEnd: @escaping @MainActor (MidgarBanner.End) -> Void) {
+    /// - Parameters:
+    ///   - effect: What the ribbon is made of; glass where the system has it, a thin material before. Render tests pass a material, since a layer render draws no glass.
+    ///   - found: What was looked up for it ahead of time. ``prepared(for:theme:width:)`` passes it and furnishes the bare glass a frame later.
+    init(offer: MidgarOffer, theme: MidgarTheme, effect: UIVisualEffect? = nil, found: Findings? = nil, onEnd: @escaping @MainActor (MidgarBanner.End) -> Void = { _ in }) {
         self.offer = offer
+        self.found = found ?? Findings(offer)
         self.theme = theme
         self.onEnd = onEnd
         self.effect = effect ?? Self.material()
@@ -44,8 +75,29 @@ final class MidgarOfferRibbonView: UIView {
         super.init(frame: .zero)
         maximumContentSizeCategory = Self.largestWords
         buildGlass()
+        if found == nil {
+            furnish()
+        }
+    }
+
+    private func furnish() {
         buildContent()
         listen()
+    }
+
+    /// The ribbon ready to land, made in steps with a frame between them. Built in one go it held an iPhone XS up for 80 ms.
+    static func prepared(for offer: MidgarOffer, theme: MidgarTheme, width: CGFloat) async -> MidgarOfferRibbonView {
+        let found = await Task.detached(priority: .userInitiated) { Findings(offer) }.value
+        let ribbon = MidgarOfferRibbonView(offer: offer, theme: theme, found: found)
+        try? await Task.sleep(for: breath)
+        ribbon.furnish()
+        try? await Task.sleep(for: breath)
+        ribbon.fit(width: width)
+        let height = ribbon.systemLayoutSizeFitting(CGSize(width: width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
+        ribbon.frame = CGRect(x: 0, y: 0, width: width, height: height)
+        ribbon.layoutIfNeeded()
+        try? await Task.sleep(for: breath)
+        return ribbon
     }
 
     @available(*, unavailable)
@@ -55,15 +107,20 @@ final class MidgarOfferRibbonView: UIView {
 
     // MARK: Coming and going
 
+    /// Stands where it will land from, unseen, so its words are drawn before anything moves.
+    func wait() {
+        surface.alpha = 0
+        gleam.opacity = 0
+        transform = UIAccessibility.isReduceMotionEnabled ? .identity : CGAffineTransform(translationX: 0, y: -Self.drop)
+        layoutIfNeeded()
+    }
+
     /// Lands from under the bar: the glass forms, the words come up in it, and the light runs around its edge once.
     ///
     /// - Parameter alongside: What the screen does in the same movement.
     func land(alongside: @escaping @MainActor () -> Void = {}) {
         let isStill = UIAccessibility.isReduceMotionEnabled
-        surface.alpha = 0
-        gleam.opacity = 0
-        transform = isStill ? .identity : CGAffineTransform(translationX: 0, y: -Self.drop)
-        layoutIfNeeded()
+        wait()
         UIView.animate(withDuration: 0.5, delay: 0, usingSpringWithDamping: 0.82, initialSpringVelocity: 0, options: [.allowUserInteraction]) {
             self.glass.effect = self.effect
             self.surface.alpha = 1
@@ -73,12 +130,18 @@ final class MidgarOfferRibbonView: UIView {
         gleam.opacity = 1
         if !isStill {
             gleam.play(after: 0.18)
-            if #available(iOS 17.0, visionOS 1.0, *) {
-                mark.addSymbolEffect(.bounce, options: .nonRepeating)
-            }
+            springDisc()
         }
-        UIAccessibility.post(notification: .announcement, argument: spoken)
+        UIAccessibility.post(notification: .announcement, argument: found.spoken)
         timer.start()
+    }
+
+    /// The campaign's symbol comes up a little after the glass. It is the disc that moves and not the symbol in it: the first symbol effect of a run costs an iPhone XS a frame just as the ribbon sets out.
+    private func springDisc() {
+        mark.transform = CGAffineTransform(scaleX: Self.discAtFirst, y: Self.discAtFirst)
+        UIView.animate(withDuration: 0.6, delay: 0.1, usingSpringWithDamping: 0.5, initialSpringVelocity: 0, options: [.allowUserInteraction]) {
+            self.mark.transform = .identity
+        }
     }
 
     /// Shows the ribbon at rest, for a render test.
@@ -185,10 +248,9 @@ final class MidgarOfferRibbonView: UIView {
 
     /// The campaign's symbol on its colour.
     private func disc() -> UIView {
-        mark.image = UIImage(systemName: offer.look.symbol) ?? UIImage(systemName: "sparkles")
+        mark.image = found.symbol
         mark.tintColor = tint.ink.uiColor
         mark.contentMode = .center
-        mark.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)
         mark.backgroundColor = tint.uiColor
         mark.layer.cornerRadius = Self.disc / 2
         mark.isAccessibilityElement = false
@@ -218,10 +280,9 @@ final class MidgarOfferRibbonView: UIView {
             label.text = offer.body
             return label
         }
-        let around = MidgarOffersUIStrings.aroundRegularPrice(regular)
-        let text = NSMutableAttributedString(string: around.before)
+        let text = NSMutableAttributedString(string: found.around.first ?? "")
         text.append(NSAttributedString(string: regular, attributes: [.strikethroughStyle: NSUnderlineStyle.single.rawValue]))
-        text.append(NSAttributedString(string: around.after))
+        text.append(NSAttributedString(string: found.around.last ?? ""))
         label.attributedText = text
         return label
     }
@@ -259,11 +320,12 @@ final class MidgarOfferRibbonView: UIView {
 
     private func closeButton() -> UIButton {
         var close = UIButton.Configuration.plain()
-        close.image = UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium))
+        close.image = found.close
+        close.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium)
         close.baseForegroundColor = quietInk
         close.contentInsets = .zero
         let button = UIButton(configuration: close, primaryAction: UIAction { [weak self] _ in self?.leave(.closed) })
-        button.accessibilityLabel = MidgarUIStrings.close
+        button.accessibilityLabel = found.closeName
         return button
     }
 
@@ -324,16 +386,10 @@ final class MidgarOfferRibbonView: UIView {
 
     // MARK: Speaking
 
-    private var spoken: String {
-        [offer.title, offer.regular.map { MidgarOffersUIStrings.regularPrice($0.displayPrice) }, offer.price?.displayPrice, offer.regular == nil ? offer.body : nil]
-            .compactMap { $0 }
-            .joined(separator: ". ")
-    }
-
     /// The ribbon as VoiceOver, Voice Control and Switch Control meet it: one button that says all of it.
     private func speaker() -> UIAccessibilityElement {
         let element = MidgarOfferSpeaker(ribbon: self)
-        element.accessibilityLabel = spoken
+        element.accessibilityLabel = found.spoken
         element.accessibilityHint = offer.action
         element.accessibilityTraits = .button
         element.accessibilityUserInputLabels = [offer.action, offer.title]

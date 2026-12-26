@@ -18,6 +18,8 @@ final class MidgarOfferRibbonDirector {
     struct Stage {
         /// Whether the screen is in front, at rest, and nothing covers it.
         var isClear: @MainActor () -> Bool
+        /// Gets the ribbon ready while the screen rests, so that landing it costs no frame.
+        var prepare: @MainActor (MidgarOffer) async -> Void = { _ in }
         /// Puts the ribbon out. The ribbon says how it ended.
         var present: @MainActor (MidgarOffer, @escaping @MainActor (MidgarBanner.End) -> Void) -> Void
         /// Takes the ribbon back.
@@ -96,8 +98,15 @@ final class MidgarOfferRibbonDirector {
         guard showing == nil, offers.offer(at: .ribbon) != nil, await rest(Self.settling) else {
             return
         }
-        while offers.offer(at: .ribbon) != nil, !stage.isClear() {
-            guard await rest(Self.patience) else {
+        var ready: MidgarOffer?
+        while let next = offers.offer(at: .ribbon), ready != next || !stage.isClear() {
+            if stage.isClear() {
+                await stage.prepare(next)
+                ready = next
+                guard !Task.isCancelled else {
+                    return
+                }
+            } else if await !rest(Self.patience) {
                 return
             }
         }

@@ -13,12 +13,20 @@ import Testing
         var isClear = true
         var ends: [@MainActor (MidgarBanner.End) -> Void] = []
         var out: [String] = []
+        var prepared: [String] = []
+        /// What happens on the screen while the ribbon is made ready.
+        var meanwhile: @MainActor () -> Void = {}
         var opened: [String] = []
 
         func director(_ offers: MidgarOffers) -> MidgarOfferRibbonDirector {
             MidgarOfferRibbonDirector(
                 stage: MidgarOfferRibbonDirector.Stage(
                     isClear: { self.isClear },
+                    prepare: {
+                        self.prepared.append($0.title)
+                        self.meanwhile()
+                        await Task.yield()
+                    },
                     present: { offer, end in
                         self.out.append(offer.title)
                         self.ends.append(end)
@@ -75,6 +83,39 @@ import Testing
         screen.isClear = true
         #expect(await eventually { screen.out.count == 1 })
         director.left()
+    }
+
+    @Test func isReadyBeforeItComesOutAndWaitsAgainForAScreenThatWasCoveredMeanwhile() async {
+        let world = World()
+        world.serve([campaignJSON()])
+        let app = await ready(world)
+        let screen = Screen()
+        screen.meanwhile = {
+            #expect(screen.out.isEmpty)
+            screen.isClear = false
+        }
+        let director = screen.director(app)
+        director.appeared()
+        #expect(await eventually { screen.prepared.count == 1 })
+        try? await Task.sleep(for: .milliseconds(80))
+        #expect(screen.out.isEmpty)
+        screen.isClear = true
+        #expect(await eventually { screen.out == ["Flaccy for €2"] })
+        #expect(screen.prepared.count == 1)
+        director.left()
+    }
+
+    @Test func aScreenThatLeavesWhileItIsMadeReadyGetsNone() async {
+        let world = World()
+        world.serve([campaignJSON()])
+        let app = await ready(world)
+        let screen = Screen()
+        let director = screen.director(app)
+        screen.meanwhile = { director.left() }
+        director.appeared()
+        #expect(await eventually { screen.prepared.count == 1 })
+        try? await Task.sleep(for: .milliseconds(80))
+        #expect(screen.out.isEmpty && director.showing == nil)
     }
 
     @Test func aScreenThatLeftGetsNoRibbonAndTakesItsOwnAlong() async {

@@ -14,6 +14,8 @@ Closing it, by its button or with a swipe up, ends it for the campaign. A ribbon
 
 The light that runs around its edge is two Core Animation animations on the render server. The app does no work per frame.
 
+The ribbon is made ready in steps while the screen rests, with a frame between them, and what has to be looked up for it is looked up off the main thread (`MidgarOfferRibbonView.prepared`). Measured on the iPhone XS on 2026-12-26: 8 of 8 landings without a late frame, where building it in one go held the screen up for 50 to 80 ms. Measure it again with `MIDGAR_DEMO_DEVICE=<udid> scripts/install-demo.sh --no-run` and a launch of the demo with `MIDGAR_OFFERS_REHEARSAL` and `MIDGAR_FRAME_WATCH=1`. Nothing in the landing may start a symbol effect: the first one of a run costs that phone a frame.
+
 ## Crown
 
 ```swift
