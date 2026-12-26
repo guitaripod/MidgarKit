@@ -57,7 +57,7 @@ extension UITableViewCell {
 }
 
 /// A pass or a gift in the share sheet: the link, with the app's icon and what it is beside it.
-private final class PassShareItem: NSObject, UIActivityItemSource {
+nonisolated final class PassShareItem: NSObject, UIActivityItemSource {
     private let link: URL
     private let title: String
 
