@@ -197,6 +197,11 @@ final class MidgarOfferRibbonView: UIView {
         return mark
     }
 
+    /// The second line's ink. Whatever the screen shows lies under the glass, a cover as often as a plain page, so it is the first line's own, a little lighter, and not the system's secondary grey.
+    private var quietInk: UIColor {
+        theme.uiLabel.withAlphaComponent(0.8)
+    }
+
     private func title() -> UILabel {
         let label = line(theme.uiFont(.subheadline, weight: .semibold), theme.uiLabel, lines: 4)
         label.text = offer.title
@@ -205,7 +210,7 @@ final class MidgarOfferRibbonView: UIView {
 
     /// The regular price, struck through, or without one the campaign's own sentence, which gets a line more.
     private func secondLine() -> UILabel? {
-        let label = line(theme.uiFont(.footnote), theme.uiSecondaryLabel, lines: offer.regular == nil ? 3 : 2)
+        let label = line(theme.uiFont(.footnote), quietInk, lines: offer.regular == nil ? 3 : 2)
         guard let regular = offer.regular?.displayPrice else {
             label.text = offer.body
             return label
@@ -252,7 +257,7 @@ final class MidgarOfferRibbonView: UIView {
     private func closeButton() -> UIButton {
         var close = UIButton.Configuration.plain()
         close.image = UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium))
-        close.baseForegroundColor = theme.uiSecondaryLabel
+        close.baseForegroundColor = quietInk
         close.contentInsets = .zero
         let button = UIButton(configuration: close, primaryAction: UIAction { [weak self] _ in self?.leave(.closed) })
         button.accessibilityLabel = MidgarUIStrings.close

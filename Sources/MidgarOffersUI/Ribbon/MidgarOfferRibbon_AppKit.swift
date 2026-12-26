@@ -280,12 +280,23 @@ final class MidgarOfferRibbonNSView: NSView {
         return mark
     }
 
+    /// The second line's ink. Whatever the screen shows lies under the glass, a cover as often as a plain page, so it is the first line's own, a little lighter, and not the system's secondary grey.
+    private var quietInk: NSColor {
+        NSColor(name: nil) { [label = theme.nsLabel] appearance in
+            var ink = label
+            appearance.performAsCurrentDrawingAppearance {
+                ink = label.usingColorSpace(.extendedSRGB)?.withAlphaComponent(0.8) ?? label
+            }
+            return ink
+        }
+    }
+
     private func words() -> NSView {
         let title = line(offer.title, theme.nsFont(.headline), theme.nsLabel)
-        let second = line(offer.body, theme.nsFont(.subheadline), theme.nsSecondaryLabel)
+        let second = line(offer.body, theme.nsFont(.subheadline), quietInk)
         if let regular = offer.regular?.displayPrice {
             let around = MidgarOffersUIStrings.aroundRegularPrice(regular)
-            let quiet: [NSAttributedString.Key: Any] = [.font: theme.nsFont(.subheadline), .foregroundColor: theme.nsSecondaryLabel]
+            let quiet: [NSAttributedString.Key: Any] = [.font: theme.nsFont(.subheadline), .foregroundColor: quietInk]
             let text = NSMutableAttributedString(string: around.before, attributes: quiet)
             text.append(NSAttributedString(string: regular, attributes: quiet.merging([.strikethroughStyle: NSUnderlineStyle.single.rawValue]) { $1 }))
             text.append(NSAttributedString(string: around.after, attributes: quiet))
@@ -331,7 +342,7 @@ final class MidgarOfferRibbonNSView: NSView {
     private func closeButton() -> NSButton {
         let close = NSButton(image: NSImage(systemSymbolName: "xmark", accessibilityDescription: MidgarUIStrings.close) ?? NSImage(), target: self, action: #selector(closed))
         close.isBordered = false
-        close.contentTintColor = theme.nsSecondaryLabel
+        close.contentTintColor = quietInk
         close.setAccessibilityLabel(MidgarUIStrings.close)
         close.setContentHuggingPriority(.required, for: .horizontal)
         return close
