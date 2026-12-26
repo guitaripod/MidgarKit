@@ -9,7 +9,7 @@ import Testing
 @MainActor @Suite struct PlanOfferTests {
     private static let shelf = "app.midgar.test.shelf.pro.winter"
     private static let shelfProduct = PlanFixtures.product(shelf, name: "Pro (winter)", price: 59.99, display: "$59.99", family: true)
-    private static let offer = MidgarPlanOffer(productID: shelf, insteadOf: PlanFixtures.lifetime, price: 59.99, regular: 79.99, regularDisplay: "$79.99", detail: "Until December 31")
+    private static let offer = MidgarPlanOffer(productID: shelf, insteadOf: PlanFixtures.lifetime, price: 59.99, priceDisplay: "$59.99", regular: 79.99, regularDisplay: "$79.99", detail: "Until December 31")
 
     private func catalog(sold: Bool = true, names: [String: String] = [:]) -> MidgarPlanCatalog {
         MidgarPlanCatalog.make(
@@ -50,7 +50,7 @@ import Testing
 
     @Test(arguments: [(2, 3, "Save 33%"), (59.99, 79.99, "Save 25%"), (2.99, 3, nil), (3, 3, nil), (4, 3, nil), (0, 3, nil)] as [(Decimal, Decimal, String?)])
     func theBadgeNeverSaysMoreThanIsSaved(price: Decimal, regular: Decimal, badge: String?) {
-        let offer = MidgarPlanOffer(productID: Self.shelf, insteadOf: PlanFixtures.lifetime, price: price, regular: regular, regularDisplay: "", detail: nil)
+        let offer = MidgarPlanOffer(productID: Self.shelf, insteadOf: PlanFixtures.lifetime, price: price, priceDisplay: "", regular: regular, regularDisplay: "", detail: nil)
         #expect(offer.savedBadge(locale: PlanFixtures.english) == badge)
     }
 

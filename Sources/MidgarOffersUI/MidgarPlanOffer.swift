@@ -8,16 +8,19 @@ public struct MidgarPlanOffer: Equatable, Sendable {
     public let productID: String
     public let insteadOf: String
     public let price: Decimal
+    /// The price as the App Store writes it.
+    public let priceDisplay: String
     public let regular: Decimal
     /// The regular price as the App Store writes it.
     public let regularDisplay: String
     /// The campaign's own line, such as its last day.
     public let detail: String?
 
-    package init(productID: String, insteadOf: String, price: Decimal, regular: Decimal, regularDisplay: String, detail: String?) {
+    package init(productID: String, insteadOf: String, price: Decimal, priceDisplay: String, regular: Decimal, regularDisplay: String, detail: String?) {
         self.productID = productID
         self.insteadOf = insteadOf
         self.price = price
+        self.priceDisplay = priceDisplay
         self.regular = regular
         self.regularDisplay = regularDisplay
         self.detail = detail
@@ -30,8 +33,8 @@ public struct MidgarPlanOffer: Equatable, Sendable {
             return nil
         }
         self.init(
-            productID: product, insteadOf: insteadOf, price: price.price, regular: regular.price,
-            regularDisplay: regular.displayPrice, detail: offer.detail
+            productID: product, insteadOf: insteadOf, price: price.price, priceDisplay: price.displayPrice,
+            regular: regular.price, regularDisplay: regular.displayPrice, detail: offer.detail
         )
     }
 

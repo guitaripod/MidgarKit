@@ -28,7 +28,9 @@ A Mac app whose sidebar has a card of its own asks `MidgarOfferCard` for the off
 
 ## A paywall of the app's own
 
-`MidgarPlanPaywall` does this by itself. An app that draws its own paywall reads `MidgarPlanOffer(MidgarOffers.shared?.offer(at: .paywall), among: planIDs)`: it puts `productID` in the place of `insteadOf` under the plan's own name, `regularDisplay` struck through beside the price, `savedBadge()` for its badge, `spokenRegularPrice` in the label VoiceOver reads and `alreadyHaveIt` on its restore button, and says `didShow(_:at: .paywall)` once the plan is on screen. Flaccy's `PlanCampaign` is the example.
+`MidgarPlanPaywall` does this by itself. An app that draws its own paywall reads `MidgarPlanOffer(MidgarOffers.shared?.offer(at: .paywall), among: planIDs)`: it puts `productID` in the place of `insteadOf` under the plan's own name, `regularDisplay` struck through beside `priceDisplay`, `savedBadge()` for its badge, `spokenRegularPrice` in the label VoiceOver reads and `alreadyHaveIt` on its restore button, and says `didShow(_:at: .paywall)` once the plan is on screen. The offers have already checked that the App Store sells the product here for less, so a paywall that buys by product id needs nothing more (Embr's `StudioProStore.plan(_:)`); one that buys through a `StoreProduct` loads it first (Flaccy's `PlanCampaign`).
+
+One ask a run is enough: an app's own sheet with an offer or its request for a rating waits while `MidgarOffers.shared?.hasSpokenUp` is true.
 
 ## Inspector
 

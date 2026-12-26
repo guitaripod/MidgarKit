@@ -16,7 +16,7 @@ That is all an app writes. The Kit's own screens read `MidgarOffers.shared`: `Mi
 1. Whoever has the thing for good has it. They never meet a price for it. A subscriber may, but only from a campaign written for subscribers.
 2. Not sure counts as paid. Nothing is offered until StoreKit was read, the ledger answered and no purchase waits to be reported, nor when the service has not been heard from for three days, since he may have stopped the campaign meanwhile.
 3. A campaign that asks something this version does not know is not shown (`old_version`).
-4. The audience: country, tier, platform, language, install date, share of installs, apps owned.
+4. The audience: country, tier, platform, language, install date, share of installs, apps owned. Whoever paid for something else in the app counts as someone who never paid, toward the thing on offer: they find its price on the paywall and in the store, so nobody who paid is asked more than a stranger, and they are still never spoken to.
 5. The App Store decides whether it is an offer at all: the product has to be on sale here and cost less than the regular one, in the same currency. No price comes from anywhere else.
 6. Words in the app's language, else in English, with every blank filled in.
 7. The lower `order` gets a place two campaigns want.

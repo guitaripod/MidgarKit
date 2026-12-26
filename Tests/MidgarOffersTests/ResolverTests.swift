@@ -177,6 +177,14 @@ import Testing
         #expect(picked.allSatisfy(isIn))
     }
 
+    @Test(arguments: [MidgarOfferTier.owner, .subscriber])
+    func whoeverPaidForSomethingElsePaysNoMoreThanAnyoneAndIsNotSpokenTo(tier: MidgarOfferTier) throws {
+        let person = MidgarOfferPerson(tier: tier, isKnown: true, owns: tier == .owner ? ["badge"] : [], rents: tier == .subscriber ? ["badge"] : [], country: "FI")
+        #expect(Set(resolver(person).resolve([try campaign()]).shown.keys) == [.paywall, .store])
+        let newcomers = try campaign("lapsed", who(["tiers": ["lapsed"]]))
+        #expect(verdict(newcomers, resolver(person)) == .held(.audience))
+    }
+
     @Test func aGiftIsForWhoeverTheCampaignNamesEvenOwners() throws {
         let gift = try campaign("gift", who(["tiers": ["owner"]]).merging(["deal": ["kind": "gift", "product": Goods.gift], "where": ["store", "ribbon"], "words": ["en": ["title": "A gift for {price}", "body": "b", "action": "c"]]]) { $1 })
         let owner = MidgarOfferPerson(tier: .owner, isKnown: true, owns: ["pro"], country: "FI")

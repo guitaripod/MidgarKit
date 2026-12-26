@@ -192,6 +192,11 @@ public final class MidgarOffers {
         document?.off.contains(codeOffer) ?? false
     }
 
+    /// Whether a ribbon was out in this run of the app. An app's own asks, such as a sheet with an offer or a request for a rating, then wait for another run: one ask is enough.
+    public var hasSpokenUp: Bool {
+        hadRibbon
+    }
+
     /// One element each time what may be shown has changed.
     public func changes() -> AsyncStream<Void> {
         let (stream, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))

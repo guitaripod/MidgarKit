@@ -76,7 +76,7 @@ struct MidgarOffersResolver {
         guard campaign.isUnderstood, isNewEnough(for: campaign) else {
             return .failure(Held(.oldVersion))
         }
-        if let reason = audienceReason(campaign.audience, id: campaign.id) {
+        if let reason = audienceReason(campaign.audience, tier: tier(toward: campaign), id: campaign.id) {
             return .failure(Held(reason))
         }
         return priced(campaign)
@@ -94,6 +94,16 @@ struct MidgarOffersResolver {
         return person.owns.contains(thing) || (person.rents.contains(thing) && !campaign.audience.tiers.contains(.subscriber))
     }
 
+    /// How the person stands toward what the campaign sells. Whoever paid for something else in this app has not got this, so it costs them no more than it costs anyone who never paid: they find the price where they look for it themselves, and the crown and the ribbon still leave them in peace.
+    private func tier(toward campaign: MidgarCampaign) -> MidgarOfferTier {
+        guard person.tier.isLeftInPeace, case .shelf(let product, _) = campaign.deal, let thing = MidgarShelf.entitlement(of: product),
+              !person.owns.contains(thing), !person.rents.contains(thing)
+        else {
+            return person.tier
+        }
+        return .free
+    }
+
     private func isNewEnough(for campaign: MidgarCampaign) -> Bool {
         guard let wanted = campaign.minVersion else {
             return true
@@ -105,7 +115,7 @@ struct MidgarOffersResolver {
     }
 
     /// Why the campaign is not meant for this person, or nil when it is.
-    private func audienceReason(_ audience: MidgarCampaign.Audience, id: String) -> MidgarOfferReason? {
+    private func audienceReason(_ audience: MidgarCampaign.Audience, tier: MidgarOfferTier, id: String) -> MidgarOfferReason? {
         if !audience.countries.isEmpty {
             guard let country = person.country else {
                 return .notSure
@@ -114,7 +124,7 @@ struct MidgarOffersResolver {
                 return .country
             }
         }
-        guard audience.tiers.contains(person.tier),
+        guard audience.tiers.contains(tier),
               audience.platforms.isEmpty || audience.platforms.contains(device.platform),
               audience.languages.isEmpty || audience.languages.contains(where: device.speaks),
               isOldEnough(for: audience.installedBefore),
