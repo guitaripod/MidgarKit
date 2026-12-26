@@ -91,6 +91,28 @@ import UIKit
         #expect(content.wearingOffer() == content)
     }
 
+    @available(iOS 17.0, *)
+    @Test(arguments: ["ribbon", "crown"]) func aStillStandsAtTheHeightItAsksFor(_ place: String) throws {
+        for width in [320.0, 393, 640] {
+            let still = MidgarOfferStill(try Self.offer("Solar Beam Premium, half price"), in: place == "ribbon" ? .ribbon : .crown(tier: "Solar Beam Premium"), theme: .standard)
+            let size = still.sizeThatFits(CGSize(width: width, height: 0))
+            #expect(size.width == width && (48...420).contains(size.height), "\(place) at \(width): \(size)")
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: size.height + 40))
+            window.rootViewController = UIViewController()
+            window.isHidden = false
+            defer { window.isHidden = true }
+            still.frame = CGRect(x: 0, y: 20, width: size.width, height: size.height)
+            window.rootViewController?.view.addSubview(still)
+            window.rootViewController?.view.backgroundColor = UIColor(white: 0.12, alpha: 1)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            let image = UIGraphicsImageRenderer(size: window.bounds.size).image { window.layer.render(in: $0.cgContext) }
+            if let path = ProcessInfo.processInfo.environment["MIDGAR_SNAPSHOT_DIR"], !path.isEmpty {
+                try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
+                try #require(image.pngData()).write(to: URL(fileURLWithPath: path).appendingPathComponent("still-\(place)-\(Int(width)).png"))
+            }
+        }
+    }
+
     private func render(_ shot: Shot, isDark: Bool) throws -> [String] {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: shot.width, height: 260))
         window.overrideUserInterfaceStyle = isDark ? .dark : .light

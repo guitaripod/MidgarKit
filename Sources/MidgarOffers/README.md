@@ -45,6 +45,10 @@ A test install can turn on drafts in the inspector (`showDrafts(_:)`). It then r
 
 A Debug build launched with `MIDGAR_OFFERS_REHEARSAL` set to a campaign, as the service serves it, shows that campaign to whoever holds the device. Nothing is remembered or counted, and a product the App Store does not sell yet gets a made-up price of half the regular one, so the crown and the ribbon can be seen in the real app before anything is on sale. The paywall shows only products the App Store knows.
 
+## Through other people's eyes
+
+`MidgarOfferPreview` asks the same rules what a campaign means for someone who never paid, let a subscription end, paid for something else, subscribes, owns it, has it through the family, or is not known yet. `MidgarOffersUI`'s `MidgarOfferStill` draws the ribbon and the crown as pictures, with made-up prices. Libra shows both before anything can be published.
+
 ## What is kept
 
 - `<Application Support>/Midgar/offers-<slug>.jws`: the last good document. It is verified again on every read, and the lowest version accepted is kept apart from it.
