@@ -33,6 +33,7 @@ extension MidgarStore {
             await refreshLedger(reportingFailure: reportingLedgerFailure)
             publishIfChanged()
             await noteContext()
+            tellOffers(.changed)
         } while rerunRequested
         syncTask = nil
         ensureRetryLoop()

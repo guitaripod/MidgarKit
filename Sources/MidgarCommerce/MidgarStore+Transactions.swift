@@ -6,7 +6,7 @@ extension MidgarStore {
     func handle(_ verification: StoreVerification, origin: Origin) async throws {
         switch verification {
         case .unverified(let transaction, let reason):
-            guard handledProducts.contains(transaction.productID) else {
+            guard handles(transaction.productID) else {
                 return
             }
             log("commerce: refused an unverified transaction for \(transaction.productID): \(reason)")
@@ -15,7 +15,7 @@ extension MidgarStore {
                 throw MidgarStoreError.unverifiedTransaction(productID: transaction.productID)
             }
         case .verified(let transaction):
-            guard handledProducts.contains(transaction.productID) else {
+            guard handles(transaction.productID) else {
                 log("commerce: ignored a transaction for \(transaction.productID), which this store does not handle")
                 return
             }
@@ -36,6 +36,7 @@ extension MidgarStore {
         if isMadeHere(transaction, origin: origin, isNewPurchase: isNewPurchase), countedPurchases.insert(transaction.id).inserted {
             await signal(.paywallPurchase(product: transaction.productID))
             await note(.purchased)
+            tellOffers(.bought(productID: transaction.productID))
         }
         if origin == .update && isNewPurchase {
             emit(.purchaseApproved(productID: transaction.productID))
@@ -150,10 +151,11 @@ extension MidgarStore {
         }
         localEntitlements = Self.collapse(granted)
         trialProducts = trials
+        hasReadStoreKit = true
     }
 
     private func localEntitlement(for transaction: StoreTransaction) -> MidgarEntitlement? {
-        guard let name = configuration.entitlementsByProduct[transaction.productID],
+        guard let name = configuration.entitlement(of: transaction.productID),
               transaction.revocationDate == nil,
               !transaction.isUpgraded
         else {

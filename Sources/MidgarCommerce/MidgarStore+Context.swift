@@ -35,7 +35,7 @@ extension MidgarStore {
         guard configuration.mode == .purchases else {
             return
         }
-        let renewals = await storeKit.renewals().filter { handledProducts.contains($0.productID) }
+        let renewals = await storeKit.renewals().filter { handles($0.productID) }
         let told = Set(state.renewalsOff ?? [])
         var off: Set<String> = []
         for renewal in renewals where !renewal.willAutoRenew {

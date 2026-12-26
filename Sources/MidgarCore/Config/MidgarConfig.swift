@@ -81,10 +81,10 @@ public struct MidgarConfig: Sendable, Equatable {
 }
 
 /// A dotted numeric version such as `1.10.0`. A suffix after the digits of a component (`1.2.3-beta`) is ignored.
-struct MidgarDottedVersion: Comparable {
+package struct MidgarDottedVersion: Comparable {
     private let components: [Int]
 
-    init?(_ text: String) {
+    package init?(_ text: String) {
         let parsed = text.split(separator: ".", omittingEmptySubsequences: false).map { Int($0.prefix { $0.isNumber }) }
         guard !parsed.isEmpty, parsed.allSatisfy({ $0 != nil }) else {
             return nil
@@ -92,7 +92,7 @@ struct MidgarDottedVersion: Comparable {
         components = parsed.compactMap { $0 }
     }
 
-    static func < (lhs: MidgarDottedVersion, rhs: MidgarDottedVersion) -> Bool {
+    package static func < (lhs: MidgarDottedVersion, rhs: MidgarDottedVersion) -> Bool {
         let count = max(lhs.components.count, rhs.components.count)
         for index in 0..<count {
             let left = index < lhs.components.count ? lhs.components[index] : 0

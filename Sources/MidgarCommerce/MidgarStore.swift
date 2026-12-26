@@ -1,5 +1,6 @@
 import Foundation
 import MidgarCore
+import MidgarOffers
 import StoreKit
 
 /// The purchase engine of a Midgar app (D2): StoreKit 2 on the device, the Midgar ledger as the cross-app record.
@@ -21,7 +22,6 @@ public actor MidgarStore {
     static let subscriptionCacheLifetime: TimeInterval = 7 * 24 * 3600
 
     let configuration: MidgarStoreConfiguration
-    let handledProducts: Set<String>
     let identity: any MidgarStoreIdentity
     let ledger: LedgerClient
     let storeKit: any MidgarStoreKit
@@ -52,6 +52,10 @@ public actor MidgarStore {
     var foreground: ForegroundObserver?
     var subscribers: [UUID: AsyncStream<MidgarStoreEvent>.Continuation] = [:]
     var lastPublished: [MidgarEntitlement] = []
+    /// The offers that listen to this store (``offerEvents()``).
+    var offerListeners: [UUID: AsyncStream<MidgarOffersShopEvent>.Continuation] = [:]
+    /// Whether StoreKit's entitlements were read at least once, so an empty list means nothing was bought and not that nobody looked.
+    var hasReadStoreKit = false
     var isStopped = false
 
     /// Creates the store, starts the one `Transaction.updates` listener (purchases mode) and refreshes in the background. Create it once at launch and keep it for the life of the process.
@@ -97,7 +101,6 @@ public actor MidgarStore {
     ) {
         let storage = CommerceStorage(directory: configuration.directory, appID: configuration.appID)
         self.configuration = configuration
-        self.handledProducts = Set(configuration.productIDs)
         self.identity = identity
         self.ledger = LedgerClient(http: http)
         self.storeKit = storeKit
@@ -165,6 +168,10 @@ public actor MidgarStore {
             continuation.finish()
         }
         subscribers.removeAll()
+        for listener in offerListeners.values {
+            listener.finish()
+        }
+        offerListeners.removeAll()
     }
 
     /// What the customer may use now: the ledger's answer for this Midgar ID (cached when the ledger is unreachable) united with StoreKit's current entitlements on this device. Lapsed subscriptions are left out against the device clock.
@@ -190,8 +197,13 @@ public actor MidgarStore {
 
     /// The configured products with the names and prices StoreKit reports for the customer's storefront.
     public func products() async throws -> [StoreProduct] {
+        try await products(configuration.productIDs)
+    }
+
+    /// The products of `productIDs` this store sells, in that order, shelves and gifts among them. One the App Store does not have is left out.
+    public func products(_ productIDs: [String]) async throws -> [StoreProduct] {
         do {
-            return try await storeKit.products(for: configuration.productIDs)
+            return try await storeKit.products(for: productIDs.filter(handles))
         } catch {
             throw MidgarStoreError.storeKit(String(describing: error))
         }
@@ -263,12 +275,12 @@ public actor MidgarStore {
         var queued = 0
         for verification in verifications {
             switch verification {
-            case .verified(let transaction) where handledProducts.contains(transaction.productID):
+            case .verified(let transaction) where handles(transaction.productID):
                 if shouldReport(transaction) {
                     enqueueReport(transaction)
                     queued += 1
                 }
-            case .unverified(let transaction, let reason) where handledProducts.contains(transaction.productID):
+            case .unverified(let transaction, let reason) where handles(transaction.productID):
                 log("commerce: \(context) skipped an unverified transaction for \(transaction.productID): \(reason)")
             default:
                 break

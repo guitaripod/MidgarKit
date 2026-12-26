@@ -1,8 +1,8 @@
 import Foundation
 
 /// This process's answer to whether it is a test install (see ``MidgarSignalsInstallSource/isTestInstall(bundle:fileManager:)``), asked once and shared by usage counts and every request to the gateway.
-actor MidgarTestInstall {
-    static let shared = MidgarTestInstall(ask: { await MidgarSignalsInstallSource.isTestInstall() })
+package actor MidgarTestInstall {
+    package static let shared = MidgarTestInstall(ask: { await MidgarSignalsInstallSource.isTestInstall() })
 
     private let ask: @Sendable () async -> Bool
     private var asking: Task<Bool, Never>?
@@ -13,7 +13,7 @@ actor MidgarTestInstall {
     }
 
     /// Waits for the answer, asking StoreKit the first time.
-    func isTest() async -> Bool {
+    package func isTest() async -> Bool {
         if let answer {
             return answer
         }

@@ -301,5 +301,77 @@ public enum MidgarSignalCatalog {
             apps: ["app-of-the-dead", "crucible", "double-kick", "dream-eater", "embr", "flaccy", "helia", "living-dex", "master-of-flags", "master-of-inventory", "pay-day", "pixiepocket", "psybeam", "psywave", "sforesight", "solar-beam", "tailscode"],
             isAdoptedOnly: true
         ),
+        Entry(
+            name: "offer.step",
+            purpose: "How far an offer got, namely whether it reached the app, fitted, was seen, opened, pressed and bought, so an offer nobody can see is found.",
+            uniqueness: .lifetime,
+            carriesCohort: false,
+            isReserved: false,
+            isStory: false,
+            props: [Prop(name: "campaign", values: .campaigns), Prop(name: "step", values: .list(MidgarSignal.OfferStepStep.allCases.map(\.rawValue)))],
+            measurements: [],
+            apps: ["app-of-the-dead", "crucible", "double-kick", "dream-eater", "embr", "flaccy", "helia", "living-dex", "master-of-flags", "master-of-inventory", "pay-day", "pixiepocket", "psybeam", "psywave", "sforesight", "solar-beam", "tailscode"],
+            isAdoptedOnly: true
+        ),
+        Entry(
+            name: "offer.held",
+            purpose: "Why an offer that reached the app was not shown, so a broken one is told from one that is not for you.",
+            uniqueness: .lifetime,
+            carriesCohort: false,
+            isReserved: false,
+            isStory: false,
+            props: [Prop(name: "campaign", values: .campaigns), Prop(name: "reason", values: .list(MidgarSignal.OfferHeldReason.allCases.map(\.rawValue)))],
+            measurements: [],
+            apps: ["app-of-the-dead", "crucible", "double-kick", "dream-eater", "embr", "flaccy", "helia", "living-dex", "master-of-flags", "master-of-inventory", "pay-day", "pixiepocket", "psybeam", "psywave", "sforesight", "solar-beam", "tailscode"],
+            isAdoptedOnly: true
+        ),
+        Entry(
+            name: "offer.view",
+            purpose: "Where in the app an offer was seen.",
+            uniqueness: .daily,
+            carriesCohort: false,
+            isReserved: false,
+            isStory: false,
+            props: [Prop(name: "campaign", values: .campaigns), Prop(name: "place", values: .list(MidgarSignal.OfferPlace.allCases.map(\.rawValue)))],
+            measurements: [],
+            apps: ["app-of-the-dead", "crucible", "double-kick", "dream-eater", "embr", "flaccy", "helia", "living-dex", "master-of-flags", "master-of-inventory", "pay-day", "pixiepocket", "psybeam", "psywave", "sforesight", "solar-beam", "tailscode"],
+            isAdoptedOnly: true
+        ),
+        Entry(
+            name: "offer.open",
+            purpose: "Where in the app an offer was opened.",
+            uniqueness: .daily,
+            carriesCohort: false,
+            isReserved: false,
+            isStory: false,
+            props: [Prop(name: "campaign", values: .campaigns), Prop(name: "place", values: .list(MidgarSignal.OfferPlace.allCases.map(\.rawValue)))],
+            measurements: [],
+            apps: ["app-of-the-dead", "crucible", "double-kick", "dream-eater", "embr", "flaccy", "helia", "living-dex", "master-of-flags", "master-of-inventory", "pay-day", "pixiepocket", "psybeam", "psywave", "sforesight", "solar-beam", "tailscode"],
+            isAdoptedOnly: true
+        ),
+        Entry(
+            name: "offer.close",
+            purpose: "Where in the app an offer was closed without a look, so a place that gets in the way is found.",
+            uniqueness: .daily,
+            carriesCohort: false,
+            isReserved: false,
+            isStory: false,
+            props: [Prop(name: "campaign", values: .campaigns), Prop(name: "place", values: .list(MidgarSignal.OfferPlace.allCases.map(\.rawValue)))],
+            measurements: [],
+            apps: ["app-of-the-dead", "crucible", "double-kick", "dream-eater", "embr", "flaccy", "helia", "living-dex", "master-of-flags", "master-of-inventory", "pay-day", "pixiepocket", "psybeam", "psywave", "sforesight", "solar-beam", "tailscode"],
+            isAdoptedOnly: true
+        ),
+        Entry(
+            name: "offer.story",
+            purpose: "What led up to buying an offer, namely where it was opened, how often it had been shown, how long ago it was first seen and how long the app had been installed.",
+            uniqueness: .each,
+            carriesCohort: false,
+            isReserved: false,
+            isStory: true,
+            props: [Prop(name: "place", values: .list(MidgarSignal.OfferPlace.allCases.map(\.rawValue))), Prop(name: "showingsBefore", values: .list(MidgarSignal.OfferStoryShowingsBefore.allCases.map(\.rawValue))), Prop(name: "since", values: .list(MidgarSignal.OfferStorySince.allCases.map(\.rawValue))), Prop(name: "age", values: .list(MidgarSignal.Age.allCases.map(\.rawValue)), isContext: true)],
+            measurements: [],
+            apps: ["app-of-the-dead", "crucible", "double-kick", "dream-eater", "embr", "flaccy", "helia", "living-dex", "master-of-flags", "master-of-inventory", "pay-day", "pixiepocket", "psybeam", "psywave", "sforesight", "solar-beam", "tailscode"],
+            isAdoptedOnly: true
+        ),
     ]
 }

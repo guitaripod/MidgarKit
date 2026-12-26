@@ -63,10 +63,10 @@ extension MidgarSignals {
 /// Calls back when the app comes to the front, or, given ``backgroundName``, when it leaves the foreground. The notification is named by its raw value so MidgarCore never
 /// imports UIKit or AppKit. The only stored property is an immutable observer token that is only removed in `deinit`,
 /// which is what makes the unchecked conformance sound.
-final class MidgarForegroundObserver: @unchecked Sendable {
+package final class MidgarForegroundObserver: @unchecked Sendable {
     private let token: any NSObjectProtocol
 
-    init(name: Notification.Name = MidgarForegroundObserver.name, perform: @escaping @Sendable () -> Void) {
+    package init(name: Notification.Name = MidgarForegroundObserver.name, perform: @escaping @Sendable () -> Void) {
         token = NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
             perform()
         }
@@ -76,7 +76,7 @@ final class MidgarForegroundObserver: @unchecked Sendable {
         NotificationCenter.default.removeObserver(token)
     }
 
-    static var name: Notification.Name {
+    package static var name: Notification.Name {
         #if os(macOS)
         Notification.Name("NSApplicationDidBecomeActiveNotification")
         #else
@@ -84,7 +84,7 @@ final class MidgarForegroundObserver: @unchecked Sendable {
         #endif
     }
 
-    static var backgroundName: Notification.Name {
+    package static var backgroundName: Notification.Name {
         #if os(macOS)
         Notification.Name("NSApplicationDidResignActiveNotification")
         #else

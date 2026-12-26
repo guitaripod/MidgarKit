@@ -1,12 +1,12 @@
 import Foundation
 
 /// When this app was installed on this device, as far as the device knows, and the cohort that follows from it.
-enum MidgarSignalsInstallDate {
+package enum MidgarSignalsInstallDate {
     /// An install date before this is a placeholder (a restored backup or a reset clock), not a real install, and counts as `legacy`.
     static let earliestPlausible = Date(timeIntervalSince1970: 1_577_836_800)
 
     /// The creation date of the app's own container, which the system makes at install, keeps across updates and removes with a reinstall. On iOS, tvOS, visionOS and a sandboxed Mac app that is the home directory. A Mac app outside the sandbox has no container, so it is the folder `<Application Support>/<bundle id>` if it exists. Nil when there is no such folder or its attribute cannot be read.
-    static func ofThisApp(fileManager: FileManager = .default, environment: [String: String] = ProcessInfo.processInfo.environment) -> Date? {
+    package static func ofThisApp(fileManager: FileManager = .default, environment: [String: String] = ProcessInfo.processInfo.environment) -> Date? {
         creationDate(of: containerURL(fileManager: fileManager, environment: environment), fileManager: fileManager)
     }
 

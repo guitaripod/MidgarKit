@@ -14,10 +14,11 @@ extension MidgarStore {
 
     /// Counts that someone pressed a StoreKit view's buy button. Call it from `.onInAppPurchaseStart`. A product this store does not sell is not counted.
     public func noteCheckoutStarted(_ productID: String) async {
-        guard handledProducts.contains(productID) else {
+        guard handles(productID) else {
             return
         }
         await signal(.paywallCheckout(outcome: .started, product: productID))
+        tellOffers(.asked(productID: productID))
     }
 
     /// Takes what a StoreKit view's purchase of `productID` came to through the same money path as ``purchase(_:)``: verification, the on-disk report queue, finish, the signals, the events and the entitlements. Call it from `.onInAppPurchaseCompletion`. A product that is not one of the store's configured products throws ``MidgarStoreError/unknownProduct(_:)``.

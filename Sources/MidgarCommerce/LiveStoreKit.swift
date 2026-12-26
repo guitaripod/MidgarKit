@@ -1,4 +1,5 @@
 import Foundation
+import MidgarCore
 import StoreKit
 
 /// The production ``MidgarStoreKit``: a thin mapping onto StoreKit 2 with no decisions of its own.
@@ -120,6 +121,11 @@ actor LiveStoreKit: MidgarStoreKit {
             return nil
         }
         return Self.map(appTransaction.environment)
+    }
+
+    /// The two letters of the country whose App Store the account buys in, or nil while StoreKit does not know.
+    func storefrontCountry() async -> String? {
+        await Storefront.current.flatMap { MidgarStorefrontCountry.alpha2(ofStorefront: $0.countryCode) }
     }
 
     /// The renewal state of each running subscription the account bought itself. A family member's subscription is not this person's to cancel, and one whose state does not verify is left out.

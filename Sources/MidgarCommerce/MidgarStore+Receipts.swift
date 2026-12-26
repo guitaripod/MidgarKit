@@ -38,7 +38,7 @@ public enum MidgarReceiptResult: Sendable, Equatable {
 extension MidgarStore {
     /// Completes a purchase the customer started on the App Store product page (a promoted in-app purchase). StoreKit hands the running app the intent instead of charging, so without this the purchase never happens. It runs through the same money path as a purchase made in the app, with the Midgar ID as `appAccountToken`, and observers hear of it as ``MidgarStoreEvent/purchaseApproved(productID:)`` because no call of theirs started it (MidgarCredits reads the balance again and the ledger-fed grant credits a pack). A product this store does not sell is left alone; a cancel or a failure is logged.
     func purchaseFromAppStore(_ productID: String) async {
-        guard handledProducts.contains(productID) else {
+        guard handles(productID) else {
             log("commerce: ignored an App Store purchase of \(productID), which this store does not sell")
             return
         }

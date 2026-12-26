@@ -1,6 +1,6 @@
 # MidgarCommerce
 
-The purchase engine (decision D2): StoreKit 2 on the device, the Midgar ledger (`services/ledger`) as the cross-app record. It imports MidgarCore and StoreKit only.
+The purchase engine (decision D2): StoreKit 2 on the device, the Midgar ledger (`services/ledger`) as the cross-app record. It imports MidgarCore, MidgarOffers and StoreKit only.
 
 ```swift
 let identity = MidgarIdentity(httpConfiguration: configuration)
@@ -31,7 +31,7 @@ The store owns state several tasks touch (the `Transaction.updates` listener, a 
 3. The queue sends `POST /v1/ledger/transactions` with the transaction's JWS. A report leaves the queue when the ledger answers 2xx or refuses it for good (`account_mismatch`, `bundle_mismatch`, `unverifiable_payload`, `invalid_request`). Every other failure keeps it and a background loop retries after 5 s, 30 s, 2 min, 10 min, then hourly, and on every launch, foreground and transaction.
 4. An unverified transaction is never granted, finished or reported. `purchase` throws `MidgarStoreError.unverifiedTransaction`; the listener logs it and emits `.refused`.
 5. Family Sharing transactions and transactions signed by Xcode's local certificate (StoreKit testing) are never reported: the ledger cannot attribute the first and cannot verify the second. Refunds and revocations are reported (their JWS carries `revocationDate`) so the ledger drops the entitlement before Apple's notification arrives.
-6. Transactions for products that are not in `productIDs` are left alone, unfinished: another system (AICredits) owns them.
+6. A product named by the rules of `MidgarShelf` (`<bundle id>.shelf.<entitlement>.<name>` and `<bundle id>.gift.<entitlement>`) is sold and handled without being in `productIDs`, when one of the configured products unlocks the same entitlement. Transactions for any other product are left alone, unfinished: another system (AICredits) owns them.
 
 ## Which purchase call
 

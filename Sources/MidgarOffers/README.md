@@ -1,0 +1,49 @@
+# MidgarOffers
+
+Reads the offers Marcus publishes from Libra (`services/offers`), decides on the device which of them this person is shown, and counts how far each one gets. It draws nothing: MidgarCommerceUI, MidgarUI and MidgarPortal do. It imports MidgarCore only, so it builds and tests on Linux.
+
+```swift
+let store = MidgarStore(configuration: …, identity: identity, http: http)
+MidgarOffers.configure(slug: "flaccy", http: http, shop: store)
+```
+
+That is all an app writes. The Kit's own screens read `MidgarOffers.shared`: `MidgarPlanPaywall` puts the offered product in the place of the regular one, with the regular price struck through beside it.
+
+## Who is shown what
+
+`MidgarOffersResolver` is a pure function, and `ResolverTests` tries every kind of person against it. In order:
+
+1. Whoever has the thing for good has it. They never meet a price for it. A subscriber may, but only from a campaign written for subscribers.
+2. Not sure counts as paid. Nothing is offered until StoreKit was read, the ledger answered and no purchase waits to be reported, nor when the service has not been heard from for three days, since he may have stopped the campaign meanwhile.
+3. A campaign that asks something this version does not know is not shown (`old_version`).
+4. The audience: country, tier, platform, language, install date, share of installs, apps owned.
+5. The App Store decides whether it is an offer at all: the product has to be on sale here and cost less than the regular one, in the same currency. No price comes from anywhere else.
+6. Words in the app's language, else in English, with every blank filled in.
+7. The lower `order` gets a place two campaigns want.
+
+The paywall and the store show an offer from the first run on, so nobody pays more than the price on offer. The crown and the ribbon speak first, so they wait until the second run, and they never speak to someone who pays. The ribbon comes out once per run at most, keeps the campaign's pace, and never comes back once it was closed or opened.
+
+## A place of its own
+
+```swift
+if let offer = offers.offer(at: .ribbon) { … }
+for await _ in offers.changes() { … }   // decide again; take down what no longer `stands`
+offers.didShow(offer, at: .ribbon)      // then didOpen or didClose
+```
+
+Buying needs no call. `MidgarStore` tells the offers when a product was asked for and bought (`MidgarOffersShopEvent`), whichever screen sold it.
+
+## Products the app was not built with
+
+`MidgarShelf` reads what a product unlocks from its name: `<bundle id>.shelf.<entitlement>.<name>` for the buyer, `<bundle id>.gift.<entitlement>` for a friend. `MidgarStoreConfiguration` accepts only entitlements one of the app's own products unlocks, so no name can invent one.
+
+## Drafts
+
+A test install can turn on drafts in the inspector (`showDrafts(_:)`). It then reads `/v1/offers/<app>/test`, which also holds what he has not published. Off by default, never on outside a test install, and nothing about a draft is counted.
+
+## What is kept
+
+- `<Application Support>/Midgar/offers-<slug>.jws`: the last good document. It is verified again on every read, and the lowest version accepted is kept apart from it.
+- `<Application Support>/Midgar/offers-memory-<slug>.json`: when an offer was first seen, how often, and whether its ribbon is done. Forgotten 90 days after the campaign is gone. It never leaves the device.
+
+Tests: `swift test --filter MidgarOffersTests`. `services/offers/test/served.json` is the document both sides are held to.

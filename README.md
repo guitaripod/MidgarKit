@@ -24,8 +24,9 @@ Add `MidgarKit` to every app target that ships. MidgarKit is one package with se
 | --- | --- | --- |
 | `MidgarKit` | Umbrella: `@_exported import` of every product below | all products |
 | `MidgarCore` | Logging, config, HTTP, identity, signals, `MidgarKitVersion` | Foundation, os, Security, DeviceCheck, MetricKit, CryptoKit (Apple only) |
-| `MidgarCommerce` | StoreKit purchases and entitlements | MidgarCore, StoreKit |
-| `MidgarCommerceUI` | The shared paywalls: `MidgarPaywall` and the plan picker `MidgarPlanPaywall` (fold-aware, every platform) | MidgarCommerce, MidgarUI, MidgarStage, StoreKit, SwiftUI |
+| `MidgarOffers` | The offers Marcus publishes from Libra: reads them, decides on the device whom each is for, counts how far it gets (its README) | MidgarCore |
+| `MidgarCommerce` | StoreKit purchases and entitlements | MidgarCore, MidgarOffers, StoreKit |
+| `MidgarCommerceUI` | The shared paywalls: `MidgarPaywall` and the plan picker `MidgarPlanPaywall` (fold-aware, every platform) | MidgarCommerce, MidgarOffers, MidgarUI, MidgarStage, StoreKit, SwiftUI |
 | `MidgarCredits` | AI credit packs on the Midgar ID wallet: balance, history, pack purchase and fast-track credit (replaces `AICredits`) | MidgarCore, MidgarCommerce |
 | `MidgarCreditsUI` | The credit store screen for packs on the Midgar ID wallet, under the app's hero when it passes one | MidgarCommerceUI, MidgarCredits, MidgarStage, MidgarUI |
 | `MidgarAccount` | Sign in with Apple and account linking | MidgarCore, AuthenticationServices |

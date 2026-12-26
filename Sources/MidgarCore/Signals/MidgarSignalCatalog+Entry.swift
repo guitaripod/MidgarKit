@@ -72,6 +72,8 @@ extension MidgarSignalCatalog {
             case experiments
             /// One of the versions an experiment compares.
             case variants
+            /// The id of an offer published for the app, which the server learns when it goes live.
+            case campaigns
         }
 
         public let name: String

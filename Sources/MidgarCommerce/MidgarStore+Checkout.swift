@@ -59,7 +59,7 @@ extension MidgarStore {
     /// Throws unless this store sells the product.
     func requireSold(_ productID: String) throws {
         try requirePurchases()
-        guard handledProducts.contains(productID) else {
+        guard handles(productID) else {
             throw MidgarStoreError.unknownProduct(productID)
         }
     }

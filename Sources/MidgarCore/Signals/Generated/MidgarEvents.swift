@@ -54,6 +54,18 @@ public enum MidgarSignal: Sendable, Equatable {
     case labExposed(experiment: String, variant: String)
     /// That the outcome a test measures followed on an install that had been shown one of its versions.
     case labConverted(experiment: String, variant: String)
+    /// How far an offer got, namely whether it reached the app, fitted, was seen, opened, pressed and bought, so an offer nobody can see is found.
+    case offerStep(campaign: String, step: OfferStepStep)
+    /// Why an offer that reached the app was not shown, so a broken one is told from one that is not for you.
+    case offerHeld(campaign: String, reason: OfferHeldReason)
+    /// Where in the app an offer was seen.
+    case offerView(campaign: String, place: OfferPlace)
+    /// Where in the app an offer was opened.
+    case offerOpen(campaign: String, place: OfferPlace)
+    /// Where in the app an offer was closed without a look, so a place that gets in the way is found.
+    case offerClose(campaign: String, place: OfferPlace)
+    /// What led up to buying an offer, namely where it was opened, how often it had been shown, how long ago it was first seen and how long the app had been installed.
+    case offerStory(place: OfferPlace, showingsBefore: OfferStoryShowingsBefore, since: OfferStorySince)
 
     /// How often one install may send an event.
     public enum Uniqueness: String, Sendable, CaseIterable {
@@ -72,7 +84,7 @@ public enum MidgarSignal: Sendable, Equatable {
 
     /// The closed set Placement; the worker stores any other value as `other`.
     public enum Placement: String, Sendable, CaseIterable {
-        case settings, entry, onboarding, launch, paywall, feature, limit, moment, sidebar
+        case settings, entry, onboarding, launch, paywall, feature, limit, moment, sidebar, ribbon, store
     }
 
     /// The closed set Outcome; the worker stores any other value as `other`.
@@ -119,7 +131,7 @@ public enum MidgarSignal: Sendable, Equatable {
 
     /// The closed set FaultDomain; the worker stores any other value as `other`.
     public enum FaultDomain: String, Sendable, CaseIterable {
-        case purchase, restore, network, ai, `import`, sync, playback, storage, setup
+        case purchase, restore, network, ai, `import`, sync, playback, storage, setup, offers
     }
 
     /// The closed set FaultCode; the worker stores any other value as `other`.
@@ -167,6 +179,32 @@ public enum MidgarSignal: Sendable, Equatable {
         case none, oneTwo = "one_two", threeSix = "three_six", sevenPlus = "seven_plus"
     }
 
+    /// The closed set OfferStepStep; the worker stores any other value as `other`.
+    public enum OfferStepStep: String, Sendable, CaseIterable {
+        case reached, fits, seen, opened, pressed, bought
+    }
+
+    /// The closed set OfferHeldReason; the worker stores any other value as `other`.
+    public enum OfferHeldReason: String, Sendable, CaseIterable {
+        case owned, audience, country, outranked, newHere = "new_here", notSure = "not_sure", signedOut = "signed_out", noMoment = "no_moment", oldVersion = "old_version", noProduct = "no_product", notCheaper = "not_cheaper", noWords = "no_words"
+        case ownedLate = "owned_late"
+    }
+
+    /// The closed set OfferPlace; the worker stores any other value as `other`.
+    public enum OfferPlace: String, Sendable, CaseIterable {
+        case crown, ribbon, paywall, store
+    }
+
+    /// The closed set OfferStoryShowingsBefore; the worker stores any other value as `other`.
+    public enum OfferStoryShowingsBefore: String, Sendable, CaseIterable {
+        case one, two, three, more
+    }
+
+    /// The closed set OfferStorySince; the worker stores any other value as `other`.
+    public enum OfferStorySince: String, Sendable, CaseIterable {
+        case sameDay = "same_day", week1, month1, later
+    }
+
     /// The event name on the wire.
     public var name: String {
         switch self {
@@ -196,11 +234,17 @@ public enum MidgarSignal: Sendable, Equatable {
         case .renewalOff: return "renewal.off"
         case .labExposed: return "lab.exposed"
         case .labConverted: return "lab.converted"
+        case .offerStep: return "offer.step"
+        case .offerHeld: return "offer.held"
+        case .offerView: return "offer.view"
+        case .offerOpen: return "offer.open"
+        case .offerClose: return "offer.close"
+        case .offerStory: return "offer.story"
         }
     }
 
     /// Every event name the registry declares.
-    public static let allNames: [String] = ["app.launch", "app.active", "onboarding.complete", "paywall.view", "paywall.purchase", "paywall.checkout", "funnel.step", "portal_open", "impression", "tap", "loaded", "launch", "overlay", "metrics.daily", "metrics.diagnostics", "metrics.exits", "health.crashed", "error.hit", "review.ask", "app.tier", "feature.use", "value.first", "purchase.story", "renewal.off", "lab.exposed", "lab.converted"]
+    public static let allNames: [String] = ["app.launch", "app.active", "onboarding.complete", "paywall.view", "paywall.purchase", "paywall.checkout", "funnel.step", "portal_open", "impression", "tap", "loaded", "launch", "overlay", "metrics.daily", "metrics.diagnostics", "metrics.exits", "health.crashed", "error.hit", "review.ask", "app.tier", "feature.use", "value.first", "purchase.story", "renewal.off", "lab.exposed", "lab.converted", "offer.step", "offer.held", "offer.view", "offer.open", "offer.close", "offer.story"]
 
     /// The props the event sends, without the cohort and the context, which MidgarKit stamps.
     public var props: [String: MidgarSignalValue] {
@@ -270,6 +314,12 @@ public enum MidgarSignal: Sendable, Equatable {
         case .renewalOff(let tenure, let activeDays): return ["tenure": .string(tenure.rawValue), "activeDays": .string(activeDays.rawValue)]
         case .labExposed(let experiment, let variant): return ["experiment": .string(experiment), "variant": .string(variant)]
         case .labConverted(let experiment, let variant): return ["experiment": .string(experiment), "variant": .string(variant)]
+        case .offerStep(let campaign, let step): return ["campaign": .string(campaign), "step": .string(step.rawValue)]
+        case .offerHeld(let campaign, let reason): return ["campaign": .string(campaign), "reason": .string(reason.rawValue)]
+        case .offerView(let campaign, let place): return ["campaign": .string(campaign), "place": .string(place.rawValue)]
+        case .offerOpen(let campaign, let place): return ["campaign": .string(campaign), "place": .string(place.rawValue)]
+        case .offerClose(let campaign, let place): return ["campaign": .string(campaign), "place": .string(place.rawValue)]
+        case .offerStory(let place, let showingsBefore, let since): return ["place": .string(place.rawValue), "showingsBefore": .string(showingsBefore.rawValue), "since": .string(since.rawValue)]
         }
     }
 
@@ -302,6 +352,12 @@ public enum MidgarSignal: Sendable, Equatable {
         case .renewalOff: return .each
         case .labExposed: return .lifetime
         case .labConverted: return .lifetime
+        case .offerStep: return .lifetime
+        case .offerHeld: return .lifetime
+        case .offerView: return .daily
+        case .offerOpen: return .daily
+        case .offerClose: return .daily
+        case .offerStory: return .each
         }
     }
 
@@ -322,7 +378,7 @@ public enum MidgarSignal: Sendable, Equatable {
     public var context: [Context] {
         switch self {
         case .appTier, .featureUse: return [.tier]
-        case .purchaseStory: return [.age]
+        case .purchaseStory, .offerStory: return [.age]
         default: return []
         }
     }
@@ -330,7 +386,7 @@ public enum MidgarSignal: Sendable, Equatable {
     /// Whether the event is a story: MidgarKit holds it for some hours before sending it and the server counts each of its props on its own, so it cannot be lined up with a purchase.
     public var isStory: Bool {
         switch self {
-        case .purchaseStory, .renewalOff: return true
+        case .purchaseStory, .renewalOff, .offerStory: return true
         default: return false
         }
     }

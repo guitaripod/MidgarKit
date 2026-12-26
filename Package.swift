@@ -14,6 +14,7 @@ let package = Package(
     products: [
         .library(name: "MidgarKit", targets: ["MidgarKit"]),
         .library(name: "MidgarCore", targets: ["MidgarCore"]),
+        .library(name: "MidgarOffers", targets: ["MidgarOffers"]),
         .library(name: "MidgarCommerce", targets: ["MidgarCommerce"]),
         .library(name: "MidgarCommerceUI", targets: ["MidgarCommerceUI"]),
         .library(name: "MidgarCredits", targets: ["MidgarCredits"]),
@@ -32,9 +33,10 @@ let package = Package(
             name: "MidgarCore",
             resources: xtoolStrings
         ),
+        .target(name: "MidgarOffers", dependencies: ["MidgarCore"], exclude: ["README.md"]),
         .target(
             name: "MidgarCommerce",
-            dependencies: ["MidgarCore"],
+            dependencies: ["MidgarCore", "MidgarOffers"],
             exclude: ["README.md"],
             resources: xtoolStrings
         ),
@@ -46,7 +48,7 @@ let package = Package(
         ),
         .target(
             name: "MidgarCommerceUI",
-            dependencies: ["MidgarCommerce", "MidgarUI", "MidgarStage"],
+            dependencies: ["MidgarCommerce", "MidgarOffers", "MidgarUI", "MidgarStage"],
             exclude: ["README.md"],
             resources: xtoolStrings
         ),
@@ -96,6 +98,7 @@ let package = Package(
             name: "MidgarKit",
             dependencies: [
                 "MidgarCore",
+                "MidgarOffers",
                 "MidgarCommerce",
                 "MidgarCommerceUI",
                 "MidgarCredits",
@@ -111,14 +114,15 @@ let package = Package(
             ]
         ),
         .testTarget(name: "MidgarCoreTests", dependencies: ["MidgarCore"]),
+        .testTarget(name: "MidgarOffersTests", dependencies: ["MidgarOffers", "MidgarCore"]),
         .testTarget(
             name: "MidgarCommerceTests",
-            dependencies: ["MidgarCommerce", "MidgarCore"],
+            dependencies: ["MidgarCommerce", "MidgarOffers", "MidgarCore"],
             exclude: ["StoreKitIntegrationTests.swift", "Products.storekit"]
         ),
         .testTarget(
             name: "MidgarCommerceUITests",
-            dependencies: ["MidgarCommerceUI", "MidgarCommerce", "MidgarUI"],
+            dependencies: ["MidgarCommerceUI", "MidgarCommerce", "MidgarOffers", "MidgarUI"],
             exclude: ["PaywallSnapshotTests.swift", "PlanPaywallSnapshotTests.swift", "Paywall.storekit"]
         ),
         .testTarget(

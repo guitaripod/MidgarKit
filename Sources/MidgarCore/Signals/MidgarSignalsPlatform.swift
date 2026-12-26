@@ -1,9 +1,9 @@
 import Foundation
 
 /// The two headers that describe the app: the platform the server buckets by and the app version.
-enum MidgarSignalsPlatform {
+package enum MidgarSignalsPlatform {
     /// `ios`, `ipados`, `macos`, `tvos`, `visionos`, `watchos`, `android` or `linux`, read from the OS the code was built for. An iPad is told apart by its hardware name without a UI framework.
-    static var current: String {
+    package static var current: String {
         #if os(iOS)
         #if targetEnvironment(macCatalyst)
         return "macos"
@@ -45,7 +45,7 @@ enum MidgarSignalsPlatform {
     }
 
     /// `CFBundleShortVersionString` of the host app, or nil when it has none.
-    static func bundleVersion(_ bundle: Bundle = .main) -> String? {
+    package static func bundleVersion(_ bundle: Bundle = .main) -> String? {
         bundle.infoDictionary?["CFBundleShortVersionString"] as? String
     }
 

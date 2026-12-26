@@ -113,9 +113,15 @@ protocol MidgarStoreKit: Sendable {
     func sync() async throws
     func appEnvironment() async -> StoreEnvironment?
     func renewals() async -> [StoreRenewal]
+    func storefrontCountry() async -> String?
 }
 
 extension MidgarStoreKit {
+    /// A seam that knows nothing about the App Store's country says so.
+    func storefrontCountry() async -> String? {
+        nil
+    }
+
     /// A seam that knows nothing about renewals reports none.
     func renewals() async -> [StoreRenewal] {
         []

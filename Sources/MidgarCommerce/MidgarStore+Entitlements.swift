@@ -44,11 +44,11 @@ extension MidgarStore {
 
     /// The registry's entitlement name, else this app's map for its own product, else the product id.
     private static func entitlementName(of entry: LedgerEntitlement, configuration: MidgarStoreConfiguration) -> String {
-        entry.entitlement ?? (entry.app == configuration.appID ? configuration.entitlementsByProduct[entry.productId] : nil) ?? entry.productId
+        entry.entitlement ?? (entry.app == configuration.appID ? configuration.entitlement(of: entry.productId) : nil) ?? entry.productId
     }
 
     /// The end of the paid period when it is still ahead, else the end of the grace period when the ledger says the subscription is in grace and that is still ahead.
-    private static func activeExpiry(of entry: LedgerEntitlement, at date: Date) -> (date: Date, isGrace: Bool)? {
+    static func activeExpiry(of entry: LedgerEntitlement, at date: Date) -> (date: Date, isGrace: Bool)? {
         if let expires = entry.expiresDate.map({ Date(timeIntervalSince1970: $0 / 1000) }), expires > date {
             return (expires, false)
         }
@@ -63,6 +63,7 @@ extension MidgarStore {
         if current != lastPublished {
             lastPublished = current
             emit(.entitlementsChanged)
+            tellOffers(.changed)
         }
     }
 }

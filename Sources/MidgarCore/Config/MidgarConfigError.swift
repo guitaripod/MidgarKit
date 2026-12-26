@@ -10,7 +10,7 @@ public enum MidgarConfigError: Error, Sendable, Equatable {
     case rolledBack(version: Int, lastGood: Int)
     case unsupportedPlatform
 
-    var logName: String {
+    package var logName: String {
         switch self {
         case .malformed: "malformed"
         case .unsupportedHeader: "unsupportedHeader"
