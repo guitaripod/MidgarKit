@@ -85,6 +85,11 @@ public enum MidgarPassDoor {
         show(from: presenter, isAfterPurchase: false)
     }
 
+    /// Shows an owner the next step with their passes: the friend to send one to, or the app that waits to be picked. Their passes lie behind it.
+    static func presentNextStep(from presenter: UIViewController) {
+        show(from: presenter, isAfterPurchase: false, begins: true)
+    }
+
     /// Shows a buyer what came with the app, once their purchase is known. It waits a few seconds for that at most, and shows nothing when no passes came of it.
     @discardableResult
     public static func presentAfterPurchase(from presenter: UIViewController? = nil) async -> Bool {
@@ -98,7 +103,7 @@ public enum MidgarPassDoor {
     }
 
     #if DEBUG
-    /// Shows the page named in `MIDGAR_PASSES_PAGE` (`passes`, `bought`, `send`, `pick` or `invitation`) a moment after launch, so each can be looked at in any app beside `MIDGAR_PASSES_REHEARSAL`. Call it once the first screen is up.
+    /// Shows the page named in `MIDGAR_PASSES_PAGE` (`passes`, `bought`, `send`, `pick`, `invitation`, or `store` for the portal's store) a moment after launch, so each can be looked at in any app beside `MIDGAR_PASSES_REHEARSAL`. Call it once the first screen is up.
     public static func rehearse() {
         guard let page = ProcessInfo.processInfo.environment["MIDGAR_PASSES_PAGE"], !page.isEmpty else { return }
         Task {
@@ -106,6 +111,10 @@ public enum MidgarPassDoor {
             switch page {
             case "invitation": presentInvitation()
             case "bought": await presentAfterPurchase()
+            case "store":
+                guard Midgar.present() else { return }
+                try? await Task.sleep(for: .seconds(2))
+                (Midgar.topViewController() as? MidgarPortalViewController)?.model.enterStore()
             default:
                 guard present() else { return }
                 try? await Task.sleep(for: .seconds(1))
@@ -116,11 +125,14 @@ public enum MidgarPassDoor {
     }
     #endif
 
-    private static func show(from presenter: UIViewController?, isAfterPurchase: Bool) -> Bool {
+    @discardableResult
+    private static func show(from presenter: UIViewController?, isAfterPurchase: Bool, begins: Bool = false) -> Bool {
         guard let passes = MidgarPasses.shared, passes.standing.isWorthShowing, let host = presenter ?? Midgar.topViewController(), host.presentedViewController == nil else {
             return false
         }
-        host.presentPassPage(PassesViewController(passes, isAfterPurchase: isAfterPurchase))
+        let page = PassesViewController(passes, isAfterPurchase: isAfterPurchase)
+        host.presentPassPage(page)
+        if begins { page.begin() }
         return true
     }
 }

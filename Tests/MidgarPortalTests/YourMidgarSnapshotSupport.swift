@@ -44,6 +44,11 @@ enum YourMidgarSnapshotFixtures {
         guard let source = CGImageSourceCreateWithData(png as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
         else { return [] }
+        let top = image.cropping(to: CGRect(x: 0, y: 0, width: image.width, height: image.height * 2 / 5))
+        return [image, top].compactMap { $0 }.flatMap(read)
+    }
+
+    private static func read(_ image: CGImage) -> [String] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false

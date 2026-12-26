@@ -12,6 +12,15 @@ final class PortalCanvasView: UIView {
     }
 
     private var displayLink: CADisplayLink?
+
+    /// Whether the canvas stands still because the store covers it, so nothing is drawn that nobody sees.
+    var isResting = false {
+        didSet {
+            guard isResting != oldValue else { return }
+            if isResting { stopDisplayLink() } else { startDisplayLink() }
+        }
+    }
+
     private var panStart: CGPoint = .zero
     private var didBegin = false
     private var accessibilityCells: [UIAccessibilityElement] = []
@@ -181,7 +190,7 @@ final class PortalCanvasView: UIView {
     }
 
     private func startDisplayLink() {
-        guard displayLink == nil, window != nil else { return }
+        guard displayLink == nil, window != nil, !isResting else { return }
         Self.warnIfCappedAtSixtyHertz(window)
         let link = CADisplayLink(target: DisplayLinkProxy(self), selector: #selector(DisplayLinkProxy.fire(_:)))
         link.preferredFrameRateRange = MidgarFrameRate.motion.range(on: self)

@@ -10,14 +10,17 @@ import UIKit
 /// shares links to apps that live on another platform.
 @MainActor
 public final class MidgarPortalViewController: UIViewController {
-    private let model: PortalModel
+    let model: PortalModel
     private let irisDelegate: PortalIrisTransitioning
     private let backdrop = PortalBackdropView()
-    private let canvas = PortalCanvasView()
-    private let header = PortalHeaderView()
-    private let card = PortalCardView()
+    let canvas = PortalCanvasView()
+    let header = PortalHeaderView()
+    let card = PortalCardView()
     #if !os(tvOS)
     private var panel: YourMidgarPanelView?
+    #endif
+    #if os(iOS)
+    var room: StoreRoomView?
     #endif
     private var modelChanges: AnyCancellable?
     private var needsModelSync = true
@@ -96,16 +99,19 @@ public final class MidgarPortalViewController: UIViewController {
             safeArea: PortalSafeArea(top: insets.top, leading: insets.left, bottom: insets.bottom, trailing: insets.right)
         )
         backdrop.frame = view.bounds
-        canvas.frame = view.bounds
+        canvas.settle(in: view.bounds)
         canvas.insets = layout.canvasInsets
         header.frame = layout.headerFrame
-        card.frame = layout.cardFrame
+        card.settle(in: layout.cardFrame)
         #if !os(tvOS)
         if let panel {
             let room = layout.panelBounds
             let height = min(panel.naturalHeight(forWidth: room.width), room.height)
             panel.frame = CGRect(x: room.minX, y: room.minY, width: room.width, height: height)
         }
+        #endif
+        #if os(iOS)
+        if let room { place(room, under: layout.headerFrame) }
         #endif
     }
 
@@ -153,12 +159,16 @@ public final class MidgarPortalViewController: UIViewController {
         }
         #if !os(tvOS)
         header.showsYourMidgar = yourMidgar != nil
+        header.showsStore = !model.storeRoom.isEmpty
         #endif
         let animate = view.window != nil && !UIAccessibility.isReduceMotionEnabled
         backdrop.setAccent(model.accent, animated: animate)
         card.show(cardContent(for: model.selection), animated: animate)
         #if !os(tvOS)
         syncPanel(animated: animate)
+        #endif
+        #if os(iOS)
+        syncStore(isMoving: animate)
         #endif
     }
 
@@ -222,6 +232,9 @@ public final class MidgarPortalViewController: UIViewController {
         header.yourMidgarButton.addAction(UIAction { _ in
             if model.showsYourMidgar { model.hideYourMidgar() } else { model.showYourMidgar() }
         }, for: .primaryActionTriggered)
+        header.storeButton.addAction(UIAction { _ in
+            if model.isInStore { model.leaveStore() } else { model.enterStore() }
+        }, for: .primaryActionTriggered)
         #endif
     }
 
@@ -278,11 +291,15 @@ public final class MidgarPortalViewController: UIViewController {
         }
     }
 
-    private func close() {
+    /// Closes the portal, and does what comes after once it is gone.
+    func close(then next: (() -> Void)? = nil) {
         if let navigation = navigationController, navigation.viewControllers.first !== self {
             navigation.popViewController(animated: true)
+            guard let next else { return }
+            guard let coordinator = navigation.transitionCoordinator else { return next() }
+            coordinator.animate(alongsideTransition: nil) { _ in next() }
         } else {
-            dismiss(animated: true)
+            dismiss(animated: true, completion: next)
         }
     }
 
@@ -345,6 +362,14 @@ extension MidgarPortalViewController: @MainActor SKStoreProductViewControllerDel
     }
 }
 #endif
+
+private extension UIView {
+    /// Takes a frame also while the view is on its way between two rooms, when a transform makes its own frame unusable.
+    func settle(in frame: CGRect) {
+        bounds.size = frame.size
+        center = CGPoint(x: frame.midX, y: frame.midY)
+    }
+}
 
 /// Opens the portal like an iris: a circle grows from the middle of the screen, where the Midgar
 /// core sits, and closes back into it on dismissal.

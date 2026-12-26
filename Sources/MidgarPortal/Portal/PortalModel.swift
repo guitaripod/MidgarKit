@@ -1,4 +1,7 @@
+import Combine
 import Foundation
+import MidgarOffers
+import MidgarOffersUI
 import SwiftUI
 
 /// What the bottom card is describing.
@@ -28,10 +31,15 @@ final class PortalModel: ObservableObject {
     @Published private(set) var accent = PortalColor.midgar
     @Published private(set) var yourMidgar: YourMidgarSection?
     @Published private(set) var showsYourMidgar = false
+    /// What the store holds. Empty on a television, which has none, and for everyone it has nothing for.
+    @Published private(set) var storeRoom = StoreRoom()
+    @Published private(set) var isInStore = false
 
     let config: MidgarConfig
     let hostBundleID: String?
     var onAction: ((PortalAction) -> Void)?
+    /// What a tap in the store asks for, where the store's own view cannot tell the controller.
+    var onWish: ((StoreRoomWish) -> Void)?
 
     private let service = CatalogService()
     private let telemetry: Telemetry
@@ -39,17 +47,22 @@ final class PortalModel: ObservableObject {
     private var accountSnapshot: PortalAccountSnapshot?
     private var loadTask: Task<Void, Never>?
     private var accountTask: Task<Void, Never>?
+    private var storeNews: AnyCancellable?
+    /// What the store is stocked with, or nil where the portal has no store.
+    private let stock: (@MainActor () -> StoreStock)?
 
     /// - Parameter account: Where "Your Midgar" reads the person's apps and purchases. Defaults to the one for ``MidgarConfig/account``; without either the portal has no such section.
     init(
         config: MidgarConfig,
         hostBundleID: String? = Bundle.main.bundleIdentifier,
         account: PortalAccount? = nil,
-        telemetry: Telemetry? = nil
+        telemetry: Telemetry? = nil,
+        stock: (@MainActor () -> StoreStock)? = StoreStock.ofThisApp
     ) {
         self.config = config
         self.hostBundleID = hostBundleID
         self.telemetry = telemetry ?? Telemetry(config: config)
+        self.stock = stock
         self.account = account ?? config.account.map { PortalAccountDirectory.account(for: $0) }
     }
 
@@ -95,11 +108,56 @@ final class PortalModel: ObservableObject {
             if Set(result.map(\.appId)) != Set(ranked.map(\.appId)) { apply(withoutExcluded(result)) }
         }
         loadAccount()
+        followStore()
     }
 
     func stop() {
         loadTask?.cancel()
         accountTask?.cancel()
+        storeNews = nil
+    }
+
+    // MARK: The store
+
+    /// Keeps the store up to date while the portal is open, and asks once what is new.
+    private func followStore() {
+        guard stock != nil else { return }
+        storeNews = NotificationCenter.default.publisher(for: MidgarOffers.didChange).merge(with: NotificationCenter.default.publisher(for: MidgarPasses.didChange))
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.restock() } }
+        restock()
+        Task { await MidgarOffers.shared?.refresh() }
+    }
+
+    func restock() {
+        guard let stock else { return }
+        let next = StoreRoom(stock(), catalog: ranked, installed: installed, host: hostApp?.slug, hostName: PassHost.name, own: PassHost.color)
+        if next != storeRoom { storeRoom = next }
+        if next.isEmpty { isInStore = false }
+    }
+
+    func enterStore() {
+        guard !storeRoom.isEmpty, !isInStore else { return }
+        showsYourMidgar = false
+        isInStore = true
+    }
+
+    func leaveStore() {
+        isInStore = false
+    }
+
+    /// A card came into sight: an offer of this app counts as shown, and another app as seen the way its icon in the honeycomb is.
+    func recordSeen(_ card: StoreRoom.Card) {
+        switch card.goods {
+        case .offer(let offer): MidgarOffers.shared?.didShow(offer, at: .store)
+        case .app(let app): recordSeen(app.appId)
+        }
+    }
+
+    /// Where a tap on an offer of this app leads: to its page, or to the plans.
+    func open(_ offer: MidgarOffer, plans: (MidgarOffer) -> Void) {
+        MidgarOffers.shared?.didOpen(offer, at: .store)
+        if !MidgarOfferDoor.opens(offer) { plans(offer) }
     }
 
     /// Asks the identity service and the ledger what the person has. A failure leaves the portal without the section, as before.
@@ -134,6 +192,7 @@ final class PortalModel: ObservableObject {
     func refreshInstalled() {
         installed = InstalledApps.detect(in: ranked)
         rebuildYourMidgar()
+        restock()
     }
 
     func select(_ selection: PortalSelection) {
@@ -216,6 +275,7 @@ final class PortalModel: ObservableObject {
         ranked = PortalRanking.order(apps: apps, hostBundleID: hostBundleID, installed: installedNow)
         InstalledApps.warnIfSchemesMissing(for: apps)
         rebuildYourMidgar()
+        restock()
         if case .app(let current) = selection, let fresh = ranked.first(where: { $0.appId == current.appId }) {
             selection = .app(fresh)
         }

@@ -8,6 +8,8 @@ The doorway between Midgar apps. One card in a host app's Settings opens the **p
 - **Fast by construction.** The portal is drawn with Core Animation layers that only show bitmaps, drawn once (icons on a background thread). A frame sets position, scale, opacity and depth on existing layers, with no paths rebuilt, no layer leaving the tree and no offscreen pass, so the GPU does the work and the display link runs only while something moves. On an iPhone XS a run of drags and taps holds 60 fps with zero to two single-frame hitches in 16 seconds.
 - **Private.** Anonymous, aggregate counts only (portal opens, impressions, taps, per placement and storefront). No IDFA, no identifier, no user data. A privacy manifest ships in the package.
 - **Native on every Apple platform.** The whole screen is UIKit on iOS, iPadOS, tvOS and visionOS; on macOS an AppKit canvas sits in a SwiftUI screen; SwiftUI wrappers serve SwiftUI hosts.
+- **The names on the Home Screen.** The App Store name carries search words and changes with them, so every place that names an app says `called`, the name under its icon. It comes from `[portal] called` in `registry/apps/<slug>.toml`.
+- **A Store room.** When this person has passes to give, an offer that asks for the store, or an owner's price in another app, the portal's header gains a bag. MidgarOffers' README says what is in it.
 - **One icon per product.** An app sold as several store records (Flaccy for iPhone and for Mac share a slug) gets one cell: the host's record, else the one made for this platform.
 
 ## Install

@@ -1,5 +1,6 @@
 #if canImport(AppKit) && !canImport(UIKit)
 import AppKit
+import MidgarOffers
 import SwiftUI
 
 /// The sheet's geometry, off the main actor so the AppKit sheet and the SwiftUI sheet work the
@@ -49,6 +50,7 @@ public final class MidgarPortalViewController: NSViewController {
         super.init(nibName: nil, bundle: nil)
         fitSheet(for: nil)
         model.onAction = { [weak self] action in self?.handle(action) }
+        model.onWish = { [weak self] in self?.grant($0) }
     }
 
     @available(*, unavailable)
@@ -103,6 +105,35 @@ public final class MidgarPortalViewController: NSViewController {
             NSRect(x: frame.midX - width / 2, y: frame.maxY - height, width: width, height: height),
             display: true
         )
+    }
+
+    /// Opens the store once there is something in it.
+    func enterStore() {
+        model.enterStore()
+    }
+
+    private func grant(_ wish: StoreRoomWish) {
+        switch wish {
+        case .app(let app):
+            model.perform(model.action(for: app))
+        case .passes:
+            if #available(macOS 14.0, *) { MidgarPassDoor.present(from: self) }
+        case .nextPass:
+            if #available(macOS 14.0, *) { MidgarPassDoor.presentNextStep(from: self) }
+        case .offer(let offer):
+            model.open(offer) { [weak self] in self?.showPlans(for: $0) }
+        }
+    }
+
+    /// The offer is sold on the app's own paywall, which opens once the portal's sheet has gone.
+    private func showPlans(for offer: MidgarOffer) {
+        guard let openPlans = MidgarOffers.openPlans else { return }
+        let sheet = view.window
+        handle(.close)
+        Task {
+            for _ in 0..<40 where sheet?.isVisible == true { try? await Task.sleep(for: .milliseconds(25)) }
+            openPlans(offer)
+        }
     }
 
     private func handle(_ action: PortalAction) {

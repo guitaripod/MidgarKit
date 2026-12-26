@@ -116,7 +116,6 @@ final class PassHeroView: UIView {
 }
 
 /// Centred words on lines of about the same length, so no language leaves its last word alone on a line.
-@available(iOS 17.0, *)
 final class PassBalancedLabel: UILabel {
     override func drawText(in rect: CGRect) {
         super.drawText(in: rect.insetBy(dx: (rect.width - Self.width(of: attributedText, within: rect.width)) / 2, dy: 0))

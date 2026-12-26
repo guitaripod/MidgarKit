@@ -234,14 +234,16 @@ final class PortalPillControl: PortalTapControl {
     }
 }
 
-/// The slim bar over the canvas: the Midgar name with how many of the apps the person has, and on
-/// touch screens the "Your Midgar" and close buttons.
+/// The slim bar over the canvas: the Midgar name with how many of the apps the person has, or the
+/// name of the store while that is open, and on touch screens the ways to the store and back, to
+/// "Your Midgar" and out.
 @MainActor
 final class PortalHeaderView: UIView {
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
     private let textGroup = UIView()
     let yourMidgarButton = UIButton(type: .system)
+    let storeButton = UIButton(type: .system)
     let closeButton = UIButton(type: .system)
     private static let inset: CGFloat = 20
     private static let buttonSide: CGFloat = 36 * PortalMetrics.scale
@@ -256,6 +258,7 @@ final class PortalHeaderView: UIView {
         textGroup.addSubview(titleLabel)
         textGroup.addSubview(subtitleLabel)
         textGroup.isAccessibilityElement = true
+        textGroup.accessibilityTraits = .header
         addSubview(textGroup)
         #if !os(tvOS)
         configureButtons()
@@ -270,7 +273,7 @@ final class PortalHeaderView: UIView {
         set {
             guard newValue != subtitleLabel.text else { return }
             subtitleLabel.text = newValue
-            textGroup.accessibilityLabel = ["Midgar", newValue].compactMap { $0 }.joined(separator: ", ")
+            describe()
             setNeedsLayout()
         }
     }
@@ -278,9 +281,40 @@ final class PortalHeaderView: UIView {
     var showsYourMidgar = false {
         didSet {
             guard showsYourMidgar != oldValue else { return }
-            yourMidgarButton.isHidden = !showsYourMidgar
-            setNeedsLayout()
+            arrangeButtons()
         }
+    }
+
+    var showsStore = false {
+        didSet {
+            guard showsStore != oldValue else { return }
+            arrangeButtons()
+        }
+    }
+
+    /// Whether the bar stands over the store, which has a name of its own and a way back.
+    var isInStore = false {
+        didSet {
+            guard isInStore != oldValue else { return }
+            titleLabel.text = isInStore ? StoreStrings.title : "Midgar"
+            subtitleLabel.isHidden = isInStore
+            describe()
+            arrangeButtons()
+        }
+    }
+
+    private func describe() {
+        textGroup.accessibilityLabel = [titleLabel.text, isInStore ? nil : subtitleLabel.text].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private func arrangeButtons() {
+        yourMidgarButton.isHidden = !showsYourMidgar || isInStore
+        storeButton.isHidden = !showsStore && !isInStore
+        #if !os(tvOS)
+        storeButton.configuration?.image = UIImage(systemName: isInStore ? "circle.hexagongrid.fill" : "bag.fill")
+        #endif
+        storeButton.accessibilityLabel = isInStore ? StoreStrings.apps : StoreStrings.title
+        setNeedsLayout()
     }
 
     #if !os(tvOS)
@@ -301,6 +335,9 @@ final class PortalHeaderView: UIView {
         circle.contentInsets = .zero
         closeButton.configuration = circle
         closeButton.accessibilityLabel = MidgarStrings.close
+        storeButton.configuration = circle
+        arrangeButtons()
+        addSubview(storeButton)
         addSubview(yourMidgarButton)
         addSubview(closeButton)
     }
@@ -336,6 +373,10 @@ final class PortalHeaderView: UIView {
             closeButton.frame = CGRect(x: trailing - side, y: buttonY, width: side, height: side)
             trailing -= side + 12
         }
+        if !storeButton.isHidden, storeButton.superview != nil {
+            storeButton.frame = CGRect(x: trailing - side, y: buttonY, width: side, height: side)
+            trailing -= side + 12
+        }
         if !yourMidgarButton.isHidden, yourMidgarButton.superview != nil {
             let width = ceil(yourMidgarButton.sizeThatFits(CGSize(width: 240, height: side)).width)
             yourMidgarButton.frame = CGRect(x: trailing - width, y: buttonY, width: width, height: side)
@@ -344,7 +385,7 @@ final class PortalHeaderView: UIView {
         let textWidth = max(0, trailing - Self.inset)
         let fit = CGSize(width: textWidth, height: .greatestFiniteMagnitude)
         let titleHeight = ceil(titleLabel.sizeThatFits(fit).height)
-        let subtitleHeight = ceil(subtitleLabel.sizeThatFits(fit).height)
+        let subtitleHeight = subtitleLabel.isHidden ? 0 : ceil(subtitleLabel.sizeThatFits(fit).height)
         let total = titleHeight + 2 + subtitleHeight
         textGroup.frame = CGRect(x: Self.inset, y: (bounds.height - total) / 2, width: textWidth, height: total)
         titleLabel.frame = CGRect(x: 0, y: 0, width: textWidth, height: titleHeight)
@@ -385,7 +426,7 @@ final class PortalCardView: UIView {
     let button = PortalPillControl()
     private(set) var current: PortalCardContent?
     private static let padding: CGFloat = 18 * PortalMetrics.scale
-    private static let gold = UIColor(red: 1, green: 0.8, blue: 0.25, alpha: 1)
+    static let gold = UIColor(red: 1, green: 0.8, blue: 0.25, alpha: 1)
 
     override init(frame: CGRect) {
         super.init(frame: frame)

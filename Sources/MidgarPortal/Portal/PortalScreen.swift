@@ -27,11 +27,18 @@ struct PortalScreen: View {
                 PortalBackdrop(accent: model.accent, animated: !reduceMotion)
                 PortalCanvas(model: model, insets: layout.canvasInsets)
                     .ignoresSafeArea()
+                    .opacity(model.isInStore ? 0 : 1)
+                    .allowsHitTesting(!model.isInStore)
+                    .accessibilityHidden(model.isInStore)
                 VStack(spacing: 0) {
                     PortalHeader(model: model)
                         .padding(.top, proxy.safeAreaInsets.top > 0 ? 0 : 8)
+                    if model.isInStore {
+                        StoreRoomScreen(room: model.storeRoom, onWish: { model.onWish?($0) }, onSeen: model.recordSeen)
+                            .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 44)))
+                    }
                     Spacer(minLength: 0)
-                    if !layout.isSideCard {
+                    if !layout.isSideCard, !model.isInStore {
                         PortalCard(model: model)
                             .frame(maxWidth: 560 * PortalMetrics.scale)
                             .padding(.horizontal, 16)
@@ -39,13 +46,14 @@ struct PortalScreen: View {
                     }
                 }
                 yourMidgarPanel(layout: layout)
-                if layout.isSideCard {
+                if layout.isSideCard, !model.isInStore {
                     PortalCard(model: model)
                         .frame(width: layout.sideCardWidth)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                         .padding(.trailing, max(proxy.safeAreaInsets.trailing, 16))
                 }
             }
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.92), value: model.isInStore)
         }
         .background(Color(PortalColor.space).ignoresSafeArea())
         .preferredColorScheme(.dark)
@@ -109,17 +117,20 @@ struct PortalHeader: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "Midgar")
+                Text(verbatim: model.isInStore ? StoreStrings.title : "Midgar")
                     .font(.system(size: 20 * PortalMetrics.scale, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
-                Text(subtitle)
-                    .font(.system(size: 12 * PortalMetrics.scale, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.62))
-                    .monospacedDigit()
+                if !model.isInStore {
+                    Text(subtitle)
+                        .font(.system(size: 12 * PortalMetrics.scale, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.62))
+                        .monospacedDigit()
+                }
             }
             .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             Spacer()
-            if model.yourMidgar != nil {
+            if model.yourMidgar != nil, !model.isInStore {
                 Button {
                     if model.showsYourMidgar { model.hideYourMidgar() } else { model.showYourMidgar() }
                 } label: {
@@ -132,21 +143,29 @@ struct PortalHeader: View {
                 }
                 .buttonStyle(.plain)
             }
-            Button {
-                model.perform(.close)
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14 * PortalMetrics.scale, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 36 * PortalMetrics.scale, height: 36 * PortalMetrics.scale)
-                    .portalGlass(in: Circle())
+            if !model.storeRoom.isEmpty {
+                round(model.isInStore ? "circle.hexagongrid.fill" : "bag.fill", model.isInStore ? StoreStrings.apps : StoreStrings.title) {
+                    if model.isInStore { model.leaveStore() } else { model.enterStore() }
+                }
             }
-            .buttonStyle(.plain)
-            .closeShortcut()
-            .accessibilityLabel(MidgarStrings.close)
+            round("xmark", MidgarStrings.close) { model.perform(.close) }
+                .closeShortcut()
         }
         .padding(.horizontal, 20)
         .frame(height: PortalScreenLayout.headerHeight)
+    }
+
+    private func round(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14 * PortalMetrics.scale, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 36 * PortalMetrics.scale, height: 36 * PortalMetrics.scale)
+                .portalGlass(in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .help(label)
     }
 
     private var subtitle: String {

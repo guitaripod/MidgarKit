@@ -13,6 +13,7 @@ final class PassesViewController: PassPageController {
     private let isAfterPurchase: Bool
     private let facts = PassAppFacts.known
     private var page: PassPage
+    private var sendsOnceShown = false
     private lazy var source = UITableViewDiffableDataSource<Int, String>(tableView: tableView) { [weak self] table, index, id in
         let cell = table.dequeueReusableCell(withIdentifier: "pass", for: index)
         self?.fill(cell, with: id)
@@ -36,6 +37,22 @@ final class PassesViewController: PassPageController {
         NotificationCenter.default.addObserver(self, selector: #selector(changed), name: MidgarPasses.didChange, object: nil)
         passes.didShow()
         Task { await passes.refresh(force: true) }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard sendsOnceShown else { return }
+        sendsOnceShown = false
+        send()
+    }
+
+    /// Goes straight on to what the page's own button does, for a button elsewhere that has said it already.
+    func begin() {
+        if let ready = page.ready {
+            pick(for: ready, animated: false)
+        } else {
+            sendsOnceShown = page.canSend
+        }
     }
 
     @objc private func changed() {
@@ -119,9 +136,9 @@ final class PassesViewController: PassPageController {
         pick(for: id)
     }
 
-    private func pick(for id: String) {
+    private func pick(for id: String, animated: Bool = true) {
         guard let pass = passes.standing.passes.first(where: { $0.id == id }) else { return }
-        navigationController?.pushViewController(PassPickerViewController(passes, pass: pass, facts: facts), animated: true)
+        navigationController?.pushViewController(PassPickerViewController(passes, pass: pass, facts: facts), animated: animated)
     }
 
     private func takeBack(_ id: String) {

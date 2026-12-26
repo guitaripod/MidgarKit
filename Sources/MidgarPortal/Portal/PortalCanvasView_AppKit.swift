@@ -15,6 +15,15 @@ final class PortalCanvasView: NSView {
     var onCancel: (() -> Void)?
 
     private var displayLink: AnyObject?
+
+    /// Whether the canvas stands still because the store covers it, so nothing is drawn that nobody sees.
+    var isResting = false {
+        didSet {
+            guard isResting != oldValue else { return }
+            if isResting { stopFrames() } else { startFrames() }
+        }
+    }
+
     private var fallbackTimer: Timer?
     private var dragOrigin: CGPoint = .zero
     private var dragSamples: [(time: TimeInterval, point: CGPoint)] = []
@@ -156,7 +165,7 @@ final class PortalCanvasView: NSView {
     }
 
     private func startFrames() {
-        guard displayLink == nil, fallbackTimer == nil, window != nil else { return }
+        guard displayLink == nil, fallbackTimer == nil, window != nil, !isResting else { return }
         if #available(macOS 14.0, *) {
             let link = displayLink(target: self, selector: #selector(frame(_:)))
             link.preferredFrameRateRange = MidgarFrameRate.motion.range(on: self)

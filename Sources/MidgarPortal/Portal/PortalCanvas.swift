@@ -34,6 +34,7 @@ struct PortalCanvas {
     @MainActor
     private func sync(_ view: PortalCanvasView, coordinator: Coordinator) {
         view.insets = insets
+        view.isResting = model.isInStore
         let ids = model.ranked.map(\.appId)
         if ids != coordinator.loadedIDs {
             coordinator.loadedIDs = ids
