@@ -3,13 +3,16 @@ import MidgarCore
 
 /// The offers of one app: it keeps the signed document up to date, decides on the device what this person is offered, remembers what they saw, and counts how far each offer gets.
 ///
-/// Make it once at launch with ``configure(slug:http:shop:)``. A place asks ``offer(at:)`` what to show, listens to ``changes()``, and says what happened with ``didShow(_:at:)``, ``didOpen(_:at:)`` and ``didClose(_:at:)``. Buying needs no call: the app's store tells the offers itself (``MidgarOffersShopEvent``).
+/// Make it once at launch with ``configure(slug:shop:)``. A place asks ``offer(at:)`` what to show, listens to ``changes()``, and says what happened with ``didShow(_:at:)``, ``didOpen(_:at:)`` and ``didClose(_:at:)``. Buying needs no call: the app's store tells the offers itself (``MidgarOffersShopEvent``).
 ///
 /// Nothing here starts, stops or changes a campaign. Only Marcus does, from Libra.
 @MainActor
 public final class MidgarOffers {
-    /// The instance ``configure(slug:http:shop:)`` made. The Kit's own screens read it, so an app hands it to none of them.
+    /// The instance ``configure(slug:shop:)`` made. The Kit's own screens read it, so an app hands it to none of them.
     public internal(set) static var shared: MidgarOffers?
+
+    /// Posted on the main thread each time what may be shown has changed. The same news as ``changes()``, for a screen that listens before the offers are configured.
+    public nonisolated static let didChange = Notification.Name("MidgarOffersDidChange")
 
     /// Everything around the offers that a test replaces.
     struct Surroundings: Sendable {
@@ -57,17 +60,39 @@ public final class MidgarOffers {
 
     /// Creates the app's offers, makes them ``shared`` and starts them.
     ///
+    /// The offers are the same for everyone and the phone picks its own, so they are asked for without the Midgar ID: they come before there is one, and nobody learns who asked.
+    ///
     /// - Parameters:
     ///   - slug: The app's registry slug.
-    ///   - http: The app's gateway client.
     ///   - shop: The app's `MidgarStore`.
     @discardableResult
-    public static func configure(slug: String, http: MidgarHTTPClient, shop: any MidgarOffersShop) -> MidgarOffers {
-        let offers = MidgarOffers(slug: slug, http: http, shop: shop, surroundings: Surroundings())
+    public static func configure(slug: String, shop: any MidgarOffersShop) -> MidgarOffers {
+        let http = MidgarHTTPClient(configuration: MidgarHTTPConfiguration(appID: slug))
+        let (shop, surroundings) = stage(slug, shop)
+        let offers = MidgarOffers(slug: slug, http: http, shop: shop, surroundings: surroundings)
         shared?.stop()
         shared = offers
         offers.start()
         return offers
+    }
+
+    /// Whether this Debug launch rehearses a campaign (`MIDGAR_OFFERS_REHEARSAL`). A launch staged for screenshots shows no offer unless it does.
+    public nonisolated static var isRehearsing: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment[MidgarOffersRehearsal.key] != nil
+        #else
+        false
+        #endif
+    }
+
+    /// The store and the world the offers run in: the real ones, or in a Debug launch that asks for it a rehearsal's.
+    private static func stage(_ slug: String, _ shop: any MidgarOffersShop) -> (any MidgarOffersShop, Surroundings) {
+        #if DEBUG
+        if let rehearsal = MidgarOffersRehearsal(slug: slug, shop: shop) {
+            return (rehearsal.shop, rehearsal.surroundings)
+        }
+        #endif
+        return (shop, Surroundings())
     }
 
     init(slug: String, http: MidgarHTTPClient, shop: any MidgarOffersShop, surroundings: Surroundings) {
@@ -303,6 +328,7 @@ public final class MidgarOffers {
         resolution = next
         if isNews {
             listeners.values.forEach { $0.yield() }
+            NotificationCenter.default.post(name: Self.didChange, object: self)
         }
     }
 

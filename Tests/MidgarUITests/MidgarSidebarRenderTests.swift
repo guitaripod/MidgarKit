@@ -406,6 +406,43 @@ import UIKit
         #expect(cut.isEmpty, "\(cut)")
     }
 
+    /// An offer comes while the panel is already built: the tier grows for the price under its action, and gives the room
+    /// back when the offer ends.
+    @Test func theTierGrowsForAPriceThatComesLater() async throws {
+        var content = MidgarSidebarGallery.content
+        for section in content.sections.indices {
+            for item in content.sections[section].items.indices {
+                guard case .premium(var premium) = content.sections[section].items[item].kind else { continue }
+                premium.detail = nil
+                content.sections[section].items[item].kind = .premium(premium)
+            }
+        }
+        var offered = content
+        for section in offered.sections.indices {
+            for item in offered.sections[section].items.indices {
+                guard case .premium(var premium) = offered.sections[section].items[item].kind else { continue }
+                premium.price = .init(now: "€4.99", regular: "€9.99")
+                offered.sections[section].items[item].kind = .premium(premium)
+            }
+        }
+        let (before, during, after, isCut) = try await withOpenPanel(content: content) { _, overlay in
+            @MainActor func height(_ content: MidgarSidebarContent) throws -> CGFloat {
+                overlay.panel.show(content, standingOn: nil)
+                overlay.panel.layoutIfNeeded()
+                return try #require(Self.views(MidgarSidebarPremiumCell.self, in: overlay).first).bounds.height
+            }
+            let before = try height(content)
+            let during = try height(offered)
+            let card = try #require(Self.views(MidgarSidebarPremiumCell.self, in: overlay).first)
+            let price = try #require(Self.views(UILabel.self, in: card).first { $0.attributedText?.string.contains("€4.99") == true })
+            let isCut = price.bounds.height < price.font.lineHeight || !card.bounds.contains(price.convert(price.bounds, to: card))
+            return try (before, during, height(content), isCut)
+        }
+        #expect(during > before + 10, "\(before) then \(during)")
+        #expect(after == before)
+        #expect(!isCut)
+    }
+
     /// The standing card is taken out of the list and stays inside the panel over the list, which goes on behind it down to
     /// the panel's edge and comes to rest above it; a tap on it goes where a tap on any item does. Without one the list
     /// rests at the edge again.

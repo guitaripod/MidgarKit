@@ -651,11 +651,15 @@ final class MidgarSidebarPanel: UIView {
     }
 
     /// Draws again the cells on screen of items that kept their place and changed what they show. The list makes no
-    /// cell ahead of showing it, so an item out of sight is drawn from the new content when it comes in.
+    /// cell ahead of showing it, so an item out of sight is drawn from the new content when it comes in. The tier takes a
+    /// new height with it, since an offer brings a price under its action that was not there before.
     private func redraw(_ ids: [String]) {
         for id in ids {
             guard let indexPath = dataSource.indexPath(for: .item(id)), let cell = list.cellForItem(at: indexPath) else { continue }
             draw(cell, id)
+            if cell is MidgarSidebarPremiumCell {
+                UIView.performWithoutAnimation { cell.invalidateIntrinsicContentSize() }
+            }
         }
     }
 

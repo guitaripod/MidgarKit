@@ -203,9 +203,9 @@ final class MidgarOfferRibbonView: UIView {
         return label
     }
 
-    /// The regular price, struck through, or without one the campaign's own sentence.
+    /// The regular price, struck through, or without one the campaign's own sentence, which gets a line more.
     private func secondLine() -> UILabel? {
-        let label = line(theme.uiFont(.footnote), theme.uiSecondaryLabel, lines: 2)
+        let label = line(theme.uiFont(.footnote), theme.uiSecondaryLabel, lines: offer.regular == nil ? 3 : 2)
         guard let regular = offer.regular?.displayPrice else {
             label.text = offer.body
             return label

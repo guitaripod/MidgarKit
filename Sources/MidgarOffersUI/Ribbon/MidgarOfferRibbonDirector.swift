@@ -60,7 +60,7 @@ final class MidgarOfferRibbonDirector {
     }
 
     private func follow() async {
-        guard let offers = offers() else {
+        guard let offers = await configured() else {
             return
         }
         let changes = offers.changes()
@@ -75,6 +75,18 @@ final class MidgarOfferRibbonDirector {
                 }
             } else {
                 await comeOut(offers)
+            }
+        }
+    }
+
+    /// The app's offers, once the app has made them: a screen can be there first.
+    private func configured() async -> MidgarOffers? {
+        while true {
+            if let offers = offers() {
+                return offers
+            }
+            guard await rest(Self.patience) else {
+                return nil
             }
         }
     }

@@ -17,10 +17,14 @@ The light that runs around its edge is two Core Animation animations on the rend
 ## Crown
 
 ```swift
-MidgarSidebarItem(id: "pro", kind: .premium(stage.wearingOffer()))
+func sidebarContent(_ sidebar: MidgarSidebar) -> MidgarSidebarContent {
+    outline.content().wearingOffer()
+}
 ```
 
-The tier keeps its name, its cards and what a tap opens. The campaign brings the words, the price, the colour, the light and, if it has any, pictures. Make the sidebar's content again on each of `MidgarOffers.shared.changes()`.
+The tier keeps its name, its cards and what a tap opens. The campaign brings the words, the price, the colour, the light and, if it has any, pictures. Reload the sidebar on each `MidgarOffers.didChange`.
+
+A Mac app whose sidebar has a card of its own asks `MidgarOfferCard` for the offer, its price line and what a press does.
 
 ## Inspector
 

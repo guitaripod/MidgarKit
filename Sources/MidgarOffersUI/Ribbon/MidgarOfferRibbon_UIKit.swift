@@ -136,9 +136,9 @@ public final class MidgarOfferRibbon: UIViewController {
 
     // MARK: The moment
 
-    /// Whether the ribbon would land on this screen and nothing else: the app is in front, the screen is at rest, and what a finger would meet there belongs to the screen.
+    /// Whether the ribbon would land on this screen and nothing else: the app is in front, no other window of its own has taken over, the screen is at rest, and what a finger would meet there belongs to the screen.
     private var isClear: Bool {
-        guard let screen, let window = view.window, window.windowScene?.activationState == .foregroundActive,
+        guard let screen, let window = view.window, let scene = window.windowScene, scene.activationState == .foregroundActive, scene.keyWindow === window,
               screen.presentedViewController == nil, screen.transitionCoordinator == nil, !MidgarBannerPresenter.isShowing,
               scroller.map({ !$0.isTracking && !$0.isDecelerating }) ?? true, isGoodMoment()
         else {

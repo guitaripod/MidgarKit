@@ -4,20 +4,28 @@ import MidgarOffers
 import MidgarUI
 import UIKit
 
-extension MidgarSidebarPremium {
-    /// The tier in the words and the light of the offer that has the crown right now, or the tier as it is when none has.
+extension MidgarSidebarContent {
+    /// The content with its tier in the words and the light of the offer that has the crown right now, or the content as it is when none has.
     ///
-    /// The tier's name, its cards and what a tap opens stay the app's. Make the sidebar's content again on each of `MidgarOffers.shared.changes()`; the crown itself says when it was seen and opened.
+    /// The tier's name, its cards and what a tap opens stay the app's. Make the content again on each `MidgarOffers.didChange`; the crown itself says when it was seen and opened.
     @MainActor
-    public func wearingOffer() -> MidgarSidebarPremium {
-        guard let offers = MidgarOffers.shared, let offer = offers.offer(at: .crown) else {
+    public func wearingOffer() -> MidgarSidebarContent {
+        guard let offer = MidgarOffers.shared?.offer(at: .crown), let crown, case .premium(let tier) = crown.kind else {
             return self
         }
         MidgarOfferCrown.connect()
         MidgarOfferCrown.worn[offer.id] = offer
-        return wearing(offer)
+        var content = self
+        for section in content.sections.indices {
+            for item in content.sections[section].items.indices where content.sections[section].items[item].id == crown.id {
+                content.sections[section].items[item].kind = .premium(tier.wearing(offer))
+            }
+        }
+        return content
     }
+}
 
+extension MidgarSidebarPremium {
     @MainActor
     func wearing(_ offer: MidgarOffer) -> MidgarSidebarPremium {
         let art = offer.look.art.map { Card(MidgarSidebarArt(MidgarSidebarOffers.artPrefix + $0.absoluteString, shape: .wide)) }

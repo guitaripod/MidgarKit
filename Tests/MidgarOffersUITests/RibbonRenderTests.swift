@@ -37,6 +37,7 @@ import UIKit
             Shot(name: "winter", offer: Self.offer("Solar Beam Premium, half price")),
             Shot(name: "narrow", offer: Self.offer(long, price: "249.000 ₫", regular: "499.000 ₫"), width: 320),
             Shot(name: "gift", offer: Self.offer("Give Flaccy to a friend", body: "They get Pro for good, you pay less than you did.", regular: nil, tint: "#7C3AED")),
+            Shot(name: "sentence", offer: Self.offer("The winter sky is open", body: "Every picture since 1995 and the whole Planetarium, on every screen.", price: "Take a look", regular: nil)),
             Shot(name: "accessibility", offer: Self.offer("Solar Beam Premium, half price"), category: .accessibilityLarge),
             Shot(name: "ipad", offer: Self.offer("Solar Beam Premium, half price", tint: "#0A84FF"), width: 834),
             Shot(name: "right-to-left", offer: Self.offer("بريميوم بنصف السعر", action: "عرض"), isRightToLeft: true)
@@ -86,7 +87,8 @@ import UIKit
         #expect(worn.spokenValue == "Half price. Every picture since 1995, on all your devices.. Regular price €9.99. €4.99. Once, yours for good")
         let pictured = tier.wearing(try Self.offer("Half price", art: ["https://midgarcorp.cc/offers/winter.jpg"]))
         #expect(pictured.cards.map(\.art.key) == ["midgar-offer:https://midgarcorp.cc/offers/winter.jpg"])
-        #expect(tier.wearingOffer() == tier)
+        let content = MidgarSidebarContent(sections: [MidgarSidebarSection(id: "cards", items: [MidgarSidebarItem(id: "premium", kind: .premium(tier))])])
+        #expect(content.wearingOffer() == content)
     }
 
     private func render(_ shot: Shot, isDark: Bool) throws -> [String] {

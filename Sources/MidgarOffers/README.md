@@ -4,7 +4,7 @@ Reads the offers Marcus publishes from Libra (`services/offers`), decides on the
 
 ```swift
 let store = MidgarStore(configuration: …, identity: identity, http: http)
-MidgarOffers.configure(slug: "flaccy", http: http, shop: store)
+MidgarOffers.configure(slug: "flaccy", shop: store)
 ```
 
 That is all an app writes. The Kit's own screens read `MidgarOffers.shared`: `MidgarPlanPaywall` puts the offered product in the place of the regular one, with the regular price struck through beside it.
@@ -40,6 +40,10 @@ Buying needs no call. `MidgarStore` tells the offers when a product was asked fo
 ## Drafts
 
 A test install can turn on drafts in the inspector (`showDrafts(_:)`). It then reads `/v1/offers/<app>/test`, which also holds what he has not published. Off by default, never on outside a test install, and nothing about a draft is counted.
+
+## Looking at it before it exists
+
+A Debug build launched with `MIDGAR_OFFERS_REHEARSAL` set to a campaign, as the service serves it, shows that campaign to whoever holds the device. Nothing is remembered or counted, and a product the App Store does not sell yet gets a made-up price of half the regular one, so the crown and the ribbon can be seen in the real app before anything is on sale. The paywall shows only products the App Store knows.
 
 ## What is kept
 
