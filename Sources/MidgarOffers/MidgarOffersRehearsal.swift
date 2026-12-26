@@ -34,6 +34,13 @@ struct MidgarOffersRehearsal {
         }
     }
 
+    /// The store of a launch that has none.
+    struct EmptyShop: MidgarOffersShop {
+        func offerPerson() async -> MidgarOfferPerson { MidgarOfferPerson(tier: .free, isKnown: true) }
+        func offerQuotes(for productIDs: Set<String>) async -> [String: MidgarOfferQuote]? { [:] }
+        func offerEvents() async -> AsyncStream<MidgarOffersShopEvent> { AsyncStream { $0.finish() } }
+    }
+
     static let key = "MIDGAR_OFFERS_REHEARSAL"
 
     let surroundings: MidgarOffers.Surroundings

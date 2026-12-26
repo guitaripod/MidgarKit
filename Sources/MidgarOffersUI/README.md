@@ -8,7 +8,7 @@ Draws the offers `MidgarOffers` decided on: the ribbon on an app's first screen,
 MidgarOfferRibbon.attach(to: self) { [weak self] _ in self?.showPaywall(from: "ribbon") }
 ```
 
-One line in the first screen's `viewDidLoad`, on iPhone, iPad and Mac. The ribbon is part of that screen: a pushed screen, a sheet or a player lies over it, and it goes when the screen goes. It lands when the screen has rested for 1.4 seconds and what a finger would meet there belongs to the screen, stays for 14 seconds unless someone is busy with it, and folds away as the screen scrolls. `isGoodMoment` holds it back over a game or a stream, `below:` puts it under a bar of the app's own.
+One line in the first screen's `viewDidLoad`, on iPhone, iPad and Mac. The ribbon is part of that screen: a pushed screen, a sheet or a player lies over it, and it goes when the screen goes. It lands when the screen has rested for 1.4 seconds and what a finger would meet there belongs to the screen, stays for 14 seconds unless someone is busy with it, and folds away as the screen scrolls. A screen at the top of its content slides down to make room, so the ribbon never lies on a button or a word of the app's (`MidgarOfferRibbonRoom` borrows the scroll view's top inset and gives it back); a screen without a scroll view keeps its layout, so give such a ribbon a place with `below:`. `isGoodMoment` holds it back over a game or a stream, `below:` puts it under a bar of the app's own.
 
 Closing it, by its button or with a swipe up, ends it for the campaign. A ribbon that ran out may come again another day, as the campaign's pace allows.
 
@@ -28,9 +28,16 @@ A Mac app whose sidebar has a card of its own asks `MidgarOfferCard` for the off
 
 ## A paywall of the app's own
 
-`MidgarPlanPaywall` does this by itself. An app that draws its own paywall reads `MidgarPlanOffer(MidgarOffers.shared?.offer(at: .paywall), among: planIDs)`: it puts `productID` in the place of `insteadOf` under the plan's own name, `regularDisplay` struck through beside `priceDisplay`, `savedBadge()` for its badge, `spokenRegularPrice` in the label VoiceOver reads and `alreadyHaveIt` on its restore button, and says `didShow(_:at: .paywall)` once the plan is on screen. The offers have already checked that the App Store sells the product here for less, so a paywall that buys by product id needs nothing more (Embr's `StudioProStore.plan(_:)`); one that buys through a `StoreProduct` loads it first (Flaccy's `PlanCampaign`).
+`MidgarPlanPaywall` does this by itself. An app that draws its own paywall asks where it loads its plans, and puts the offer in the place of the plan it stands in for, under that plan's own name:
 
-One ask a run is enough: an app's own sheet with an offer or its request for a rating waits while `MidgarOffers.shared?.hasSpokenUp` is true.
+```swift
+let offer = MidgarPlanOffer.current(among: plans.map(\.id))
+return plans.map { $0.id == offer?.insteadOf ? $0.sold(by: offer!) : $0 }   // buys productID, costs priceDisplay
+```
+
+It draws `struckRegular(before:font:color:)` beside the price, `savedBadge()` for its badge and `detail` under it, reads `spokenRegularPrice` to VoiceOver, opens with that plan selected, puts `alreadyHaveIt` on its restore button, calls `didShow()` once the plan is on screen, and loads its plans again on each `MidgarOffers.didChange`. The offers have already checked that the App Store sells the product here for less and that the person does not have it, so `MidgarStore.purchase(_:)` needs nothing more.
+
+One ask a run is enough: the Kit's `MidgarOfferPolicy` and `MidgarReviewPrompter` stay quiet once a ribbon was out, and an ask of the app's own reads `MidgarOffers.hasSpokenUp`.
 
 ## Inspector
 

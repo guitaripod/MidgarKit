@@ -1,4 +1,5 @@
 import Foundation
+import MidgarOffers
 
 /// Why the policy holds an offer back. The first reason that applies is reported.
 public enum MidgarOfferHold: Sendable, Equatable {
@@ -8,6 +9,8 @@ public enum MidgarOfferHold: Sendable, Equatable {
     case offersUsedUp
     /// The app already offered in this session.
     case offeredThisSession
+    /// A campaign's ribbon was out in this session, and one ask is enough.
+    case campaignSpoke
     /// Not enough value moments yet: the first offer waits for ``MidgarOfferPolicy/firstOfferAfter``, each later one for ``MidgarOfferPolicy/laterOfferEvery`` more.
     case notEnoughValueYet
     /// The last offer was less than ``MidgarOfferPolicy/minimumDaysBetweenOffers`` days ago.
@@ -27,7 +30,7 @@ public enum MidgarOfferDecision: Sendable, Equatable {
 /// - The person does not own the offer yet (the app passes that to ``noteValue(isOwned:)``, or reports ``noteOwned()``).
 /// - The app reported ``firstOfferAfter`` value moments before the first offer: a finished lesson, a saved playlist, a
 ///   first invoice. Each later offer waits for ``laterOfferEvery`` more value moments and ``minimumDaysBetweenOffers`` days.
-/// - At most one offer per session, and at most ``maximumOffers`` in all. A paywall the person opens themselves, from a
+/// - At most one offer per session, none in a session in which a campaign's ribbon was out, and at most ``maximumOffers`` in all. A paywall the person opens themselves, from a
 ///   locked feature or Settings, is not an offer and is not counted.
 ///
 /// Usage: call ``noteValue(isOwned:)`` at each value moment; when it returns true, present the paywall and call
@@ -45,6 +48,7 @@ public final class MidgarOfferPolicy: @unchecked Sendable {
 
     private let storage: any MidgarOfferStorage
     private let clock: @Sendable () -> Date
+    private let campaignSpoke: @Sendable () -> Bool
     private let lock = NSLock()
     private var state: MidgarOfferState
     private var offeredThisSession = false
@@ -65,16 +69,19 @@ public final class MidgarOfferPolicy: @unchecked Sendable {
             laterOfferEvery: laterOfferEvery, clock: clock)
     }
 
+    /// - Parameter campaignSpoke: Whether a campaign's ribbon was out in this session, for tests to say.
     public init(
         storage: any MidgarOfferStorage,
         firstOfferAfter: Int = 1,
         laterOfferEvery: Int = 3,
-        clock: @escaping @Sendable () -> Date = { Date() }
+        clock: @escaping @Sendable () -> Date = { Date() },
+        campaignSpoke: @escaping @Sendable () -> Bool = { MidgarOffers.hasSpokenUp }
     ) {
         self.storage = storage
         self.firstOfferAfter = max(1, firstOfferAfter)
         self.laterOfferEvery = max(1, laterOfferEvery)
         self.clock = clock
+        self.campaignSpoke = campaignSpoke
         state = storage.load()
     }
 
@@ -136,6 +143,9 @@ public final class MidgarOfferPolicy: @unchecked Sendable {
         }
         if offeredThisSession {
             return .hold(.offeredThisSession)
+        }
+        if campaignSpoke() {
+            return .hold(.campaignSpoke)
         }
         guard let lastOffer = state.lastOffer else {
             return state.valueMoments >= firstOfferAfter ? .offer : .hold(.notEnoughValueYet)

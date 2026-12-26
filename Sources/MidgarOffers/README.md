@@ -9,6 +9,12 @@ MidgarOffers.configure(slug: "flaccy", shop: store)
 
 That is all an app writes. The Kit's own screens read `MidgarOffers.shared`: `MidgarPlanPaywall` puts the offered product in the place of the regular one, with the regular price struck through beside it.
 
+An app that was sold before it had a store says what those people have, since no store knows of it. `nil` means it cannot be told yet, and then nothing is offered:
+
+```swift
+MidgarOffers.configure(slug: "solar-beam", shop: store) { await PaidEra.verdict().map { $0 ? ["premium"] : [] } }
+```
+
 ## Who is shown what
 
 `MidgarOffersResolver` is a pure function, and `ResolverTests` tries every kind of person against it. In order:

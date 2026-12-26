@@ -54,6 +54,13 @@ private struct OfferRig {
         #expect(rig.policy.noteValue(isOwned: false))
     }
 
+    @Test func aSessionInWhichACampaignSpokeMakesNoOffer() {
+        let policy = MidgarOfferPolicy(storage: MemoryOfferStorage(), campaignSpoke: { true })
+
+        #expect(policy.noteValue(isOwned: false) == false)
+        #expect(policy.evaluate() == .hold(.campaignSpoke))
+    }
+
     @Test func anOwnerIsNeverOffered() {
         let rig = OfferRig()
 

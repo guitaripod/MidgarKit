@@ -1,6 +1,7 @@
 import Foundation
 import MidgarCommerce
 import MidgarCore
+import MidgarOffers
 import StoreKit
 #if canImport(UIKit)
 import UIKit
@@ -11,6 +12,8 @@ import AppKit
 /// Asks StoreKit for a rating at the end of a good moment, when ``MidgarReviewPolicy`` agrees and nothing else is going on.
 ///
 /// Report each moment with ``note(_:from:)`` as its episode ends, passing the screen it ended on. When the policy says yes, the prompter waits a beat (two seconds, as Apple's own sample does) so that screen has settled, then checks everything again: the app still in front, that screen still showing with nothing presented over it and nothing moving, and the policy still yes, so a failure or a paywall during the beat stops it. Only then does it record the ask and call StoreKit. A moment that loses its calm is dropped, never kept for later: an ask that lands on the wrong screen costs more than one that waits for the next good moment.
+///
+/// A run of the app in which an offer's ribbon was out asks for nothing: one ask is enough.
 ///
 /// It also counts visits for the policy: ``start()`` counts the launch, and each return to the app after ``MidgarReviewPolicy/visitGapMinutes`` away counts another.
 ///
@@ -117,6 +120,10 @@ public final class MidgarReviewPrompter {
         MidgarLog.info("review: \(label) moment, Apple TV has no rating prompt", category: .commerce)
         return false
         #else
+        guard !MidgarOffers.hasSpokenUp else {
+            MidgarLog.info("review: \(label) moment, an offer's ribbon was out in this run", category: .commerce)
+            return false
+        }
         guard pending == nil else {
             MidgarLog.info("review: \(label) moment, an ask is already waiting", category: .commerce)
             return false

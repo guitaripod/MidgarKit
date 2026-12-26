@@ -56,7 +56,9 @@ final class MidgarOfferRibbonView: UIView {
     // MARK: Coming and going
 
     /// Lands from under the bar: the glass forms, the words come up in it, and the light runs around its edge once.
-    func land() {
+    ///
+    /// - Parameter alongside: What the screen does in the same movement.
+    func land(alongside: @escaping @MainActor () -> Void = {}) {
         let isStill = UIAccessibility.isReduceMotionEnabled
         surface.alpha = 0
         gleam.opacity = 0
@@ -66,6 +68,7 @@ final class MidgarOfferRibbonView: UIView {
             self.glass.effect = self.effect
             self.surface.alpha = 1
             self.transform = .identity
+            alongside()
         }
         gleam.opacity = 1
         if !isStill {

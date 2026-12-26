@@ -137,6 +137,20 @@ import Testing
         #expect(!world.signals.contains(.offerStep(campaign: "winter", step: .bought)))
     }
 
+    @Test(arguments: [(["pro"], true, .owner), ([], true, .free), (nil, false, .free)] as [(Set<String>?, Bool, MidgarOfferTier)])
+    func whoeverPaidBeforeTheAppHadAStoreIsAnOwner(verdict: Set<String>?, isKnown: Bool, tier: MidgarOfferTier) async {
+        let person = await MidgarOffersWiderShop(store: FakeShop(), alsoOwns: { verdict }).offerPerson()
+        #expect(person.isKnown == isKnown)
+        #expect(person.tier == tier)
+        #expect(person.owns == verdict ?? [])
+        #expect((resolver(person).resolve([try! campaign()]).shown[.paywall] != nil) == (verdict == []))
+    }
+
+    @Test func aStoreThatIsNotSureStaysNotSure() async {
+        let unsure = FakeShop(MidgarOfferPerson(tier: .free, isKnown: false))
+        #expect(await MidgarOffersWiderShop(store: unsure, alsoOwns: { [] }).offerPerson().isKnown == false)
+    }
+
     @Test func draftsShowOnlyOnATestInstallThatAskedAndAreNeverCounted() async throws {
         let world = World()
         world.serve([])

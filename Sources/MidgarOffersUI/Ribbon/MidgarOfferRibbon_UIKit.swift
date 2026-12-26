@@ -9,7 +9,7 @@ import UIKit
 /// MidgarOfferRibbon.attach(to: self) { [weak self] _ in self?.showPaywall(from: "ribbon") }
 /// ```
 ///
-/// The ribbon is a part of that screen, under its bar: it moves with it, a pushed screen or a player lies over it, and it is gone when the screen is. It folds away as the screen scrolls. When it may come out at all is decided by `MidgarOffers`, from the campaign and from what this person has.
+/// The ribbon is a part of that screen, under its bar: a screen at the top of its content slides down to make room for it, a pushed screen or a player lies over it, and it is gone when the screen is. It scrolls with the content and folds away. When it may come out at all is decided by `MidgarOffers`, from the campaign and from what this person has.
 @MainActor
 public final class MidgarOfferRibbon: UIViewController {
     private static let widest: CGFloat = 560
@@ -21,6 +21,7 @@ public final class MidgarOfferRibbon: UIViewController {
     private weak var screen: UIViewController?
     private weak var header: UIView?
     private weak var ribbon: MidgarOfferRibbonView?
+    private var room: MidgarOfferRibbonRoom?
     private let isGoodMoment: @MainActor () -> Bool
     private let openPlans: @MainActor (MidgarOffer) -> Void
     private var scrolling: NSKeyValueObservation?
@@ -92,13 +93,23 @@ public final class MidgarOfferRibbon: UIViewController {
         director.left()
     }
 
+    override public func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard ribbon != nil else {
+            return
+        }
+        room?.fit(view)
+        followContent()
+    }
+
     // MARK: Showing
 
     private func present(_ offer: MidgarOffer, _ onEnd: @escaping @MainActor (MidgarBanner.End) -> Void) {
         let ribbon = MidgarOfferRibbonView(offer: offer, theme: .current) { [weak self] end in
-            self?.scrolling = nil
+            self?.makeWayAgain()
             onEnd(end)
         }
+        view.transform = .identity
         ribbon.translatesAutoresizingMaskIntoConstraints = false
         view.superview?.bringSubviewToFront(view)
         view.addSubview(ribbon)
@@ -114,7 +125,8 @@ public final class MidgarOfferRibbon: UIViewController {
         self.ribbon = ribbon
         ribbon.fit(width: min(Self.widest, view.safeAreaLayoutGuide.layoutFrame.width - 2 * Self.margin))
         view.superview?.layoutIfNeeded()
-        ribbon.land()
+        room = scroller.flatMap { MidgarOfferRibbonRoom(in: $0, for: view) }
+        ribbon.land { [room] in room?.open() }
         foldWithScrolling()
     }
 
@@ -125,13 +137,27 @@ public final class MidgarOfferRibbon: UIViewController {
         let start = scroller.contentOffset.y
         scrolling = scroller.observe(\.contentOffset, options: [.new]) { [weak self] _, change in
             let offset = change.newValue?.y ?? start
-            guard offset - start > Self.fold else {
-                return
-            }
             MainActor.assumeIsolated {
-                self?.ribbon?.leave(.faded)
+                self?.followContent()
+                if offset - start > Self.fold {
+                    self?.ribbon?.leave(.faded)
+                }
             }
         }
+    }
+
+    /// Keeps the ribbon at the head of the content that made room for it.
+    private func followContent() {
+        guard scrolling != nil, let room else {
+            return
+        }
+        view.transform = CGAffineTransform(translationX: 0, y: room.drift(of: view))
+    }
+
+    private func makeWayAgain() {
+        scrolling = nil
+        room?.close()
+        room = nil
     }
 
     // MARK: The moment
@@ -140,7 +166,7 @@ public final class MidgarOfferRibbon: UIViewController {
     private var isClear: Bool {
         guard let screen, let window = view.window, let scene = window.windowScene, scene.activationState == .foregroundActive, scene.keyWindow === window,
               screen.presentedViewController == nil, screen.transitionCoordinator == nil, !MidgarBannerPresenter.isShowing,
-              scroller.map({ !$0.isTracking && !$0.isDecelerating }) ?? true, isGoodMoment()
+              scroller.map({ !$0.isTracking && !$0.isDecelerating && $0.refreshControl?.isRefreshing != true }) ?? true, isGoodMoment()
         else {
             return false
         }

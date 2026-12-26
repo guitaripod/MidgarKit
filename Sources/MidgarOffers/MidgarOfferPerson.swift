@@ -64,3 +64,30 @@ public protocol MidgarOffersShop: Sendable {
     func offerQuotes(for productIDs: Set<String>) async -> [String: MidgarOfferQuote]?
     func offerEvents() async -> AsyncStream<MidgarOffersShopEvent>
 }
+
+/// The app's store together with what people have from before it. Whoever paid for the app outright is an owner to the offers too, and while the app cannot tell, nobody is known.
+struct MidgarOffersWiderShop: MidgarOffersShop {
+    let store: any MidgarOffersShop
+    let alsoOwns: @Sendable () async -> Set<String>?
+
+    func offerPerson() async -> MidgarOfferPerson {
+        var person = await store.offerPerson()
+        guard let more = await alsoOwns() else {
+            person.isKnown = false
+            return person
+        }
+        person.owns.formUnion(more)
+        if !more.isEmpty {
+            person.tier = .owner
+        }
+        return person
+    }
+
+    func offerQuotes(for productIDs: Set<String>) async -> [String: MidgarOfferQuote]? {
+        await store.offerQuotes(for: productIDs)
+    }
+
+    func offerEvents() async -> AsyncStream<MidgarOffersShopEvent> {
+        await store.offerEvents()
+    }
+}

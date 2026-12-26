@@ -65,11 +65,15 @@ public final class MidgarOffers {
     ///
     /// - Parameters:
     ///   - slug: The app's registry slug.
-    ///   - shop: The app's `MidgarStore`.
+    ///   - shop: The app's `MidgarStore`. Nil in a launch that has none, such as a test's or one staged for pictures: it has no offers either, unless it rehearses one.
+    ///   - alsoOwns: The entitlements this person has for good that the store knows nothing of, for an app that was sold before it had one. Nil while that cannot be told, and then nothing is offered. Leave it out in an app whose store knows everything.
     @discardableResult
-    public static func configure(slug: String, shop: any MidgarOffersShop) -> MidgarOffers {
+    public static func configure(slug: String, shop: (any MidgarOffersShop)?, alsoOwns: (@Sendable () async -> Set<String>?)? = nil) -> MidgarOffers? {
+        guard let sold = shop ?? emptyShop else {
+            return nil
+        }
         let http = MidgarHTTPClient(configuration: MidgarHTTPConfiguration(appID: slug))
-        let (shop, surroundings) = stage(slug, shop)
+        let (shop, surroundings) = stage(slug, alsoOwns.map { MidgarOffersWiderShop(store: sold, alsoOwns: $0) } ?? sold)
         let offers = MidgarOffers(slug: slug, http: http, shop: shop, surroundings: surroundings)
         shared?.stop()
         shared = offers
@@ -83,6 +87,15 @@ public final class MidgarOffers {
         ProcessInfo.processInfo.environment[MidgarOffersRehearsal.key] != nil
         #else
         false
+        #endif
+    }
+
+    /// The store of a staged launch that rehearses: it sells nothing, and the rehearsal makes up the prices.
+    private static var emptyShop: (any MidgarOffersShop)? {
+        #if DEBUG
+        isRehearsing ? MidgarOffersRehearsal.EmptyShop() : nil
+        #else
+        nil
         #endif
     }
 
@@ -192,10 +205,12 @@ public final class MidgarOffers {
         document?.off.contains(codeOffer) ?? false
     }
 
-    /// Whether a ribbon was out in this run of the app. An app's own asks, such as a sheet with an offer or a request for a rating, then wait for another run: one ask is enough.
-    public var hasSpokenUp: Bool {
-        hadRibbon
+    /// Whether a ribbon was out in this run of the app. The app's own asks, a sheet with an offer or a request for a rating, then wait for another run: one ask is enough. The Kit's own policies keep to it by themselves.
+    public nonisolated static var hasSpokenUp: Bool {
+        spoken.isRaised
     }
+
+    private nonisolated static let spoken = MidgarOffersFlag()
 
     /// One element each time what may be shown has changed.
     public func changes() -> AsyncStream<Void> {
@@ -226,6 +241,9 @@ public final class MidgarOffers {
         }
         if place == .ribbon {
             hadRibbon = true
+            if self === Self.shared {
+                Self.spoken.raise()
+            }
         }
         remember()
         signal(.offerStep(campaign: offer.id, step: .seen), about: offer.campaign)
@@ -448,5 +466,19 @@ extension MidgarSignal.OfferStorySince {
     init(firstSeen: Date, now: Date) {
         let days = now.timeIntervalSince(firstSeen) / 86_400
         self = days < 1 ? .sameDay : days < 7 ? .week1 : days < 30 ? .month1 : .later
+    }
+}
+
+/// A flag that goes up once and is read from anywhere.
+private final class MidgarOffersFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var isUp = false
+
+    var isRaised: Bool {
+        lock.withLock { isUp }
+    }
+
+    func raise() {
+        lock.withLock { isUp = true }
     }
 }
