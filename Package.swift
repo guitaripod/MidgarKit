@@ -74,7 +74,7 @@ let package = Package(
         ),
         .target(
             name: "MidgarPortal",
-            dependencies: ["MidgarCore", "MidgarOffers", "MidgarOffersUI", "MidgarUI"],
+            dependencies: ["MidgarCore", "MidgarOffers", "MidgarOffersUI", "MidgarStage", "MidgarUI"],
             resources: xtoolStrings + [
                 .process("Resources/catalog.fallback.json"),
                 .copy("Resources/fallback-icons"),

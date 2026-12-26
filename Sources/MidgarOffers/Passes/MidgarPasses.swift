@@ -216,6 +216,12 @@ public final class MidgarPasses {
         keep(memory.dress(next))
     }
 
+    /// What may be picked for a pass, without the apps the owner has already.
+    public func choice(for pass: MidgarPass) async -> [String] {
+        let owned = await shop.offerPerson().ownedApps ?? []
+        return pass.choice.filter { !owned.contains($0) }
+    }
+
     /// Gives the owner an app for a friend who kept this one. It is theirs for good, on every device they sign in on.
     public func pick(_ app: String, for id: String) async throws(MidgarPassProblem) {
         let picked = try await service.pick(app, for: id)
