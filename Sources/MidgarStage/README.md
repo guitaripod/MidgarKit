@@ -12,6 +12,7 @@ Used by Double Kick's opening. Solar Beam's opening predates it and still carrie
 
 - `look` may change at any time: a strand that joins grows in. `pulse()` swells once, as when a pass sets out. `turns(under:)` lets a finger turn it, and it runs on when the finger lifts.
 - It asks for the display's full rate only while something changes and for 30 a second at rest. `isAmbient` is for a ring beside something else, such as the card in the sidebar: slow, small, never above 30, and one still picture in Low Power Mode.
+- `scripts/ring-lap.sh <slug> <RRGGBB> <folder>` films one lap for the web page behind a pass, from the same renderer (`MidgarRingFilmTests` writes the pictures). Run it again when the ring's look changes.
 - Under Reduce Motion it draws one picture and holds it. Out of sight (`isOutOfSight`), covered or in the background it draws nothing.
 - It says nothing to VoiceOver. Whoever shows it says the same in words beside it.
 
