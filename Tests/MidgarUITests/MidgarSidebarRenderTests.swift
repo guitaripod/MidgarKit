@@ -77,6 +77,24 @@ import UIKit
         #expect(!standardRides)
     }
 
+    /// The tier's name stays on one line above the hero's cards at every text size, whole, however long it is.
+    @Test(arguments: [UIContentSizeCategory.large, .accessibilityMedium, .accessibilityExtraLarge, .accessibilityExtraExtraExtraLarge])
+    func theTiersNameStaysAboveTheHero(_ size: UIContentSizeCategory) async throws {
+        var content = MidgarSidebarGallery.content
+        for section in content.sections.indices {
+            for item in content.sections[section].items.indices {
+                guard case .premium(var premium) = content.sections[section].items[item].kind else { continue }
+                premium.name = "Solar Beam Premium"
+                content.sections[section].items[item].kind = .premium(premium)
+            }
+        }
+        let name = try await withOpenPanel(look: MidgarSidebarLook(textSize: size), content: content) { _, overlay in
+            try #require(Self.views(MidgarSidebarPremiumCell.self, in: overlay).first).nameBand
+        }
+        #expect(name.frame.height < 50, "two lines at \(size.rawValue): \(name.frame)")
+        #expect(name.frame.maxY < MidgarSidebarStyle.premiumNameBand + MidgarSidebarStyle.cardGap + 24, "over the cards at \(size.rawValue): \(name.frame)")
+        #expect(name.narrowest <= name.frame.width + 0.5, "cut short at \(size.rawValue): \(name)")
+    }
 
     /// In a right-to-left language the panel floats inside the right edge and hides past it.
     @Test func comesInFromTheRightInARightToLeftLanguage() async throws {

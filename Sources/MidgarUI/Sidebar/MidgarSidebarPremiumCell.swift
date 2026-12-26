@@ -36,6 +36,7 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
         let name = UIStackView(arrangedSubviews: [mark, nameLabel])
         name.spacing = 5
         name.alignment = .center
+        keepInBand(name)
         for label in [nameLabel, titleLabel] {
             label.layer.shadowColor = UIColor.black.cgColor
             label.layer.shadowOpacity = 0.45
@@ -90,6 +91,15 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
         ])
     }
 
+    /// Keeps the tier's name on one line in the band above the hero's cards, which hang at the same height at every text
+    /// size: a long name draws smaller, and the largest text sizes stop growing where the next would reach the cards.
+    private func keepInBand(_ name: UIView) {
+        nameLabel.adjustsFontSizeToFitWidth = true
+        nameLabel.minimumScaleFactor = 0.5
+        nameLabel.baselineAdjustment = .alignCenters
+        name.maximumContentSizeCategory = .accessibilityExtraLarge
+    }
+
     /// The tier is always one part above the next: the name, the hero, the headline, the line, the action.
     override var isStacked: Bool { true }
 
@@ -119,7 +129,6 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
         fit(captionSizer, lines: 3)
         fit(detailLabel, lines: 3)
         fit(actionLabel, lines: 1)
-        fit(nameLabel, lines: 1)
     }
 
     /// The tier has no card of its own: the crown behind it is its ground, and the text dims while pressed.
@@ -213,6 +222,10 @@ final class MidgarSidebarPremiumCell: MidgarSidebarCardCell {
     /// What the tour's line says now, for tests.
     var tourCaption: String? { tourLine.isHidden ? nil : captionLabel.text }
 
+    /// Where the tier's name stands in the card, and how wide it would be drawn as small as it may get, for tests.
+    var nameBand: (frame: CGRect, narrowest: CGFloat) {
+        (nameLabel.convert(nameLabel.bounds, to: self), nameLabel.intrinsicContentSize.width * nameLabel.minimumScaleFactor)
+    }
     #endif
 }
 #endif
