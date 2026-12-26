@@ -30,10 +30,11 @@ final class MidgarTests: XCTestCase {
 
     func testBundledAppsAreAllVisibleAndMergeEveryField() {
         let apps = CatalogService.bundledApps()
-        XCTAssertEqual(apps.count, 17)
-        let flaccyMac = apps.first { $0.bundleId == "com.midgarcorp.flaccy.mac" }
-        XCTAssertEqual(flaccyMac?.platforms, [.mac])
-        XCTAssertEqual(flaccyMac?.family, "flaccy")
+        XCTAssertEqual(apps.count, 16)
+        let flaccy = apps.first { $0.bundleId == "com.midgarcorp.flaccy" }
+        XCTAssertEqual(flaccy?.platforms, [.ios, .mac])
+        XCTAssertEqual(flaccy?.family, "flaccy")
+        XCTAssertFalse(apps.contains { $0.bundleId == "com.midgarcorp.flaccy.mac" }, "The old Mac app has left the App Store, so nobody is sent to its page")
     }
 
     func testBundledCatalogIdentifiersAreUnique() {
@@ -178,6 +179,13 @@ final class MidgarTests: XCTestCase {
         XCTAssertEqual(makeApp(name: "Psywave: AI Playlist Maker").shortName, "Psywave")
         XCTAssertEqual(makeApp(name: "Embr \u{2014} Live Streams").shortName, "Embr")
         XCTAssertEqual(makeApp(name: "Solar Beam").shortName, "Solar Beam")
+    }
+
+    func testAnAppGoesByTheNameUnderItsIconWhateverTheStoreSellsItAs() throws {
+        let json = #"{"appId":"9","bundleId":"com.guitaripod.helia","name":"Sunscreen Reminder: Helia"}"#
+        let entry = try JSONDecoder().decode(CatalogEntry.self, from: Data(json.utf8))
+        XCTAssertEqual(CatalogService.merge(entry: entry, live: nil).shortName, "Helia", "A hosted catalog that says no own name leaves the bundled one")
+        XCTAssertEqual(CatalogService.bundledApps().first { $0.slug == "double-kick" }?.shortName, "Double Kick")
     }
 
     func testACatalogAssignedSchemeWinsOverTheBundleIdentifier() throws {

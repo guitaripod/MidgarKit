@@ -40,6 +40,8 @@ public struct MidgarApp: Identifiable, Hashable, Codable, Sendable {
     public let appId: String
     public let bundleId: String
     public let name: String
+    /// The name under the app's icon. The App Store name changes with what people search for and with the country.
+    public let called: String?
     public let tagline: String?
     public let genre: String?
     public let accentHex: String?
@@ -68,6 +70,7 @@ public struct MidgarApp: Identifiable, Hashable, Codable, Sendable {
         appId: String,
         bundleId: String,
         name: String,
+        called: String? = nil,
         tagline: String? = nil,
         genre: String? = nil,
         accentHex: String? = nil,
@@ -91,6 +94,7 @@ public struct MidgarApp: Identifiable, Hashable, Codable, Sendable {
         self.appId = appId
         self.bundleId = bundleId
         self.name = name
+        self.called = called
         self.tagline = tagline
         self.genre = genre
         self.accentHex = accentHex
@@ -175,8 +179,9 @@ public struct MidgarApp: Identifiable, Hashable, Codable, Sendable {
         runsOnThisDevice ? nil : platforms.first
     }
 
-    /// The product name without the marketing suffix after the first colon or dash.
+    /// What people call the app: the name under its icon, else the App Store name up to the first colon or dash.
     public var shortName: String {
+        if let called, !called.isEmpty { return called }
         let separators = CharacterSet(charactersIn: ":—–")
         let head = name.components(separatedBy: separators).first ?? name
         let trimmed = head.trimmingCharacters(in: .whitespaces)
@@ -184,7 +189,7 @@ public struct MidgarApp: Identifiable, Hashable, Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case appId, bundleId, name, tagline, genre, accentHex, featured, order, iconURL
+        case appId, bundleId, name, called, tagline, genre, accentHex, featured, order, iconURL
         case screenshotURLs, rating, ratingCount, formattedPrice, platforms, topics, related
         case family, value, scheme, slot, slug, moments
     }
@@ -195,6 +200,7 @@ public struct MidgarApp: Identifiable, Hashable, Codable, Sendable {
             appId: try container.decode(String.self, forKey: .appId),
             bundleId: try container.decode(String.self, forKey: .bundleId),
             name: try container.decode(String.self, forKey: .name),
+            called: try container.decodeIfPresent(String.self, forKey: .called),
             tagline: try container.decodeIfPresent(String.self, forKey: .tagline),
             genre: try container.decodeIfPresent(String.self, forKey: .genre),
             accentHex: try container.decodeIfPresent(String.self, forKey: .accentHex),

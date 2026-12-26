@@ -43,6 +43,7 @@ APP_KEY_ORDER = (
     "bundleId",
     "slug",
     "name",
+    "called",
     "tagline",
     "genre",
     "accent",

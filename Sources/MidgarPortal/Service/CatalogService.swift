@@ -88,15 +88,16 @@ actor CatalogService {
         }
     }
 
-    /// What an entry's registry slug and moments are in the catalog that ships inside the package, by bundle id.
+    /// What an entry's registry slug, own name and moments are in the catalog that ships inside the package, by bundle id.
     private struct ShippedFacts: Sendable {
         let slug: String?
+        let called: String?
         let moments: [String: String]?
     }
 
     /// The hosted catalog is regenerated separately from the SDK, so for a while it can lack the slug and moments an entry has in the bundled one. Without the slug the portal cannot match the account's apps to the catalog.
     private static let shippedFacts: [String: ShippedFacts] = Dictionary(
-        bundledCatalog().map { ($0.bundleId.lowercased(), ShippedFacts(slug: $0.slug, moments: $0.moments)) },
+        bundledCatalog().map { ($0.bundleId.lowercased(), ShippedFacts(slug: $0.slug, called: $0.called, moments: $0.moments)) },
         uniquingKeysWith: { first, _ in first }
     )
 
@@ -107,6 +108,7 @@ actor CatalogService {
             appId: entry.appId,
             bundleId: entry.bundleId,
             name: live?.trackName ?? entry.name,
+            called: entry.called ?? shipped?.called,
             tagline: entry.tagline,
             genre: live?.primaryGenreName ?? entry.genre,
             accentHex: entry.accent,

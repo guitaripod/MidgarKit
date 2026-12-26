@@ -16,6 +16,7 @@ struct CatalogEntry: Codable {
     let appId: String
     let bundleId: String
     let name: String
+    let called: String?
     let tagline: String?
     let genre: String?
     let accent: String?

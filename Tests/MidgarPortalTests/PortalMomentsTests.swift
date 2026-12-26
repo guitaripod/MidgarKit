@@ -143,8 +143,7 @@ private func decide(
                 #expect(target != app.slug)
             }
         }
-        let flaccy = apps.filter { $0.slug == "flaccy" }
-        #expect(flaccy.count == 2)
+        #expect(slugs.count == apps.count)
     }
 }
 
