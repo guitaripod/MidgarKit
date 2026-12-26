@@ -72,6 +72,13 @@ import AppKit
                 meadow.fit(root.bounds.insetBy(dx: 10, dy: 10), isMirrored: true)
                 root.addSublayer(meadow.layer)
             }
+            try draw(CGSize(width: 420, height: 160), scale: 3, dark: dark, name: "star") { root in
+                for (index, side) in [CGFloat(140), 60, 34, 22].enumerated() {
+                    let star = BoardStar()
+                    star.fit(CGRect(x: [10, 170, 250, 300][index], y: 10, width: Int(side), height: Int(side)))
+                    root.addSublayer(star.layer)
+                }
+            }
             try draw(CGSize(width: 420, height: 160), scale: 3, dark: dark, name: "ladybug") { root in
                 for (index, side) in [CGFloat(140), 60, 28, 22].enumerated() {
                     let bug = BoardLadybug()

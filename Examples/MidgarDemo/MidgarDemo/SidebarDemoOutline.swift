@@ -4,6 +4,7 @@ import MidgarKit
 /// What the demo's sidebar lists, the same in its UIKit and its SwiftUI shell: an item of every kind, two rows and an
 /// offer behind "Midgar Demo Pro", tinted and tiled symbols, a shelf of covers and rows of media, each picture handed
 /// over far larger than it shows, as an app's own artwork is.
+@MainActor
 enum SidebarDemoOutline {
     static func content(isUnlocked: Bool, downloads: Int) -> MidgarSidebarContent {
         let collections: MidgarSidebarItem.Access = isUnlocked ? .open : .locked(feature: "Collections")
@@ -43,6 +44,7 @@ enum SidebarDemoOutline {
                     MidgarSidebarItem(id: "setup", kind: .offer(MidgarSidebarOffer(symbol: "sparkles", title: "Set up the server", body: "Free, in about two minutes.", action: "Set Up"))),
                     MidgarSidebarItem(id: "picks", kind: .offer(MidgarSidebarOffer(symbol: "wand.and.stars", title: "What to Watch", body: "Picks from your own library.", action: "Try Pro")), access: isUnlocked ? .open : .locked(feature: "What to Watch")),
                 ]),
+                MidgarSidebarSection(id: MidgarBugBoard.sidebarID, items: [MidgarBugBoard.sidebarItem()]),
             ],
             footer: MidgarSidebarFooter(text: "Midgar Demo 1.0", symbol: "sparkles")
         )

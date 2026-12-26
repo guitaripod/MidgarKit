@@ -1,13 +1,13 @@
 #if !os(watchOS)
 import SwiftUI
 
-/// SwiftUI form of ``MidgarBugBoardEntryView``. Place it right under the Midgar portal's card at the top of a settings list.
+/// SwiftUI form of ``MidgarBugBoardEntryView``, for a sidebar, a page that wants it alone, and Apple TV, whose App Store takes no ratings. At the top of a settings list ``MidgarFeedbackCards`` has it beside the app's rating.
 public struct MidgarBugBoardEntryCard {
     private let style: MidgarBugBoardEntryView.Style
     private let open: (@MainActor () -> Void)?
 
     /// - Parameters:
-    ///   - style: The whole card, or its small form for a sidebar.
+    ///   - style: What the card stands on: green on a page, glass over a sidebar's list.
     ///   - open: What a tap does instead of opening the board, for an app that asks a grown-up first.
     public init(style: MidgarBugBoardEntryView.Style = .card, open: (@MainActor () -> Void)? = nil) {
         self.style = style

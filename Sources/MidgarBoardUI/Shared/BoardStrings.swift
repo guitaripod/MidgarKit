@@ -334,25 +334,28 @@ extension BoardStrings {
 // MARK: - The card in Settings
 
 extension BoardStrings {
-    static var cardBug: String {
-        text("Something bugging you?", "Title of the card at the top of Settings that leads to the bug board; a play on bug, which may go if the language has none")
-    }
-
-    static var cardProblem: String {
-        text("Something not right?", "The same card in an app about nature in which a bug is an insect")
-    }
-
     static var cardOffer: String {
-        text("Bugs, questions, ideas: write to me and I'll answer right here.", "Under the title of the card in Settings, spoken by the app's developer")
+        text("Bugs, questions, ideas: write to me and I'll answer right here.", "What a screen reader adds after the name of the card that opens the bug board, Report a Bug; spoken by the app's developer")
     }
 
     static var writeToMe: String {
-        text("Write to Me", "Button on the card in Settings and in the app's sidebar that opens the bug board, where people write to the app's developer")
+        text("Write to Me", "Under Report a Bug on the card in Settings and in the app's sidebar that opens the bug board, where people write to the app's developer")
     }
 
     static var readAnswer: String {
-        text("Read Answer", "The same button once the developer answered")
+        text("Read Answer", "The same line on the narrow card once the developer answered")
     }
+}
+
+// MARK: - The card beside it
+
+extension BoardStrings {
+    static var rateTheApp: String {
+        text("Rate the App", "Title of the card beside Report a Bug at the top of Settings, half the page wide, that opens the app's review sheet on the App Store; as short as the language allows")
+    }
+
+    /// Under the title: where the stars go. Apple's name for the store is the same in every language.
+    static let appStore = "App Store"
 }
 
 // MARK: - What the board says happened

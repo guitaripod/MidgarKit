@@ -56,16 +56,15 @@ struct InvitationTests {
     func asks() async {
         for board in [nil, await model(.fresh)] {
             let words = BoardInvitation.invitation(of: board, wording: .bug)
-            #expect(words.title == BoardStrings.cardBug && words.detail == BoardStrings.cardOffer && words.action == BoardStrings.writeToMe && !words.isAnswer)
-            #expect(BoardInvitation.invitation(of: board, wording: .problem).title == BoardStrings.cardProblem)
+            #expect(words.title == BoardStrings.reportBug && words.detail == BoardStrings.writeToMe && words.brief == words.detail && words.offer == BoardStrings.cardOffer && !words.isAnswer)
+            #expect(BoardInvitation.invitation(of: board, wording: .problem).title == BoardStrings.reportProblem)
         }
     }
 
     @Test("it says so when I answered, with the beginning of the answer and none of its signs")
     func answers() async {
         let words = BoardInvitation.invitation(of: await model(.busy), wording: .bug)
-        #expect(words.title == BoardStrings.marcusAnswered && words.action == BoardStrings.readAnswer && words.unread == 1)
+        #expect(words.title == BoardStrings.marcusAnswered && words.brief == BoardStrings.readAnswer && words.unread == 1)
         #expect(words.detail.hasPrefix("Found it"))
-        #expect(!words.spoken.isEmpty)
     }
 }

@@ -3,85 +3,35 @@ import AppKit
 import MidgarBoard
 import MidgarUI
 
-/// The way to me on the Mac, at the top of an app's settings right under the Midgar portal's card: a clearing with a ladybug on its leaf, a warm line and a button. Once I answered it says so, and a click goes straight to the answer. It keeps itself up to date.
+/// The way to me on the Mac: a ladybug, what the board is called and *Write to Me*. Once I answered it says so, and a click goes straight to the answer. It keeps itself up to date.
+///
+/// At the top of an app's settings it shares a row with the app's rating, in a ``MidgarFeedbackView``; a page that wants it alone puts it in by itself.
 @MainActor
-public final class MidgarBugBoardEntryView: MidgarMacCard {
-    /// How much room the card takes.
+public final class MidgarBugBoardEntryView: MidgarEntryTile {
+    /// What the card stands on.
     public enum Style: Sendable {
-        /// The whole card, for the top of a settings screen.
+        /// A green clearing, for a page.
         case card
-        /// A ladybug, a short title and a line under it, for the foot of a sidebar. A title wider than the sidebar wraps once.
+        /// Liquid Glass, for the foot of a sidebar.
         case compact
     }
 
     private let style: Style
     /// What a tap does instead of opening the board.
     var opensInstead: (@MainActor () -> Void)?
-    private let backdrop = CAGradientLayer()
-    private let title: BoardMacLabel
-    private let detail: BoardMacLabel
-    private let pillWords: BoardMacLabel
-    private let pill: BoardMacGround
-    private let badge: BoardMacGround
-    private let meadow = BoardMeadow()
-    private let stage = BoardMacStage()
-    private let bug = BoardMacLadybug()
     private var shown: BoardInvitation?
-    private var hasWalkedIn = false
 
     /// - Parameters:
-    ///   - style: The whole card, or its small form for a sidebar.
+    ///   - style: What the card stands on: green on a page, glass in a sidebar.
     ///   - open: What a tap does instead of opening the board, for an app that asks a grown-up first.
     public init(style: Style = .card, open: (@MainActor () -> Void)? = nil) {
         self.style = style
         opensInstead = open
-        let theme = MidgarTheme.board
-        title = .make("", .headline, .white, theme: theme, lines: style == .card ? 0 : 2)
-        detail = .make("", .subheadline, NSColor(white: 1, alpha: 0.82), theme: theme, lines: style == .card ? 5 : 1)
-        pillWords = .make("", .subheadline, BoardCardPalette.action.nsColor, theme: theme, lines: 1)
-        pill = BoardMacGround(.white, radius: 15, theme: theme)
-        badge = BoardMacGround(BoardPalette.shell.nsColor, radius: 5, theme: theme)
-        super.init(frame: NSRect(x: 0, y: 0, width: 360, height: 130))
-        wantsLayer = true
-        build()
+        super.init(ground: style == .card ? .painted(BoardCardPalette.top, BoardCardPalette.bottom) : .glass, art: BoardMacLadybug())
         refresh()
         setAccessibilityIdentifier("midgar.board.entry")
         NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: MidgarBugBoard.didChange, object: nil)
     }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not supported")
-    }
-
-    public override var isFlipped: Bool {
-        true
-    }
-
-    private func build() {
-        let corner: CGFloat = style == .card ? 26 : 14
-        layer?.cornerRadius = corner
-        layer?.cornerCurve = .continuous
-        layer?.masksToBounds = true
-        layer?.borderWidth = 1
-        layer?.borderColor = NSColor(white: 1, alpha: 0.14).cgColor
-        layer?.addSublayer(backdrop)
-        title.font = Self.rounded(style == .card ? 18 : 13, .bold)
-        detail.font = Self.rounded(style == .card ? 14 : 12, .medium)
-        pillWords.font = Self.rounded(13, .bold)
-        stage.layer?.addSublayer(meadow.layer)
-        let art: [NSView] = style == .card ? [stage] : [bug]
-        let parts: [NSView] = style == .card ? [title, detail, pill, pillWords, badge] : [title, detail, badge]
-        (art + parts).forEach(addSubview)
-        [title, detail, pillWords].forEach { $0.staySilent() }
-    }
-
-    private static func rounded(_ size: CGFloat, _ weight: NSFont.Weight) -> NSFont {
-        let plain = NSFont.systemFont(ofSize: size, weight: weight)
-        return plain.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: size) } ?? plain
-    }
-
-    // MARK: Keeping up
 
     @objc private func refresh() {
         show(.now)
@@ -92,97 +42,8 @@ public final class MidgarBugBoardEntryView: MidgarMacCard {
             return
         }
         shown = now
-        title.stringValue = style == .card || now.isAnswer ? now.title : MidgarBugBoard.title
-        detail.stringValue = style == .card || now.isAnswer ? now.detail : BoardStrings.writeToMe
-        pillWords.stringValue = now.action
-        badge.isHidden = !now.isAnswer
-        setAccessibilityLabel(now.spoken)
-        invalidateIntrinsicContentSize()
-        needsLayout = true
-    }
-
-    // MARK: Layout
-
-    /// The card's height at a width, and where its parts are then.
-    private func arrange(in width: CGFloat, isPlacing: Bool) -> CGFloat {
-        style == .card ? arrangeCard(in: width, isPlacing: isPlacing) : arrangeCompact(in: width, isPlacing: isPlacing)
-    }
-
-    private func arrangeCard(in width: CGFloat, isPlacing: Bool) -> CGFloat {
-        let hasArt = width >= 270
-        let room = max(80, width - 20 - (hasArt ? 126 : 20))
-        let sizes = [title, detail, pillWords].map { $0.size(in: room) }
-        let pillSize = CGSize(width: sizes[2].width + 30, height: sizes[2].height + 13)
-        let height = 18 + sizes[0].height + 4 + sizes[1].height + 12 + pillSize.height + 18
-        guard isPlacing else {
-            return height
-        }
-        var y: CGFloat = 18
-        put(title, x: 20, y: y, size: CGSize(width: room, height: sizes[0].height))
-        y += sizes[0].height + 4
-        put(detail, x: 20, y: y, size: CGSize(width: room, height: sizes[1].height))
-        y += sizes[1].height + 12
-        put(pill, x: 22, y: y, size: pillSize)
-        put(pillWords, x: 37, y: y + 6.5, size: sizes[2])
-        put(badge, x: 22 + pillSize.width - 9, y: y - 3, size: CGSize(width: 11, height: 11))
-        stage.isHidden = !hasArt
-        put(stage, x: width - 142, y: height - 98, size: CGSize(width: 168, height: 84))
-        meadow.fit(stage.bounds, isMirrored: BoardMacDirection.isMirrored)
-        meadow.paint(isDark: stage.isDark)
-        return height
-    }
-
-    private func arrangeCompact(in width: CGFloat, isPlacing: Bool) -> CGFloat {
-        let room = max(40, width - 54)
-        let (top, under) = (title.size(in: room), detail.size(in: room))
-        let height = max(48, top.height + under.height + 17)
-        guard isPlacing else {
-            return height
-        }
-        let start = (height - top.height - under.height - 1) / 2
-        put(bug, x: 10, y: (height - 30) / 2, size: CGSize(width: 30, height: 30))
-        put(title, x: 48, y: start, size: CGSize(width: room, height: top.height))
-        put(detail, x: 48, y: start + top.height + 1, size: CGSize(width: room, height: under.height))
-        put(badge, x: 33, y: (height - 30) / 2, size: CGSize(width: 10, height: 10))
-        return height
-    }
-
-    private func put(_ part: NSView, x: CGFloat, y: CGFloat, size: CGSize) {
-        let left = BoardMacDirection.isMirrored ? bounds.width - x - size.width : x
-        part.frame = CGRect(x: left, y: y, width: size.width, height: size.height).integral
-    }
-
-    public override func layout() {
-        super.layout()
-        backdrop.frame = bounds
-        backdrop.startPoint = CGPoint(x: 0.2, y: 0)
-        backdrop.endPoint = CGPoint(x: 0.8, y: 1)
-        let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        backdrop.colors = [BoardCardPalette.top, BoardCardPalette.bottom].map { color in
-            let value = color.resolved(isDark: isDark)
-            return CGColor(srgbRed: value.red, green: value.green, blue: value.blue, alpha: value.alpha)
-        }
-        let height = arrange(in: bounds.width, isPlacing: true)
-        if abs(height - bounds.height) > 1 {
-            invalidateIntrinsicContentSize()
-        }
-    }
-
-    /// The height the card needs at a width, for a host that lays out by itself.
-    public func height(in width: CGFloat) -> CGFloat {
-        ceil(arrange(in: width, isPlacing: false))
-    }
-
-    public override var intrinsicContentSize: NSSize {
-        NSSize(width: NSView.noIntrinsicMetric, height: height(in: bounds.width))
-    }
-
-    public override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        if window != nil, style == .card, !hasWalkedIn, !BoardMacMotion.isReduced {
-            hasWalkedIn = true
-            meadow.walkIn()
-        }
+        say(now.title, style == .card ? now.brief : now.detail, hasNews: now.isAnswer)
+        setAccessibilityHelp(now.offer)
     }
 
     public override func press() {
@@ -195,7 +56,7 @@ public final class MidgarBugBoardEntryView: MidgarMacCard {
 }
 
 extension MidgarBugBoard {
-    /// The card in its small form with room around it, to pin under the list of a sidebar.
+    /// The card in its small form with room around it, to pin under the list of a sidebar, or over its end so that the list goes on behind the glass.
     public static func sidebarFoot() -> NSView {
         let foot = NSView()
         let card = MidgarBugBoardEntryView(style: .compact)

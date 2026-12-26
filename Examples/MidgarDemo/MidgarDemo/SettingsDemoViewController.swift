@@ -7,6 +7,7 @@ import UIKit
 final class SettingsDemoViewController: UITableViewController {
     private enum Row: Int, CaseIterable {
         case entryCard
+        case feedback
         case swiftUICard
         case directPresent
         case version
@@ -30,6 +31,8 @@ final class SettingsDemoViewController: UITableViewController {
         switch Row(rawValue: indexPath.row)! {
         case .entryCard:
             embed(MidgarEntryView(), in: cell)
+        case .feedback:
+            embed(MidgarFeedbackView(appStoreID: "6705124497"), in: cell)
         case .swiftUICard:
             let host = UIHostingController(rootView: MidgarEntryCard())
             host.view.backgroundColor = .clear
@@ -60,6 +63,7 @@ final class SettingsDemoViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         switch Row(rawValue: indexPath.row)! {
         case .entryCard, .swiftUICard: return MidgarEntryView.preferredHeight + 20
+        case .feedback: return UITableView.automaticDimension
         default: return 52
         }
     }

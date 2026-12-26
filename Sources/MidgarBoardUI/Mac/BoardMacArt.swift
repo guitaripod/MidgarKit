@@ -86,6 +86,21 @@ final class BoardMacLadybug: BoardMacStage {
     }
 }
 
+/// The star as a view, decorative like the ladybug.
+final class BoardMacStar: BoardMacStage {
+    private let star = BoardStar()
+
+    override init() {
+        super.init()
+        layer?.addSublayer(star.layer)
+    }
+
+    override func layout() {
+        super.layout()
+        star.fit(bounds)
+    }
+}
+
 /// The leaf with the ladybug. It sways while its window can be seen, takes a round when it is clicked, and keeps still under Reduce Motion.
 final class BoardMacMeadow: BoardMacView {
     private let meadow = BoardMeadow()

@@ -85,8 +85,10 @@ extension SidebarDemoHost: MidgarSidebarDelegate {
         case .row:
             if item.id == "downloads" { downloads = 0 }
             go(to: item.id)
-        case .lead, .status, .offer, .shelf:
+        case .lead, .status, .offer, .shelf, .premium, .window:
             push(item.title)
+        case .standing:
+            MidgarBugBoard.open(sidebarItem: item.id)
         }
     }
 

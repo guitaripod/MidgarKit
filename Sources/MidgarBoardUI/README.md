@@ -4,27 +4,29 @@ The bug board: a place in every app where a person tells me in their own words w
 
 ## Put it into an app
 
-One line at launch, after the app's Midgar ID is set up, and the board's card at the top of Settings, right under the Midgar apps card:
+One line at launch, after the app's Midgar ID is set up, and at the top of Settings, right under the Midgar apps card, the board's card with the rating's beside it:
 
 ```swift
 MidgarBugBoard.install(client: account, plan: { await store.purchaseSummary })
 ```
 
 ```swift
-let cards = UIStackView(arrangedSubviews: [MidgarEntryView(config: portal), MidgarBugBoardEntryView()])
+let cards = UIStackView(arrangedSubviews: [MidgarEntryView(config: portal), MidgarFeedbackView(appStoreID: "6705124497")])
 cards.axis = .vertical
 cards.spacing = 12
 ```
 
-`MidgarBugBoardEntryView` is a view in UIKit and AppKit; `MidgarBugBoardEntryCard` is the same for a list built with SwiftUI and for Apple TV. It keeps itself up to date: it invites, and says so once I have answered. A tap opens the board, or does what `open:` says, which an app with a parental gate in front uses. `style: .compact` is the small one. `MidgarSettingsViewController` takes both cards as `portalCards`.
+`MidgarFeedbackView` is a view in UIKit and AppKit; `MidgarFeedbackCards` is the same for a list built with SwiftUI. It holds two low cards of equal width, one under the other at the accessibility text sizes: *Report a Bug*, to me, and *Rate the App*, which opens the App Store on its Write a Review sheet. Both are there for everyone, and nothing is asked first. The board's card keeps itself up to date: it invites, and says so once I have answered. An app with a parental gate in front says with `openBoard:` and `openRating:` what a tap does instead. `MidgarSettingsViewController` takes the portal's card and this as `portalCards`.
 
-An app with a sidebar puts the small card at its foot, so the board is one tap away from everywhere:
+The board's card also comes alone, as `MidgarBugBoardEntryView` and, for SwiftUI and Apple TV, which has no page to write a review on, `MidgarBugBoardEntryCard`. `style: .compact` is the one of plain Liquid Glass, for a place where something goes on behind it.
+
+An app with a sidebar puts the glass card at its foot, so the board is one tap away from everywhere:
 
 ```swift
 sidebar.bottomBarView = MidgarBugBoard.sidebarFoot()
 ```
 
-The iPhone's `MidgarSidebar` takes `MidgarBugBoard.sidebarItem()` in any section, stands the same card at the panel's foot, and the app gives a chosen item to `open(sidebarItem:)`. Whatever text sends somebody to the card names `MidgarBugBoard.callToAction`, so the two never disagree. There is no email row beside it: the chat is the one way to reach me from inside an app.
+The iPhone's `MidgarSidebar` takes `MidgarBugBoard.sidebarItem()` in any section, stands the same card at the panel's foot with the list going on behind it, and the app gives a chosen item to `open(sidebarItem:)`. Whatever text sends somebody to the card names `MidgarBugBoard.callToAction`, so the two never disagree. There is no email row beside it: the chat is the one way to reach me from inside an app.
 
 The board wears what the app calls its own look: `MidgarTheme.install(_:)` at launch, and again whenever that look changes. An app that never does it gets a board in the kit's indigo.
 
@@ -61,7 +63,7 @@ Each needs one tap, and none asks for anything the app knows already.
 
 | Way | When |
 | --- | --- |
-| The card at the top of Settings, and the small one at the foot of a sidebar | Always. It says so while there is an answer to read |
+| The card at the top of Settings, and the glass one at the foot of a sidebar | Always. It says so while there is an answer to read |
 | A small question after a screenshot | The person took a screenshot of the app: *Something wrong here?* It asks at most once in two weeks, and after two refusals in a row not for ninety days |
 | *Tell Me What Happened* on the crash banner | The app crashed and I got the report; the two are joined by the crash's number |
 | Home Screen quick action | A long press on the app's icon. It invites with a ladybug in flight (`scripts/draw_quick_action.swift` draws it), and says who answered while there is an answer to read, which a tap then opens |
@@ -82,9 +84,9 @@ After sending, the ladybug flies off with the report and the conversation opens.
 
 | Folder | Holds |
 | --- | --- |
-| `Entry` | The card at the top of Settings, its small form and the sidebar's item |
+| `Entry` | The two cards at the top of Settings (`MidgarEntryTile` is what they share), the glass form and the sidebar's item |
 | `Facade` | `MidgarBugBoard`, and what looks after the board while the app runs |
-| `Shared` | Everything two platforms would otherwise say twice: the words (`BoardStrings`), what is said about each state (`BoardVoice`), the ladybug and her meadow, the rows of a conversation |
+| `Shared` | Everything two platforms would otherwise say twice: the words (`BoardStrings`), what is said about each state (`BoardVoice`), the ladybug and her meadow, the rating's star, the rows of a conversation |
 | `Phone` | iPhone, iPad and Apple Vision, in UIKit |
 | `Mac` | The Mac's own window, in AppKit |
 | `TV` | Apple TV, in SwiftUI, where the focus engine asks for it |

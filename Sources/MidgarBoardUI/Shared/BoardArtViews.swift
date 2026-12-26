@@ -34,6 +34,37 @@ final class BoardLadybugView: UIView {
     }
 }
 
+/// The star as a view, decorative like the ladybug.
+final class BoardStarView: UIView {
+    private let star = BoardStar()
+    private let side: CGFloat
+
+    init(side: CGFloat) {
+        self.side = side
+        super.init(frame: CGRect(x: 0, y: 0, width: side, height: side))
+        layer.addSublayer(star.layer)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        accessibilityIgnoresInvertColors = true
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: side, height: side)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        star.fit(bounds)
+    }
+}
+
 /// The leaf with the ladybug. It sways and wiggles its feelers while it is on screen, takes a round when it is tapped, and keeps still under Reduce Motion.
 final class BoardMeadowView: UIView {
     private let meadow = BoardMeadow()

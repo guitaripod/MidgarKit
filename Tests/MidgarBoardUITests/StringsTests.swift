@@ -25,6 +25,10 @@ import Testing
         }
     }
 
+    static func translations(of key: String) throws -> [String: String] {
+        try #require(try catalog()[key])
+    }
+
     /// The keys of `BoardStrings.swift` as the catalog writes them: a number is `%lld`, everything else `%@`.
     private static func keysInTheSource() throws -> Set<String> {
         let source = try String(contentsOf: module.appendingPathComponent("Shared/BoardStrings.swift"), encoding: .utf8)

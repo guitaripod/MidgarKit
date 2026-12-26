@@ -95,42 +95,117 @@ extension OnPhone {
             try keep(large.window, "phone-lively-large")
         }
 
-        @Test("the card holds its words at every text size and width", arguments: [UIContentSizeCategory.small, .large, .accessibilityLarge, PhoneTests.largest])
-        func card(textSize: UIContentSizeCategory) async throws {
+        /// Lays `card` out `width` points wide on a page, and hands it over while it stands there.
+        private func stand(_ card: UIView, width: CGFloat, textSize: UIContentSizeCategory = .large, isDark: Bool = false, look: (UIWindow) throws -> Void) rethrows {
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width + 32, height: 900))
+            window.overrideUserInterfaceStyle = isDark ? .dark : .light
+            if #available(iOS 17, *) {
+                window.traitOverrides.preferredContentSizeCategory = textSize
+            }
+            let host = UIViewController()
+            host.view.backgroundColor = .systemGroupedBackground
+            window.rootViewController = host
+            window.isHidden = false
+            host.view.addSubview(card)
+            card.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([
+                card.leadingAnchor.constraint(equalTo: host.view.leadingAnchor, constant: 16),
+                card.widthAnchor.constraint(equalToConstant: width),
+                card.topAnchor.constraint(equalTo: host.view.topAnchor, constant: 16)
+            ])
+            window.layoutIfNeeded()
+            window.layoutIfNeeded()
+            try look(window)
+            window.isHidden = true
+        }
+
+        private func labels(in view: UIView) -> [UILabel] {
+            ((view as? UILabel).map { [$0] } ?? []) + view.subviews.flatMap(labels)
+        }
+
+        private func answering() async -> MidgarBoardModel {
             let model = StageBoard.model(.lively)
             model.start()
             await model.ready()
             await model.refresh()
+            return model
+        }
+
+        @Test("the card holds its words at every text size and width", arguments: [UIContentSizeCategory.small, .large, .accessibilityLarge, PhoneTests.largest])
+        func card(textSize: UIContentSizeCategory) async throws {
+            let model = await answering()
             for (name, board) in [("invites", nil), ("answers", model)] as [(String, MidgarBoardModel?)] {
                 for (style, look) in [(MidgarBugBoardEntryView.Style.card, "card"), (.compact, "compact")] {
                     for width in [280, 361, 700] as [CGFloat] {
                         let card = MidgarBugBoardEntryView(style: style)
                         card.show(BoardInvitation.invitation(of: board, wording: .bug))
-                        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width + 32, height: 900))
-                        if #available(iOS 17, *) {
-                            window.traitOverrides.preferredContentSizeCategory = textSize
+                        try stand(card, width: width, textSize: textSize) { window in
+                            #expect(card.bounds.height >= 50 && card.bounds.height < 160)
+                            if width == 361 {
+                                try keep(window, "phone-\(look)-\(name)-\(textSize.rawValue.replacingOccurrences(of: "UICTContentSizeCategory", with: ""))", height: card.bounds.height + 32)
+                            }
                         }
-                        let host = UIViewController()
-                        host.view.backgroundColor = .systemGroupedBackground
-                        window.rootViewController = host
-                        window.isHidden = false
-                        host.view.addSubview(card)
-                        card.translatesAutoresizingMaskIntoConstraints = false
-                        NSLayoutConstraint.activate([
-                            card.leadingAnchor.constraint(equalTo: host.view.leadingAnchor, constant: 16),
-                            card.widthAnchor.constraint(equalToConstant: width),
-                            card.topAnchor.constraint(equalTo: host.view.topAnchor, constant: 16)
-                        ])
-                        window.layoutIfNeeded()
-                        window.layoutIfNeeded()
-                        #expect(card.bounds.height >= (style == .card ? 100 : 50) && card.bounds.height < 700)
-                        if width == 361 {
-                            try keep(window, "phone-\(look)-\(name)-\(textSize.rawValue.replacingOccurrences(of: "UICTContentSizeCategory", with: ""))", height: card.bounds.height + 32)
-                        }
-                        window.isHidden = true
                     }
                 }
             }
+        }
+
+        @Test("the two cards share a row evenly and low, and stand under each other at the accessibility sizes", arguments: [UIContentSizeCategory.small, .large, .extraExtraExtraLarge, .accessibilityLarge, PhoneTests.largest])
+        func pair(textSize: UIContentSizeCategory) async throws {
+            let model = await answering()
+            for (name, board) in [("invites", nil), ("answers", model)] as [(String, MidgarBoardModel?)] {
+                for width in [288, 343, 361, 700] as [CGFloat] {
+                    let pair = MidgarFeedbackView(appStoreID: "6705124497")
+                    pair.board.show(BoardInvitation.invitation(of: board, wording: .bug))
+                    let isPlain = textSize == .large && board == nil && width >= 343
+                    let limit: CGFloat = isPlain ? 60 : 150
+                    try stand(pair, width: width, textSize: textSize) { window in
+                        let (one, other) = (pair.board.frame, pair.rating.frame)
+                        if textSize.isAccessibilityCategory {
+                            #expect(one.width == width && other.width == width && other.minY >= one.maxY + 11)
+                        } else {
+                            #expect(abs(one.width - other.width) < 1 && one.height == other.height && other.minX >= one.maxX + 11)
+                            #expect(pair.bounds.height <= limit, "\(pair.bounds.height) high at \(width)")
+                        }
+                        if width == 343 || width == 700 {
+                            try keep(window, "phone-pair-\(name)-\(Int(width))-\(textSize.rawValue.replacingOccurrences(of: "UICTContentSizeCategory", with: ""))", height: pair.bounds.height + 32)
+                        }
+                    }
+                }
+            }
+            guard textSize == .large else {
+                return
+            }
+            let pair = MidgarFeedbackView(appStoreID: "6705124497")
+            try stand(pair, width: 361, isDark: true) { try keep($0, "phone-pair-dark", height: pair.bounds.height + 32) }
+        }
+
+        @Test("no title on the narrow card is broken inside a word, in any language, on the narrowest phone")
+        func titlesKeepTheirWords() throws {
+            for key in ["Report a Bug", "Report a Problem", "Rate the App", "Marcus answered"] {
+                for (language, title) in try StringsTests.translations(of: key) where !["ja", "ko", "th", "zh-Hans", "zh-Hant"].contains(language) {
+                    let tile = MidgarBugBoardEntryView()
+                    tile.say(title, "App Store")
+                    stand(tile, width: (343 - 12) / 2) { _ in
+                        guard let label = labels(in: tile).first(where: { $0.text == title }) else {
+                            Issue.record("no title")
+                            return
+                        }
+                        let longest = title.split(separator: " ").map { (String($0) as NSString).size(withAttributes: [.font: label.font as Any]).width }.max() ?? 0
+                        #expect(longest <= label.superview!.superview!.bounds.width - 66, "\(language): \(title)")
+                    }
+                }
+            }
+        }
+
+        @Test("the rating goes to the App Store's review sheet, or where the app says instead")
+        func rating() {
+            var taps = 0
+            let pair = MidgarFeedbackView(appStoreID: "6705124497", openBoard: { taps += 1 }, openRating: { taps += 10 })
+            pair.board.tapped()
+            pair.rating.tapped()
+            #expect(taps == 11)
+            #expect(pair.rating.accessibilityLabel?.contains("App Store") == true && pair.board.accessibilityHint?.isEmpty == false)
         }
 
         @Test("the card's title is made from its text style, without which a Japanese title breaks inside a word")

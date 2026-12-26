@@ -3,7 +3,7 @@ import MidgarBoard
 import MidgarCore
 import MidgarUI
 
-/// The bug board: where the people who use an app tell me what goes wrong, in their own words, and hear back. An app installs it once at launch and puts a ``MidgarBugBoardEntryView`` at the top of its settings, right under the Midgar portal's card, and has everything else with it: the question after a screenshot, the Home Screen quick action, the item in the Mac's Help menu, and a banner when I answered.
+/// The bug board: where the people who use an app tell me what goes wrong, in their own words, and hear back. An app installs it once at launch and puts a ``MidgarFeedbackView`` at the top of its settings, right under the Midgar portal's card, and has everything else with it: the question after a screenshot, the Home Screen quick action, the item in the Mac's Help menu, and a banner when I answered.
 ///
 /// ```swift
 /// MidgarBugBoard.install(client: account, plan: { await store.purchaseSummary })
@@ -72,7 +72,7 @@ public enum MidgarBugBoard {
         BoardVoice.wayIn(wording)
     }
 
-    /// What the button of the card at the top of Settings says, for a help page that sends people there.
+    /// What the card at the top of Settings says under its title, for a help page that sends people there.
     public static var callToAction: String {
         BoardStrings.writeToMe
     }
