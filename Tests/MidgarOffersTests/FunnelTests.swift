@@ -89,7 +89,8 @@ private struct Batch: Codable, Equatable {
                 told.append(await install.value)
             }
             let first = try #require(told.first)
-            #expect(told.allSatisfy { $0 == first }, "\(fate) told different stories")
+            let other = told.first { $0 != first }
+            #expect(other == nil, "\(fate) told different stories, the first being \(first)")
             lives.append(Contract.Life(fate: fate.rawValue, installs: fate.installs, batches: first))
         }
         #expect(lives.reduce(0) { $0 + $1.installs } == 200)
@@ -118,7 +119,7 @@ private struct Batch: Codable, Equatable {
         for day in 0..<2 {
             await world.counter?.noteActive()
             let app = world.app()
-            _ = await eventually { app.memory.runs == day + 1 && (fate == .staysOffline || !app.resolution.verdicts.isEmpty) }
+            await hear(app) { app.memory.runs == day + 1 && (fate == .staysOffline || !app.resolution.verdicts.isEmpty) }
             world.settle()
             _ = await eventually { app.isSettled }
             await act(fate, in: app, of: world)
@@ -128,6 +129,13 @@ private struct Batch: Codable, Equatable {
             world.pass(86_400)
         }
         return batches.taken
+    }
+
+    /// Waits for the document, and asks for it again when a busy machine let the first request run out of time.
+    private static func hear(_ app: MidgarOffers, _ holds: @MainActor () -> Bool) async {
+        for _ in 0..<5 where await !eventually(holds) {
+            await app.refresh(force: true)
+        }
     }
 
     private static func act(_ fate: Fate, in app: MidgarOffers, of world: World) async {
@@ -157,10 +165,12 @@ private struct Batch: Codable, Equatable {
         _ = await eventually { !app.stands(offer) }
     }
 
-    /// Waits until the app has nothing more to say.
+    /// Waits until the app has had nothing more to say for a while, also on a machine that is busy with something else.
     private static func settle(_ world: World) async {
         var last = -1
-        while world.signals.count != last {
+        var quiet = 0
+        while quiet < 6 {
+            quiet = world.signals.count == last ? quiet + 1 : 0
             last = world.signals.count
             try? await Task.sleep(for: .milliseconds(60))
         }

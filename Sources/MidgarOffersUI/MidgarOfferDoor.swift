@@ -8,9 +8,9 @@ import AppKit
 
 /// Where a tap on an offer leads.
 @MainActor
-enum MidgarOfferDoor {
+package enum MidgarOfferDoor {
     /// Opens a page itself and answers true. A deal that sells something answers false, since the app shows its plans.
-    static func opens(_ offer: MidgarOffer) -> Bool {
+    package static func opens(_ offer: MidgarOffer) -> Bool {
         guard case .link(let url) = offer.deal else {
             return false
         }

@@ -40,13 +40,14 @@ public final class MidgarOfferRibbon: UIViewController {
     ///   - header: A bar of the app's own at the top of the screen, which the ribbon then lands under. Without one it lands under the navigation bar.
     ///   - isGoodMoment: Whether nothing the person does right now should be spoken over, such as a game or a stream. Asked again until it is.
     ///   - makeRoom: For a screen that lays itself out, such as a SwiftUI one: how tall an empty row to keep at the head of its content, zero when none, and whether the change slides into view. A UIKit screen leaves it out, and its scroll view is moved for it.
-    ///   - openPlans: Opens the app's paywall, which shows the same offer.
+    ///   - openPlans: Opens the app's paywall, which shows the same offer. The store opens it with this too.
     @discardableResult
     public static func attach(
         to screen: UIViewController, below header: UIView? = nil, isGoodMoment: @escaping @MainActor () -> Bool = { true },
         makeRoom: (@MainActor (CGFloat, Bool) -> Void)? = nil, openPlans: @escaping @MainActor (MidgarOffer) -> Void
     ) -> MidgarOfferRibbon {
         let ribbon = MidgarOfferRibbon(screen: screen, header: header, isGoodMoment: isGoodMoment, makeRoom: makeRoom, openPlans: openPlans)
+        MidgarOffers.openPlans = openPlans
         screen.addChild(ribbon)
         screen.view.addSubview(ribbon.view)
         ribbon.settle(in: screen.view)

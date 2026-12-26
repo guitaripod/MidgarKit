@@ -32,10 +32,11 @@ public final class MidgarOfferRibbon: NSViewController {
     /// - Parameters:
     ///   - screen: The first screen of the app's main window, whose view is loaded.
     ///   - isGoodMoment: Whether nothing the person does right now should be spoken over, such as a stream. Asked again until it is.
-    ///   - openPlans: Opens the app's paywall, which shows the same offer.
+    ///   - openPlans: Opens the app's paywall, which shows the same offer. The store opens it with this too.
     @discardableResult
     public static func attach(to screen: NSViewController, isGoodMoment: @escaping @MainActor () -> Bool = { true }, openPlans: @escaping @MainActor (MidgarOffer) -> Void) -> MidgarOfferRibbon {
         let ribbon = MidgarOfferRibbon(screen: screen, isGoodMoment: isGoodMoment, openPlans: openPlans)
+        MidgarOffers.openPlans = openPlans
         screen.addChild(ribbon)
         screen.view.addSubview(ribbon.view, positioned: .above, relativeTo: nil)
         ribbon.view.translatesAutoresizingMaskIntoConstraints = false

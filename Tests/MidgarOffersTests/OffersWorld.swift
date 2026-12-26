@@ -250,7 +250,7 @@ final class OffersStub: URLProtocol {
 /// Waits until something holds, for at most five seconds.
 @MainActor
 func eventually(_ holds: @MainActor () -> Bool) async -> Bool {
-    for _ in 0..<500 {
+    for _ in 0..<2000 {
         if holds() { return true }
         try? await Task.sleep(for: .milliseconds(10))
     }

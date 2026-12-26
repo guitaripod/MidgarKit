@@ -35,7 +35,7 @@ extension MidgarOffers {
                 isDraft: campaign.isDraft,
                 title: offer?.title,
                 verdict: resolution.verdicts[campaign.id].map(Self.name) ?? "deciding",
-                places: MidgarOfferPlace.allCases.filter { resolution.shown[$0]?.id == campaign.id }.map(\.rawValue),
+                places: resolution.places(of: campaign).map(\.rawValue),
                 asked: MidgarOfferPlace.allCases.filter(campaign.places.contains).map(\.rawValue),
                 price: offer?.price?.displayPrice,
                 regular: offer?.regular?.displayPrice,

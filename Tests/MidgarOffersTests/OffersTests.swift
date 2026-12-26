@@ -205,6 +205,8 @@ import Testing
         #expect(document.campaigns.filter(\.isUnderstood).count == 3)
         #expect(document.passes == MidgarPassTerms(days: 30, count: 3, rewards: ["embr"], hold: 14))
         #expect(document.off == ["welcome-back"])
+        let owners = MidgarCampaign.Audience(ownsAny: ["flaccy"], ownsNone: ["helia"], countries: ["FI"], languages: ["en"], platforms: ["ios"])
+        #expect(document.elsewhere == [MidgarElsewhere(app: "embr", until: "2026-12-31", audience: owners, isUnderstood: true)])
         let winter = document.campaigns[0]
         #expect(winter.audience == .init(tiers: [.free, .trial], ownsAny: ["embr"], ownsNone: ["helia"], installedBefore: "2026-12-01", countries: ["FI"], languages: ["en", "fi"], platforms: ["ios"], share: 0.5))
         #expect(winter.places == [.ribbon, .paywall])

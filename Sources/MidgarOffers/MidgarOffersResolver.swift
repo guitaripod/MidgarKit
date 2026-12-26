@@ -18,6 +18,17 @@ struct MidgarOffersResolution: Sendable, Equatable {
     var verdicts: [String: MidgarOfferVerdict] = [:]
     /// Every offer that is for this person, whether or not it has a place right now. One on screen stays up only while it is here.
     var standing: [String: MidgarOffer] = [:]
+    /// Everything on the store's shelves, the first first. A shelf has room for all of them, so nothing is outranked there.
+    var stock: [MidgarOffer] = []
+    /// The prices this person gets in other apps.
+    var elsewhere: [MidgarOwnerPrice] = []
+
+    /// Where a campaign shows right now.
+    func places(of campaign: MidgarCampaign) -> [MidgarOfferPlace] {
+        MidgarOfferPlace.allCases.filter { place in
+            place == .store ? stock.contains { $0.id == campaign.id } : shown[place]?.id == campaign.id
+        }
+    }
 }
 
 /// Decides what this person is offered. It is a pure function of what it is given, so every rule can be shown to hold.
@@ -41,8 +52,9 @@ struct MidgarOffersResolver {
     let hadRibbon: Bool
     let now: Date
 
-    func resolve(_ campaigns: [MidgarCampaign]) -> MidgarOffersResolution {
+    func resolve(_ campaigns: [MidgarCampaign], elsewhere: [MidgarElsewhere] = []) -> MidgarOffersResolution {
         var resolution = MidgarOffersResolution()
+        resolution.elsewhere = prices(elsewhere)
         for campaign in campaigns.sorted(by: { ($0.order, $0.id) < ($1.order, $1.id) }) {
             switch judge(campaign) {
             case .failure(let verdict):
@@ -53,6 +65,22 @@ struct MidgarOffersResolver {
             }
         }
         return resolution
+    }
+
+    /// The prices in other apps that are for this person, one for each app. Whoever has bought something lasting in the other app is not told, and neither is anybody of whom it is not known.
+    private func prices(_ told: [MidgarElsewhere]) -> [MidgarOwnerPrice] {
+        guard person.isKnown, isInTouch, let owned = person.ownedApps else {
+            return []
+        }
+        return told.reduce(into: []) { prices, price in
+            let because = price.audience.ownsAny.intersection(owned)
+            guard !because.isEmpty, !owned.contains(price.app), price.isUnderstood, price.until.map({ device.day(of: now) <= $0 }) ?? true,
+                  whereabouts(price.audience) == nil, price.audience.ownsNone.isDisjoint(with: owned), !prices.contains(where: { $0.app == price.app })
+            else {
+                return
+            }
+            prices.append(MidgarOwnerPrice(app: price.app, because: because.sorted()))
+        }
     }
 
     private struct Held: Error {
@@ -116,17 +144,10 @@ struct MidgarOffersResolver {
 
     /// Why the campaign is not meant for this person, or nil when it is.
     private func audienceReason(_ audience: MidgarCampaign.Audience, tier: MidgarOfferTier, id: String) -> MidgarOfferReason? {
-        if !audience.countries.isEmpty {
-            guard let country = person.country else {
-                return .notSure
-            }
-            guard audience.countries.contains(country) else {
-                return .country
-            }
+        if let reason = whereabouts(audience) {
+            return reason
         }
         guard audience.tiers.contains(tier),
-              audience.platforms.isEmpty || audience.platforms.contains(device.platform),
-              audience.languages.isEmpty || audience.languages.contains(where: device.speaks),
               isOldEnough(for: audience.installedBefore),
               memory.draw(for: id) < audience.share
         else {
@@ -139,6 +160,20 @@ struct MidgarOffersResolver {
             return .signedOut
         }
         let isMeant = (audience.ownsAny.isEmpty || !audience.ownsAny.isDisjoint(with: owned)) && audience.ownsNone.isDisjoint(with: owned)
+        return isMeant ? nil : .audience
+    }
+
+    /// Why the audience is somewhere else, speaks another language or holds another device, or nil when this person is among them.
+    private func whereabouts(_ audience: MidgarCampaign.Audience) -> MidgarOfferReason? {
+        if !audience.countries.isEmpty {
+            guard let country = person.country else {
+                return .notSure
+            }
+            guard audience.countries.contains(country) else {
+                return .country
+            }
+        }
+        let isMeant = (audience.platforms.isEmpty || audience.platforms.contains(device.platform)) && (audience.languages.isEmpty || audience.languages.contains(where: device.speaks))
         return isMeant ? nil : .audience
     }
 
@@ -186,6 +221,9 @@ struct MidgarOffersResolver {
         for place in MidgarOfferPlace.allCases where offer.campaign.places.contains(place) {
             if let reason = placeReason(place, for: offer.campaign) {
                 reasons.insert(reason)
+            } else if place == .store {
+                resolution.stock.append(offer)
+                hasPlace = true
             } else if resolution.shown[place] != nil {
                 reasons.insert(.outranked)
             } else {
@@ -193,6 +231,7 @@ struct MidgarOffersResolver {
                 hasPlace = true
             }
         }
+        resolution.shown[.store] = resolution.stock.first
         if hasPlace {
             return .fits
         }

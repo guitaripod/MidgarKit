@@ -114,11 +114,45 @@ import Testing
     @Test func theLowerNumberGetsThePlaceAndTheOtherWhatIsLeft() throws {
         let first = try campaign("first", ["order": 1, "where": ["ribbon"]])
         let second = try campaign("second", ["order": 2, "where": ["ribbon", "store"]])
-        let third = try campaign("third", ["order": 3, "where": ["store"]])
+        let third = try campaign("third", ["order": 3, "where": ["ribbon"]])
         let resolution = resolver().resolve([third, second, first])
         #expect(resolution.shown.mapValues(\.id) == [.ribbon: "first", .store: "second"])
         #expect(resolution.verdicts == ["first": .fits, "second": .fits, "third": .held(.outranked)])
         #expect(resolution.standing.count == 3)
+    }
+
+    @Test func aShelfHasRoomForEveryOffer() throws {
+        let campaigns = try [campaign("third", ["order": 3, "where": ["store"]]), campaign("first", ["order": 1]), campaign("second", ["order": 2, "where": ["store", "paywall"]])]
+        let resolution = resolver().resolve(campaigns)
+        #expect(resolution.stock.map(\.id) == ["first", "second", "third"])
+        #expect(resolution.verdicts.values.allSatisfy { $0 == .fits })
+        #expect(resolution.places(of: campaigns[2]) == [.store] && resolution.places(of: campaigns[1]).count == 4)
+        #expect(resolver(MidgarOfferPerson(tier: .owner, isKnown: true, owns: ["pro"])).resolve(campaigns).stock.isEmpty)
+    }
+
+    /// The store of one app about a price in another: said to whoever earned it, and to nobody the other app would turn away or of whom it is not known.
+    @Test func aPriceElsewhereIsToldToWhoeverEarnedIt() throws {
+        func told(_ who: [String: Any] = [:], until: String? = nil) throws -> MidgarElsewhere {
+            let json: [String: Any] = ["app": "embr", "campaign": "owners", "until": until ?? NSNull(), "who": ["ownsAny": ["flaccy", "helia"], "ownsNone": ["psywave"]].merging(who) { $1 }]
+            return try JSONDecoder().decode(MidgarElsewhere.self, from: JSONSerialization.data(withJSONObject: json))
+        }
+        func person(_ apps: Set<String>?, isKnown: Bool = true, country: String? = "FI") -> MidgarOfferPerson {
+            MidgarOfferPerson(tier: .owner, isKnown: isKnown, owns: ["pro"], ownedApps: apps, country: country)
+        }
+        func prices(_ price: MidgarElsewhere, _ person: MidgarOfferPerson, _ memory: MidgarOffersMemory = memoryInTouch()) -> [MidgarOwnerPrice] {
+            resolver(person, memory: memory).resolve([], elsewhere: [price, price]).elsewhere
+        }
+        let price = try told()
+        #expect(prices(price, person(["flaccy", "helia", "pay-day"])) == [MidgarOwnerPrice(app: "embr", because: ["flaccy", "helia"])])
+        #expect(prices(try told(["countries": ["FI"], "languages": ["en"], "platforms": ["ios"]], until: testDay), person(["flaccy"])).count == 1)
+        for stranger in [person(nil), person([]), person(["pay-day"]), person(["flaccy", "embr"]), person(["flaccy", "psywave"]), person(["flaccy"], isKnown: false)] {
+            #expect(prices(price, stranger).isEmpty)
+        }
+        #expect(prices(price, person(["flaccy"]), memoryInTouch { $0.heardAt = testNow.addingTimeInterval(-4 * 86_400) }).isEmpty)
+        for (who, until) in [(["countries": ["US"]], nil), (["languages": ["fi"]], nil), (["platforms": ["macos"]], nil), (["mood": "good"], nil), ([:], "2026-12-25")] as [([String: Any], String?)] {
+            #expect(prices(try told(who, until: until), person(["flaccy"])).isEmpty, "\(who)")
+        }
+        #expect(prices(try told(["countries": ["FI"]]), person(["flaccy"], country: nil)).isEmpty)
     }
 
     @Test func aHeldOfferLeavesItsPlaceToTheNext() throws {

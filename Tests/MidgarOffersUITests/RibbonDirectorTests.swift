@@ -111,7 +111,7 @@ import Testing
     @Test func theInspectorSaysWhatShowsAndWhyNot() async {
         let world = World()
         world.isTestInstall = true
-        world.serve([campaignJSON(), campaignJSON("later", ["order": 200]), campaignJSON("swedes", ["who": ["tiers": ["free"], "countries": ["SE"]]])])
+        world.serve([campaignJSON(), campaignJSON("later", ["order": 200, "where": ["crown", "ribbon", "paywall"]]), campaignJSON("swedes", ["who": ["tiers": ["free"], "countries": ["SE"]]])])
         let app = await ready(world)
         #expect(app.isInspectable)
         #expect(app.reports.map(\.id) == ["swedes", "winter", "later"])

@@ -217,6 +217,19 @@ public final class MidgarOffers {
         resolution.shown[place]
     }
 
+    /// Everything that lies on this app's own shelves in the store, the first first.
+    public var stock: [MidgarOffer] {
+        resolution.stock
+    }
+
+    /// The prices this person gets in other apps because they own this one or another of mine. Empty until it is known who they are.
+    public var pricesElsewhere: [MidgarOwnerPrice] {
+        resolution.elsewhere
+    }
+
+    /// Opens the app's paywall for an offer that was tapped in a place of the Kit's own, such as the store. `MidgarOfferRibbon` keeps here what its app gave it, and an app without a ribbon sets it.
+    public static var openPlans: (@MainActor (MidgarOffer) -> Void)?
+
     /// Whether an offer that is on screen may stay there. False once he stopped the campaign or the person has the thing: the place then withdraws it without a word.
     public func stands(_ offer: MidgarOffer) -> Bool {
         resolution.standing[offer.id] != nil
@@ -361,7 +374,7 @@ public final class MidgarOffers {
 
     private func ask() async {
         let campaigns = document?.campaigns ?? []
-        guard !campaigns.isEmpty else {
+        guard !campaigns.isEmpty || document?.elsewhere.isEmpty == false else {
             return
         }
         person = await shop.offerPerson()
@@ -376,7 +389,7 @@ public final class MidgarOffers {
         guard next != resolution || off != switchedOff else {
             return
         }
-        let isNews = next.shown != resolution.shown || next.standing != resolution.standing || off != switchedOff
+        let isNews = next.shown != resolution.shown || next.standing != resolution.standing || next.stock != resolution.stock || next.elsewhere != resolution.elsewhere || off != switchedOff
         resolution = next
         switchedOff = off
         if isNews {
@@ -398,7 +411,7 @@ public final class MidgarOffers {
             isFirstRun: memory.runs <= 1 && isNewInstall,
             hadRibbon: hadRibbon,
             now: now
-        ).resolve(document?.campaigns ?? [])
+        ).resolve(document?.campaigns ?? [], elsewhere: document?.elsewhere ?? [])
     }
 
     // MARK: Counting

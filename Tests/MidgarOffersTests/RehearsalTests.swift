@@ -31,6 +31,16 @@ import Testing
         #expect(offers.surroundings.directory != MidgarStateFile.defaultDirectory)
     }
 
+    @Test func aWholeStoreIsRehearsedAtOnce() async throws {
+        let parts: [String: Any] = [
+            "campaigns": [campaignJSON(), campaignJSON("gift", ["deal": ["kind": "gift", "product": Goods.gift], "where": ["store"], "words": ["en": ["title": "Give {app}", "body": "For {price}.", "action": "Give"]]])],
+            "elsewhere": [["app": "embr", "campaign": "owners", "until": NSNull(), "who": ["ownsAny": ["flaccy"]]]]
+        ]
+        let offers = try await rehearse(parts, in: World())
+        #expect(offers.stock.map(\.id) == ["gift", "winter"])
+        #expect(offers.pricesElsewhere == [MidgarOwnerPrice(app: "embr", because: ["flaccy"])])
+    }
+
     @Test func nothingIsRehearsedUnlessTheLaunchAsksForIt() {
         let shop = FakeShop()
         #expect(MidgarOffersRehearsal(slug: "flaccy", shop: shop, environment: [:]) == nil)

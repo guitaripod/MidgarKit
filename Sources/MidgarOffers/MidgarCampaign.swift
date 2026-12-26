@@ -126,7 +126,7 @@ extension MidgarCampaign: Decodable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: Key.self)
-        let who = try Audience.read(from: container.nestedContainer(keyedBy: AnyKey.self, forKey: .who))
+        let who = try Audience.read(from: container, forKey: .who)
         let deal = try MidgarOfferDeal(from: container.superDecoder(forKey: .deal))
         id = try container.decode(String.self, forKey: .id)
         audience = who.audience
@@ -157,7 +157,8 @@ extension MidgarCampaign.Audience {
     private static let known: Set<String> = ["tiers", "ownsAny", "ownsNone", "installedBefore", "countries", "languages", "platforms", "share"]
 
     /// The audience, and whether this version knows every question it asks.
-    fileprivate static func read(from container: KeyedDecodingContainer<AnyKey>) throws -> (audience: Self, isUnderstood: Bool) {
+    static func read<Key: CodingKey>(from parent: KeyedDecodingContainer<Key>, forKey key: Key) throws -> (audience: Self, isUnderstood: Bool) {
+        let container = try parent.nestedContainer(keyedBy: AnyKey.self, forKey: key)
         func list(_ name: String) throws -> [String] {
             try container.decodeIfPresent([String].self, forKey: AnyKey(name)) ?? []
         }

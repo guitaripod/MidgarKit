@@ -25,7 +25,7 @@ MidgarOffers.configure(slug: "solar-beam", shop: store) { await PaidEra.verdict(
 4. The audience: country, tier, platform, language, install date, share of installs, apps owned. Whoever paid for something else in the app counts as someone who never paid, toward the thing on offer: they find its price on the paywall and in the store, so nobody who paid is asked more than a stranger, and they are still never spoken to.
 5. The App Store decides whether it is an offer at all: the product has to be on sale here and cost less than the regular one, in the same currency. No price comes from anywhere else.
 6. Words in the app's language, else in English, with every blank filled in.
-7. The lower `order` gets a place two campaigns want.
+7. The lower `order` gets a place two campaigns want. The store is a shelf, so everything that asked for it is on it (`MidgarOffers.stock`).
 
 The paywall and the store show an offer from the first run on, so nobody pays more than the price on offer. The crown and the ribbon speak first, so they wait until the second run, and they never speak to someone who pays. The ribbon comes out once per run at most, keeps the campaign's pace, and never comes back once it was closed or opened.
 
@@ -38,6 +38,16 @@ offers.didShow(offer, at: .ribbon)      // then didOpen or didClose
 ```
 
 Buying needs no call. `MidgarStore` tells the offers when a product was asked for and bought (`MidgarOffersShopEvent`), whichever screen sold it.
+
+## The Store room
+
+MidgarPortal opens a second room when there is something in it: the passes, the offers that ask for `store`, and owner's prices in my other apps. A card for this app closes the portal and calls `MidgarOffers.openPlans`, which `MidgarOfferRibbon.attach` sets. An app without a ribbon sets it itself:
+
+```swift
+MidgarOffers.openPlans = { offer in … }   // show the paywall, with this offer on it
+```
+
+`MidgarOffers.pricesElsewhere` says which of my other apps cost this person less, from the ledger's word on what the Midgar ID owns. It is empty until the ledger has answered, and it never carries an amount: the other app shows its own price.
 
 ## Products the app was not built with
 
@@ -60,7 +70,8 @@ MidgarPassDoor.open(sidebarItem: item.id)
 - A friend's pass counts as a trial, a picked reward as owned for good (`MidgarStore` reads both from the ledger).
 - The friend's name stays on the giver's phone. The giver's name travels in the part of the link after `#`, which no server is sent.
 - A problem that is final (`isFinal`: used, taken back, another app's) puts the invitation away; any other leaves it for another try.
-- `MIDGAR_PASSES_REHEARSAL=owner|round|none|friend` in a Debug build plays the service, so every page can be seen before passes are on, and `MIDGAR_PASSES_PAGE=passes|bought|send|pick|invitation` opens one of them in an app that calls `MidgarPassDoor.rehearse()`.
+- `MIDGAR_PASSES_REHEARSAL=owner|round|none|friend` in a Debug build plays the service, so every page can be seen before passes are on, and `MIDGAR_PASSES_PAGE=passes|bought|send|pick|invitation|store` opens one of them, or the portal's Store room, in an app that calls `MidgarPassDoor.rehearse()`.
+- On the Mac the same door opens sheets. `MidgarPassDoor.isOpen` and `row` are for a button in the app's settings, since a Mac sidebar has no foot for the ring.
 
 ## Drafts
 
@@ -68,7 +79,7 @@ A test install can turn on drafts in the inspector (`showDrafts(_:)`). It then r
 
 ## Looking at it before it exists
 
-A Debug build launched with `MIDGAR_OFFERS_REHEARSAL` set to a campaign, as the service serves it, shows that campaign to whoever holds the device. Nothing is remembered or counted, and a product the App Store does not sell yet gets a made-up price of half the regular one, so the crown and the ribbon can be seen in the real app before anything is on sale. The paywall shows only products the App Store knows.
+A Debug build launched with `MIDGAR_OFFERS_REHEARSAL` set to a campaign, as the service serves it, or to `{"campaigns": […], "elsewhere": […]}`, shows that campaign to whoever holds the device. Nothing is remembered or counted, and a product the App Store does not sell yet gets a made-up price of half the regular one, so the crown and the ribbon can be seen in the real app before anything is on sale. The paywall shows only products the App Store knows.
 
 ## Through other people's eyes
 
