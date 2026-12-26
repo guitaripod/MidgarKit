@@ -26,6 +26,10 @@ The tier keeps its name, its cards and what a tap opens. The campaign brings the
 
 A Mac app whose sidebar has a card of its own asks `MidgarOfferCard` for the offer, its price line and what a press does.
 
+## A paywall of the app's own
+
+`MidgarPlanPaywall` does this by itself. An app that draws its own paywall reads `MidgarPlanOffer(MidgarOffers.shared?.offer(at: .paywall), among: planIDs)`: it puts `productID` in the place of `insteadOf` under the plan's own name, `regularDisplay` struck through beside the price, `savedBadge()` for its badge, `spokenRegularPrice` in the label VoiceOver reads and `alreadyHaveIt` on its restore button, and says `didShow(_:at: .paywall)` once the plan is on screen. Flaccy's `PlanCampaign` is the example.
+
 ## Inspector
 
 A long press on the Midgar card in Settings (the context menu on the Mac) lists every campaign on this install and why it shows or does not, turns drafts on, and forgets what was shown. TestFlight and development builds only.

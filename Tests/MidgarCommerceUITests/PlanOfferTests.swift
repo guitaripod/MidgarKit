@@ -1,5 +1,6 @@
 import MidgarCommerce
 import MidgarOffers
+@testable import MidgarOffersUI
 import SwiftUI
 import Testing
 @testable import MidgarCommerceUI
@@ -47,9 +48,10 @@ import Testing
         #expect(catalog.plans.allSatisfy { $0.regularPrice == nil })
     }
 
-    @Test(arguments: [(2, 3, 33), (59.99, 79.99, 25), (2.99, 3, nil), (3, 3, nil), (4, 3, nil), (0, 3, nil)] as [(Decimal, Decimal, Int?)])
-    func theBadgeNeverSaysMoreThanIsSaved(price: Decimal, regular: Decimal, percent: Int?) {
-        #expect(MidgarPlanCaptions.savedPercent(price: price, regular: regular) == percent)
+    @Test(arguments: [(2, 3, "Save 33%"), (59.99, 79.99, "Save 25%"), (2.99, 3, nil), (3, 3, nil), (4, 3, nil), (0, 3, nil)] as [(Decimal, Decimal, String?)])
+    func theBadgeNeverSaysMoreThanIsSaved(price: Decimal, regular: Decimal, badge: String?) {
+        let offer = MidgarPlanOffer(productID: Self.shelf, insteadOf: PlanFixtures.lifetime, price: price, regular: regular, regularDisplay: "", detail: nil)
+        #expect(offer.savedBadge(locale: PlanFixtures.english) == badge)
     }
 
     #if os(macOS) || os(iOS)

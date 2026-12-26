@@ -1,6 +1,7 @@
 import MidgarCommerce
 import MidgarCore
 import MidgarOffers
+import MidgarOffersUI
 import MidgarStage
 import MidgarUI
 import Observation

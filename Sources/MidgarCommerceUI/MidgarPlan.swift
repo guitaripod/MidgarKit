@@ -60,7 +60,7 @@ struct MidgarPlan: Identifiable, Equatable {
             displayPrice: displayPrice,
             kind: kind,
             detailLines: (offer.detail.map { [$0] } ?? []) + detailLines,
-            badge: MidgarPlanCaptions.savedPercent(price: offer.price, regular: offer.regular).map { MidgarCommerceUIStrings.saveBadge(MidgarPlanCaptions.formatPercent($0, locale: locale)) },
+            badge: offer.savedBadge(locale: locale),
             trial: trial,
             offerLine: offerLine,
             ctaTitle: ctaTitle,
@@ -69,37 +69,6 @@ struct MidgarPlan: Identifiable, Equatable {
             isFamilyShareable: isFamilyShareable,
             regularPrice: offer.regularDisplay
         )
-    }
-}
-
-/// What a plan paywall takes from an offer: the product that stands in for one of its plans, and what that plan costs without it.
-struct MidgarPlanOffer: Equatable {
-    let productID: String
-    let insteadOf: String
-    let price: Decimal
-    let regular: Decimal
-    let regularDisplay: String
-    let detail: String?
-
-    /// The plans in order, the offered one in the place of the plan it stands in for.
-    func order(_ productIDs: [String]) -> [String] {
-        productIDs.map { $0 == insteadOf ? productID : $0 }
-    }
-}
-
-extension MidgarPlanOffer {
-    /// Nil when the offer sells none of the paywall's plans.
-    init?(_ offer: MidgarOffer?, among productIDs: [String]) {
-        guard let offer, case .shelf(let product, let insteadOf) = offer.deal, productIDs.contains(insteadOf),
-              let price = offer.price, let regular = offer.regular else {
-            return nil
-        }
-        self.productID = product
-        self.insteadOf = insteadOf
-        self.price = price.price
-        self.regular = regular.price
-        regularDisplay = regular.displayPrice
-        detail = offer.detail
     }
 }
 
@@ -183,7 +152,7 @@ struct MidgarPlanCatalog: Equatable {
         let percent = months.flatMap { months in
             monthly.flatMap { MidgarPlanCaptions.savingsPercent(price: product.price, months: months, monthlyPrice: $0.price) }
         }
-        let badge = percent.map { MidgarCommerceUIStrings.saveBadge(MidgarPlanCaptions.formatPercent($0, locale: locale)) }
+        let badge = percent.map { MidgarOffersUIStrings.saveBadge(MidgarPlanCaptions.formatPercent($0, locale: locale)) }
             ?? presentation?.badge
             ?? ((months ?? 0) > 1 ? MidgarCommerceUIStrings.bestValue : nil)
         let summary = presentation?.summary

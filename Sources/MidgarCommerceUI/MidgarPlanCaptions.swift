@@ -21,15 +21,6 @@ enum MidgarPlanCaptions {
         return percent > 0 ? percent : nil
     }
 
-    /// How much less an offer costs than the regular price, as a whole percent rounded down, so the badge never says more than is true. Nil when nothing is saved.
-    static func savedPercent(price: Decimal, regular: Decimal) -> Int? {
-        guard price > 0, regular > price else {
-            return nil
-        }
-        let percent = NSDecimalNumber(decimal: rounded((regular - price) / regular * 100, scale: 0, mode: .down)).intValue
-        return percent > 0 ? percent : nil
-    }
-
     /// How many years of the annual plan cost what the lifetime product costs once, rounded down to a whole half year so the caption always understates what the subscription would cost. Nil when a price is missing or the lifetime price is under one and a half annual prices, where the comparison would not persuade anyone.
     static func lifetimeYears(lifetimePrice: Decimal, annualPrice: Decimal) -> Decimal? {
         guard lifetimePrice > 0, annualPrice > 0 else {

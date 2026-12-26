@@ -1,3 +1,4 @@
+import MidgarOffersUI
 import MidgarUI
 import SwiftUI
 
@@ -112,7 +113,7 @@ struct MidgarPaywallFooter: View {
                     .controlSize(.small)
                     .accessibilityLabel(MidgarCommerceUIStrings.restoring)
             } else {
-                Text(showsOffer ? MidgarCommerceUIStrings.alreadyHaveIt : MidgarCommerceUIStrings.restorePurchases)
+                Text(showsOffer ? MidgarPlanOffer.alreadyHaveIt : MidgarCommerceUIStrings.restorePurchases)
                     .midgarFooterTarget()
             }
         }

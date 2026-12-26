@@ -2,10 +2,6 @@ import Foundation
 
 /// The strings of the plan picker paywall, looked up in the package's own string catalog.
 extension MidgarCommerceUIStrings {
-    static func saveBadge(_ percent: String) -> String {
-        String(localized: "Save \(percent)", bundle: .module, comment: "Badge on a plan card; the placeholder is the localized percentage saved against paying monthly, e.g. 44%")
-    }
-
     static var bestValue: String {
         String(localized: "Best value", bundle: .module, comment: "Badge on the longest subscription plan card when no saving against the monthly plan can be stated")
     }

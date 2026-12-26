@@ -54,6 +54,7 @@ public final class MidgarOffers {
     private var told: Set<String> = []
     private var evaluation: Task<Void, Never>?
     private var isOutdated = false
+    private var switchedOff: Set<String> = []
     private var listeners: [UUID: AsyncStream<Void>.Continuation] = [:]
     private var running: [Task<Void, Never>] = []
     private var foreground: MidgarForegroundObserver?
@@ -321,11 +322,13 @@ public final class MidgarOffers {
     /// Decides from what is known already, and tells whoever listens when the answer changed.
     private func decide() {
         let next = person.map(resolve) ?? MidgarOffersResolution()
-        guard next != resolution else {
+        let off = document?.off ?? []
+        guard next != resolution || off != switchedOff else {
             return
         }
-        let isNews = next.shown != resolution.shown || next.standing != resolution.standing
+        let isNews = next.shown != resolution.shown || next.standing != resolution.standing || off != switchedOff
         resolution = next
+        switchedOff = off
         if isNews {
             listeners.values.forEach { $0.yield() }
             NotificationCenter.default.post(name: Self.didChange, object: self)
