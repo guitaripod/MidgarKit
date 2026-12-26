@@ -11,6 +11,8 @@ struct StoreRoom: Equatable {
             case offer(MidgarOffer)
             /// A price in another app, which only that app can name.
             case app(MidgarApp)
+            /// The gifts the person gave, while none is sold.
+            case given
         }
 
         let goods: Goods
@@ -29,6 +31,7 @@ struct StoreRoom: Equatable {
             switch goods {
             case .offer(let offer): "offer \(offer.id)"
             case .app(let app): "app \(app.appId)"
+            case .given: "given"
             }
         }
     }
@@ -55,10 +58,28 @@ struct StoreRoom: Equatable {
     }
 }
 
+extension StoreRoom.Card {
+    /// What a tap on the card asks for.
+    var wish: StoreRoomWish {
+        switch goods {
+        case .offer(let offer): offer.isGift ? .gifts(offer) : .offer(offer)
+        case .app(let app): .app(app)
+        case .given: .gifts(nil)
+        }
+    }
+
+    /// The sign in front of the words, where the card stands for no app.
+    var symbol: String {
+        if case .offer(let offer) = goods { offer.look.symbol } else { "gift.fill" }
+    }
+}
+
 /// What a tap in the store asks for.
 enum StoreRoomWish {
     case offer(MidgarOffer)
     case app(MidgarApp)
+    /// What a gift costs, or without an offer the ones the person gave.
+    case gifts(MidgarOffer?)
     /// Their passes, as a tap on the ring asks for.
     case passes
     /// What the button under the ring says.
@@ -74,6 +95,7 @@ struct StoreStock: Equatable {
     var standing = MidgarPassStanding()
     /// The registry slugs of the apps a giver may pick from.
     var rewards: [String] = []
+    var gifts = MidgarGiftStanding()
 
     #if os(tvOS)
     /// A television sells on its paywall alone.
@@ -82,7 +104,10 @@ struct StoreStock: Equatable {
     /// What the app's own offers and passes hold right now.
     static let ofThisApp: (@MainActor () -> StoreStock)? = {
         let (offers, passes) = (MidgarOffers.shared, MidgarPasses.shared)
-        return StoreStock(offers: offers?.stock ?? [], elsewhere: offers?.pricesElsewhere ?? [], standing: passes?.standing ?? MidgarPassStanding(), rewards: passes?.rewards ?? [])
+        return StoreStock(
+            offers: offers?.stock ?? [], elsewhere: offers?.pricesElsewhere ?? [], standing: passes?.standing ?? MidgarPassStanding(), rewards: passes?.rewards ?? [],
+            gifts: MidgarGifts.shared?.standing ?? MidgarGiftStanding()
+        )
     }
     #endif
 }
@@ -108,6 +133,9 @@ extension StoreRoom {
             guard let app = facts.apps[price.app], app.runsOnThisDevice, let because = Self.name(among: price.because, host: host, facts) else { return nil }
             return Card(app, because: because, isInstalled: installed.contains(app.bundleId.lowercased()))
         }
+        if gifts.isEmpty, !stock.gifts.given.isEmpty {
+            gifts.append(Card(stock.gifts, own: own))
+        }
         if stock.standing.isWorthShowing {
             passes = Passes(stock.standing, rewards: stock.rewards.compactMap { facts.apps[$0] }, app: hostName, own: own, facts: facts)
         }
@@ -122,13 +150,20 @@ extension StoreRoom {
 extension StoreRoom.Card {
     /// The whole card as VoiceOver says it.
     var spoken: String {
-        [title, body, price, regular.map(StoreStrings.regularPrice), stars, detail, action].compactMap { $0 }.joined(separator: ", ")
+        [title, body.isEmpty ? nil : body, price, regular.map(StoreStrings.regularPrice), stars, detail, action].compactMap { $0 }.joined(separator: ", ")
     }
 
     init(_ offer: MidgarOffer) {
         self.init(
             goods: .offer(offer), title: offer.title, body: offer.body, action: offer.action, price: offer.price?.displayPrice, regular: offer.regular?.displayPrice,
             detail: offer.detail, stars: nil, tint: PortalColor(hex: offer.look.tint)
+        )
+    }
+
+    init(_ gifts: MidgarGiftStanding, own: MidgarHeroColor) {
+        self.init(
+            goods: .given, title: GiftStrings.youGave, body: GiftPage.summary(gifts), action: MidgarStrings.view, price: nil, regular: nil, detail: nil, stars: nil,
+            tint: PortalColor(r: own.red, g: own.green, b: own.blue)
         )
     }
 
@@ -148,6 +183,12 @@ extension StoreRoom.Passes {
             action: page.ready != nil ? PassStrings.pick : page.canSend ? PassStrings.send : nil,
             ring: page.ring, rewards: rewards
         )
+    }
+}
+
+extension MidgarOffer {
+    var isGift: Bool {
+        if case .gift = deal { true } else { false }
     }
 }
 

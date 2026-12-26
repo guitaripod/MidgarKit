@@ -104,10 +104,7 @@ final class StoreRoomView: UIView, UIScrollViewDelegate {
 
     private func tapped(_ id: String) {
         guard let card = cards[id]?.card else { return }
-        switch card.goods {
-        case .offer(let offer): onWish?(.offer(offer))
-        case .app(let app): onWish?(.app(app))
-        }
+        onWish?(card.wish)
     }
 
     /// One column on a phone held upright. Two where there is room, with the ring standing still beside shelves that are longer.

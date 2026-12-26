@@ -52,12 +52,7 @@ struct StoreRoomScreen: View {
                     .accessibilityAddTraits(.isHeader)
                     .padding(.top, shelf.title == shelves.first?.title ? 0 : 16)
                 ForEach(shelf.cards) { card in
-                    StoreCard(card: card) {
-                        switch card.goods {
-                        case .offer(let offer): onWish(.offer(offer))
-                        case .app(let app): onWish(.app(app))
-                        }
-                    }
+                    StoreCard(card: card) { onWish(card.wish) }
                     .onAppear { onSeen(card) }
                 }
             }
@@ -120,12 +115,12 @@ private struct StoreCard: View {
         switch card.goods {
         case .app(let app):
             YourMidgarIcon(app: app, size: 52)
-        case .offer(let offer):
+        case .offer, .given:
             RoundedRectangle(cornerRadius: 52 * 0.225, style: .continuous)
                 .fill(Color(card.tint))
                 .frame(width: 52, height: 52)
                 .overlay {
-                    Image(systemName: NSImage(systemSymbolName: offer.look.symbol, accessibilityDescription: nil) == nil ? "sparkles" : offer.look.symbol)
+                    Image(systemName: NSImage(systemSymbolName: card.symbol, accessibilityDescription: nil) == nil ? "sparkles" : card.symbol)
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundStyle(card.tint.isPale ? Color(white: 0.05) : .white)
                 }

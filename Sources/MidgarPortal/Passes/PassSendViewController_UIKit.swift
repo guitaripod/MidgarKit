@@ -3,7 +3,27 @@ import MidgarOffers
 import MidgarUI
 import UIKit
 
-/// Asks who a pass is for and how the giver signs it, both of which may stay empty, and makes the pass.
+/// What the form asks for besides who it is for: the words that differ between a pass and a gift, and what its button does.
+struct PassForm {
+    enum Answer {
+        case link(URL)
+        /// It is paid for and the link comes later, so there is nothing left to press here.
+        case paid(String)
+        case problem(String)
+        case nothing
+    }
+
+    let title: String
+    let button: String
+    let theyRead: String
+    var foot: String?
+    /// How the giver signed last time.
+    let signature: String?
+    /// Makes it for a friend, signed.
+    let make: @MainActor (_ friend: String?, _ giver: String?) async -> Answer
+}
+
+/// Asks who a pass or a gift is for and how the giver signs it, both of which may stay empty, and makes it.
 @available(iOS 17.0, *)
 @MainActor
 final class PassSendViewController: UIViewController, UITextFieldDelegate {
@@ -11,24 +31,22 @@ final class PassSendViewController: UIViewController, UITextFieldDelegate {
     private let giver = PassSendViewController.field(PassStrings.yourName, content: .givenName)
     private let problem = PassSendViewController.note("")
     private let button: UIButton
-    private let make: (String?, String?) async throws(MidgarPassProblem) -> URL?
-    private let onLink: (URL) -> Void
+    private let form: PassForm
+    private let onAnswer: (PassForm.Answer) -> Void
 
-    /// - Parameters:
-    ///   - signature: How the giver signed last time.
-    ///   - make: Makes the pass for a friend, signed, and returns its link.
-    init(signature: String?, make: @escaping (String?, String?) async throws(MidgarPassProblem) -> URL?, onLink: @escaping (URL) -> Void) {
-        self.make = make
-        self.onLink = onLink
+    /// - Parameter onAnswer: Takes the link, or that it is paid for. The form stays for anything else.
+    init(_ form: PassForm, onAnswer: @escaping (PassForm.Answer) -> Void) {
+        self.form = form
+        self.onAnswer = onAnswer
         var configuration = UIButton.Configuration.filled()
         configuration.cornerStyle = .capsule
-        configuration.title = PassStrings.send
+        configuration.title = form.button
         configuration.contentInsets = NSDirectionalEdgeInsets(top: 15, leading: 22, bottom: 15, trailing: 22)
         configuration.baseBackgroundColor = MidgarTheme.current.uiAccent
         configuration.baseForegroundColor = MidgarTheme.current.accent.ink.uiColor
         button = UIButton(configuration: configuration)
         super.init(nibName: nil, bundle: nil)
-        giver.text = signature
+        giver.text = form.signature
     }
 
     @available(*, unavailable)
@@ -37,7 +55,7 @@ final class PassSendViewController: UIViewController, UITextFieldDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = PassPageController.ground
-        navigationItem.title = PassStrings.whoFor
+        navigationItem.title = form.title
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
         problem.textColor = UIColor(red: 1, green: 0.72, blue: 0.42, alpha: 1)
         problem.isHidden = true
@@ -46,12 +64,13 @@ final class PassSendViewController: UIViewController, UITextFieldDelegate {
         [friend, giver].forEach { $0.delegate = self }
         button.addAction(UIAction { [weak self] _ in self?.send() }, for: .primaryActionTriggered)
 
-        let column = UIStackView(arrangedSubviews: [friend, Self.note(PassStrings.onlyYou), giver, Self.note(PassStrings.theyRead), problem, button])
+        let column = UIStackView(arrangedSubviews: [friend, Self.note(PassStrings.onlyYou), giver, Self.note(form.theyRead), problem, button] + [form.foot.map(Self.note)].compactMap { $0 })
         column.axis = .vertical
         column.spacing = 8
         column.setCustomSpacing(22, after: column.arrangedSubviews[1])
         column.setCustomSpacing(22, after: column.arrangedSubviews[3])
         column.setCustomSpacing(18, after: problem)
+        column.setCustomSpacing(12, after: button)
         let scroll = UIScrollView()
         scroll.keyboardDismissMode = .interactive
         for (child, parent) in [(scroll, view!), (column, scroll)] {
@@ -92,15 +111,16 @@ final class PassSendViewController: UIViewController, UITextFieldDelegate {
         view.endEditing(true)
         problem.isHidden = true
         Task {
-            do throws(MidgarPassProblem) {
-                guard let link = try await make(friend.text, giver.text) else { throw .trouble }
-                onLink(link)
-            } catch {
-                problem.text = PassStrings.problem(error, app: PassHost.name)
-                problem.isHidden = false
-                UIAccessibility.post(notification: .announcement, argument: problem.text)
-            }
+            let answer = await form.make(friend.text, giver.text)
             button.isWorking = false
+            switch answer {
+            case .link, .paid: onAnswer(answer)
+            case .nothing: break
+            case .problem(let words):
+                problem.text = words
+                problem.isHidden = false
+                UIAccessibility.post(notification: .announcement, argument: words)
+            }
         }
     }
 

@@ -9,14 +9,12 @@ import SwiftUI
 @available(macOS 14.0, *)
 struct PassScreen: View {
     @ObservedObject var desk: PassDesk
-    @FocusState private var isNaming: Bool
 
     static let size = CGSize(width: 460, height: 660)
-    private static let warning = Color(red: 1, green: 0.72, blue: 0.42)
 
     var body: some View {
         VStack(spacing: 0) {
-            bar
+            PassBar(title: title, onBack: goesBack ? { desk.goBack() } : nil, onClose: isAnswering ? nil : { desk.onClose?() })
             ScrollView {
                 VStack(spacing: 18) {
                     PassRing(look: desk.ring, laps: desk.laps)
@@ -33,25 +31,6 @@ struct PassScreen: View {
         .preferredColorScheme(.dark)
         .animation(.easeInOut(duration: 0.25), value: desk.page)
         .onAppear { desk.open() }
-    }
-
-    private var bar: some View {
-        ZStack {
-            Text(title)
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
-            HStack {
-                if goesBack { round("chevron.left", PassStrings.title) { desk.goBack() } }
-                Spacer()
-                if !isAnswering {
-                    round("xmark", MidgarStrings.close) { desk.onClose?() }
-                        .keyboardShortcut(.cancelAction)
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .frame(height: 56)
     }
 
     private var title: String {
@@ -110,26 +89,15 @@ struct PassScreen: View {
                         if row.id != page.rows.last?.id { Divider().overlay(Color.white.opacity(0.12)).padding(.leading, 16) }
                     }
                 }
-                .background(ground)
+                .background(PassPieces.ground)
             }
         }
     }
 
     private func pass(_ row: PassPage.Row) -> some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(row.name)
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
-                Text(row.line)
-                    .font(.system(size: 13, weight: .regular, design: .rounded))
-                    .foregroundStyle(row.isReady ? accent : .white.opacity(0.62))
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
-            Spacer(minLength: 8)
+        PassRowView(name: row.name, line: row.line, isLit: row.isReady) {
             if row.isReady {
-                small(PassStrings.pick) { desk.startPicking(row.id) }
+                PassSmallButton(title: PassStrings.pick) { desk.startPicking(row.id) }
             } else if row.link != nil || row.isWaiting {
                 Menu {
                     if let link = row.link {
@@ -145,39 +113,15 @@ struct PassScreen: View {
                 .accessibilityLabel(row.name)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 11)
     }
 
     // MARK: Sending one
 
     private var form: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            field(PassStrings.name, $desk.friend).focused($isNaming)
-            hint(PassStrings.onlyYou)
-            field(PassStrings.yourName, $desk.giver).padding(.top, 14)
-            hint(PassStrings.theyRead)
+        PassFields(friend: $desk.friend, giver: $desk.giver, theyRead: PassStrings.theyRead) {
             complaint
             wide(PassStrings.send, isFirst: true) { desk.send() }.padding(.top, 14)
         }
-        .onAppear { isNaming = true }
-    }
-
-    private func field(_ name: String, _ text: Binding<String>) -> some View {
-        TextField(name, text: text)
-            .textFieldStyle(.plain)
-            .font(.system(size: 15, weight: .regular, design: .rounded))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 14)
-            .frame(height: 42)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.08)))
-    }
-
-    private func hint(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 12, weight: .regular, design: .rounded))
-            .foregroundStyle(.white.opacity(0.6))
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Picking an app
@@ -195,7 +139,7 @@ struct PassScreen: View {
                     if app.id != desk.apps.last?.id { Divider().overlay(Color.white.opacity(0.12)).padding(.leading, 74) }
                 }
             }
-            .background(ground)
+            .background(PassPieces.ground)
         }
     }
 
@@ -219,7 +163,7 @@ struct PassScreen: View {
                 Spacer(minLength: 8)
                 Image(systemName: "checkmark")
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(accent)
+                    .foregroundStyle(PassPieces.accent)
                     .opacity(desk.chosen?.id == app.id ? 1 : 0)
             }
             .padding(.horizontal, 16)
@@ -268,88 +212,16 @@ struct PassScreen: View {
         }
     }
 
-    // MARK: Pieces
-
-    private var accent: Color {
-        Color(red: PassHost.color.red, green: PassHost.color.green, blue: PassHost.color.blue)
-    }
-
-    private var ground: some View {
-        RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.07))
-    }
-
     private func words(_ headline: String, _ body: String, note: String? = nil) -> some View {
-        VStack(spacing: 6) {
-            Text(headline)
-                .font(.system(size: 24, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
-            if let note {
-                Text(note)
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.62))
-            }
-            if !body.isEmpty {
-                VStack(spacing: 12) {
-                    ForEach(body.components(separatedBy: "\n\n"), id: \.self) { part in
-                        BalancedLines {
-                            Text(part)
-                                .font(.system(size: 14, weight: .regular, design: .rounded))
-                                .foregroundStyle(.white.opacity(0.74))
-                        }
-                    }
-                }
-                .padding(.top, 4)
-            }
-        }
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
+        PassWords(headline: headline, text: body, note: note)
     }
 
-    @ViewBuilder
     private var complaint: some View {
-        if let problem = desk.problem {
-            Text(problem)
-                .font(.system(size: 13, weight: .medium, design: .rounded))
-                .foregroundStyle(Self.warning)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        PassComplaint(text: desk.problem)
     }
 
-    /// A button over the whole width. The first one is lit and answers the Return key.
-    @ViewBuilder
     private func wide(_ title: String, isFirst: Bool, _ action: @escaping () -> Void) -> some View {
-        let own = PassHost.color
-        let tint = isFirst ? PortalColor(r: own.red, g: own.green, b: own.blue) : PortalColor(r: 0.16, g: 0.17, b: 0.24)
-        let button = Button(action: action) {
-            StorePillLabel(title: title, tint: tint, isWide: true)
-                .opacity(desk.isWorking && isFirst ? 0 : 1)
-                .overlay { if desk.isWorking, isFirst { ProgressView().controlSize(.small) } }
-        }
-        .buttonStyle(.plain)
-        .disabled(desk.isWorking)
-        if isFirst { button.keyboardShortcut(.defaultAction) } else { button }
-    }
-
-    private func small(_ title: String, _ action: @escaping () -> Void) -> some View {
-        let own = PassHost.color
-        return Button(action: action) { StorePillLabel(title: title, tint: PortalColor(r: own.red, g: own.green, b: own.blue)) }
-            .buttonStyle(.plain)
-            .fixedSize()
-    }
-
-    private func round(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(Circle().fill(Color.white.opacity(0.12)))
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        PassWideButton(title: title, isFirst: isFirst, isWorking: desk.isWorking, action: action)
     }
 }
 #endif

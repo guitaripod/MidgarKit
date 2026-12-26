@@ -122,11 +122,13 @@ final class PortalModel: ObservableObject {
     /// Keeps the store up to date while the portal is open, and asks once what is new.
     private func followStore() {
         guard stock != nil else { return }
-        storeNews = NotificationCenter.default.publisher(for: MidgarOffers.didChange).merge(with: NotificationCenter.default.publisher(for: MidgarPasses.didChange))
+        let news = [MidgarOffers.didChange, MidgarPasses.didChange, MidgarGifts.didChange].map { NotificationCenter.default.publisher(for: $0) }
+        storeNews = Publishers.MergeMany(news)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.restock() } }
         restock()
         Task { await MidgarOffers.shared?.refresh() }
+        Task { await MidgarGifts.shared?.refresh() }
     }
 
     func restock() {
@@ -151,6 +153,7 @@ final class PortalModel: ObservableObject {
         switch card.goods {
         case .offer(let offer): MidgarOffers.shared?.didShow(offer, at: .store)
         case .app(let app): recordSeen(app.appId)
+        case .given: break
         }
     }
 

@@ -1,5 +1,4 @@
 #if os(iOS)
-import LinkPresentation
 import MidgarOffers
 import MidgarStage
 import MidgarUI
@@ -92,19 +91,9 @@ final class PassesViewController: PassPageController {
 
     private func fill(_ cell: UITableViewCell, with id: String) {
         guard let row = row(id) else { return }
-        var content = UIListContentConfiguration.subtitleCell()
-        content.text = row.name
-        content.secondaryText = row.line
-        content.textProperties.color = .white
-        content.secondaryTextProperties.color = row.isReady ? MidgarTheme.current.uiAccent : UIColor(white: 1, alpha: 0.62)
-        content.textToSecondaryTextVerticalPadding = 3
-        cell.contentConfiguration = content
-        var ground = UIBackgroundConfiguration.listGroupedCell()
-        ground.backgroundColor = UIColor(white: 1, alpha: 0.07)
-        cell.backgroundConfiguration = ground
+        cell.show(row.name, row.line, isLit: row.isReady)
         cell.accessoryType = row.isReady ? .disclosureIndicator : .none
         cell.accessoryView = row.link == nil && !row.isWaiting ? nil : menu(for: row)
-        cell.selectionStyle = row.isReady ? .default : .none
     }
 
     /// What can still be done about a pass nobody has opened, in reach of a thumb and of VoiceOver.
@@ -117,7 +106,7 @@ final class PassesViewController: PassPageController {
         var actions: [UIAction] = []
         if let link = row.link {
             actions.append(UIAction(title: PassStrings.sendAgain, image: UIImage(systemName: "square.and.arrow.up")) { [weak self, weak button] _ in
-                self?.share(link, from: button)
+                self.map { $0.share(link, titled: $0.sharedTitle, from: button) }
             })
         }
         actions.append(UIAction(title: PassStrings.takeBack, image: UIImage(systemName: "arrow.uturn.backward")) { [weak self] _ in
@@ -165,61 +154,18 @@ final class PassesViewController: PassPageController {
 
     private func send() {
         change { hero.complain(nil) }
-        let page = PassSendViewController(signature: passes.signature) { [passes] (friend, giver) async throws(MidgarPassProblem) -> URL? in
-            try await passes.lend(for: friend, signedBy: giver).link
-        } onLink: { [weak self] link in
-            self?.dismiss(animated: true) { self?.share(link, from: self?.hero.primary) }
-        }
-        let navigation = UINavigationController(rootViewController: page)
-        navigation.overrideUserInterfaceStyle = .dark
-        navigation.sheetPresentationController?.detents = [.medium(), .large()]
-        navigation.sheetPresentationController?.prefersGrabberVisible = true
-        present(navigation, animated: true)
+        presentPassForm(PassForm(title: PassStrings.whoFor, button: PassStrings.send, theyRead: PassStrings.theyRead, signature: passes.signature) { [passes] friend, giver in
+            do throws(MidgarPassProblem) {
+                guard let link = try await passes.lend(for: friend, signedBy: giver).link else { throw .trouble }
+                return .link(link)
+            } catch {
+                return .problem(PassStrings.problem(error, app: PassHost.name))
+            }
+        }, titled: sharedTitle)
     }
 
-    private func share(_ link: URL, from anchor: UIView?) {
-        let days = PassPage.days(passes.standing.days)
-        let sheet = UIActivityViewController(activityItems: [PassShareItem(link, title: PassStrings.lent(PassHost.name, for: days))], applicationActivities: nil)
-        sheet.completionWithItemsHandler = { [weak self] _, isDone, _, _ in
-            guard isDone else { return }
-            self?.hero.ring.pulse()
-            MidgarHaptics.shared.play(.success)
-        }
-        let from = anchor ?? view
-        sheet.popoverPresentationController?.sourceView = from
-        sheet.popoverPresentationController?.sourceRect = from?.bounds ?? .zero
-        present(sheet, animated: true)
-    }
-}
-
-/// A pass in the share sheet: the link, with the app's icon and what it is beside it.
-private final class PassShareItem: NSObject, UIActivityItemSource {
-    private let link: URL
-    private let title: String
-
-    init(_ link: URL, title: String) {
-        self.link = link
-        self.title = title
-    }
-
-    func activityViewControllerPlaceholderItem(_ controller: UIActivityViewController) -> Any { link }
-    func activityViewController(_ controller: UIActivityViewController, itemForActivityType type: UIActivity.ActivityType?) -> Any? { link }
-    func activityViewController(_ controller: UIActivityViewController, subjectForActivityType type: UIActivity.ActivityType?) -> String { title }
-
-    func activityViewControllerLinkMetadata(_ controller: UIActivityViewController) -> LPLinkMetadata? {
-        let metadata = LPLinkMetadata()
-        metadata.title = title
-        metadata.originalURL = link
-        metadata.url = link
-        metadata.iconProvider = Self.icon.map(NSItemProvider.init(object:))
-        return metadata
-    }
-
-    /// The app's own icon, as the system built it into the app.
-    private static var icon: UIImage? {
-        let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
-        let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
-        return ((primary?["CFBundleIconFiles"] as? [String])?.last ?? primary?["CFBundleIconName"] as? String).flatMap(UIImage.init(named:))
+    private var sharedTitle: String {
+        PassStrings.lent(PassHost.name, for: PassPage.days(passes.standing.days))
     }
 }
 #endif

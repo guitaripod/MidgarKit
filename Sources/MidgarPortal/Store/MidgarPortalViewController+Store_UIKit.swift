@@ -86,6 +86,9 @@ extension MidgarPortalViewController {
         switch wish {
         case .app(let app):
             model.perform(model.action(for: app))
+        case .gifts(let offer):
+            offer.map { MidgarOffers.shared?.didOpen($0, at: .store) }
+            if #available(iOS 17.0, *) { MidgarPassDoor.presentGifts(offer, from: self) }
         case .passes:
             if #available(iOS 17.0, *) { MidgarPassDoor.present(from: self) }
         case .nextPass:

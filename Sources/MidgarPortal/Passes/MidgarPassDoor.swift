@@ -1,10 +1,11 @@
 import Foundation
+import MidgarCore
 import MidgarOffers
 #if os(iOS)
 import MidgarUI
 import UIKit
 
-/// The ways into the pages about passes. An app says when; what they show, and whether there is anything to show, is worked out here.
+/// The ways into the pages about passes and gifts. An app says when; what they show, and whether there is anything to show, is worked out here.
 ///
 /// ```swift
 /// func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
@@ -47,37 +48,57 @@ public enum MidgarPassDoor {
     /// The id of ``sidebarItem()``.
     public nonisolated static let sidebarID = "midgar.passes"
 
-    /// Takes a link that opened the app. True when it was a pass of this app, whose page then shows.
+    /// Takes a link that opened the app. True when it was a pass or a gift of this app, whose page then shows.
     @discardableResult
     public static func open(_ url: URL, from presenter: UIViewController? = nil) -> Bool {
-        guard let passes = MidgarPasses.shared, passes.receive(url) else {
+        guard MidgarPasses.shared?.receive(url) == true || MidgarGifts.shared?.receive(url) == true else {
             return false
         }
         presentInvitation(from: presenter)
         return true
     }
 
-    /// Shows the pass somebody sent, if one waits for an answer, and does nothing while it is on screen already. An app calls it whenever it comes to the front, so a pass that was opened while the app was busy, or was on screen when it was closed, is not lost.
+    /// Shows the pass or the gift somebody sent, if one waits for an answer, and does nothing while it is on screen already. An app calls it whenever it comes to the front, so one that was opened while the app was busy, or was on screen when it was closed, is not lost. From then on the links inside the app's own messages lead here too.
     @discardableResult
     public static func presentInvitation(from presenter: UIViewController? = nil) -> Bool {
-        guard let passes = MidgarPasses.shared, let invitation = passes.invitation else {
+        MidgarLinkDoor.open = { open($0) }
+        guard let page = invitationPage() else {
             return false
         }
         if let letter, letter.presentingViewController != nil {
-            guard letter.invitation.token != invitation.token else { return true }
+            guard letter.token != page.token else { return true }
             letter.dismiss(animated: false)
         }
         guard let host = presenter ?? Midgar.topViewController(), host.presentedViewController == nil else {
             return false
         }
-        let page = PassInvitationViewController(passes, invitation: invitation)
         letter = page
         host.presentPassPage(page)
         return true
     }
 
-    /// The page about the pass somebody sent, while it is on screen.
-    private static weak var letter: PassInvitationViewController?
+    /// The page about what somebody sent, while it is on screen.
+    private static weak var letter: (any PassLetter)?
+
+    /// A gift comes before a pass: whoever has the app for good needs no month of it.
+    private static func invitationPage() -> (any PassLetter)? {
+        if let gifts = MidgarGifts.shared, let invitation = gifts.invitation {
+            return GiftInvitationViewController(gifts, invitation: invitation)
+        }
+        return MidgarPasses.shared.flatMap { passes in passes.invitation.map { PassInvitationViewController(passes, invitation: $0) } }
+    }
+
+    /// Shows what a gift is and costs, and the ones the person gave.
+    ///
+    /// - Parameter offer: The gift a campaign sells now, or nil to look after the ones that were given.
+    @discardableResult
+    static func presentGifts(_ offer: MidgarOffer?, from presenter: UIViewController? = nil) -> Bool {
+        guard let gifts = MidgarGifts.shared, let host = presenter ?? Midgar.topViewController(), host.presentedViewController == nil else {
+            return false
+        }
+        host.presentPassPage(GiftsViewController(gifts, offer: offer))
+        return true
+    }
 
     /// Shows an owner their passes.
     @discardableResult
@@ -103,13 +124,18 @@ public enum MidgarPassDoor {
     }
 
     #if DEBUG
-    /// Shows the page named in `MIDGAR_PASSES_PAGE` (`passes`, `bought`, `send`, `pick`, `invitation`, or `store` for the portal's store) a moment after launch, so each can be looked at in any app beside `MIDGAR_PASSES_REHEARSAL`. Call it once the first screen is up.
+    /// Shows the page named in `MIDGAR_PASSES_PAGE` (`passes`, `bought`, `send`, `pick`, `invitation`, `gifts`, `give`, or `store` for the portal's store) a moment after launch, so each can be looked at in any app beside `MIDGAR_PASSES_REHEARSAL`. Call it once the first screen is up.
     public static func rehearse() {
         guard let page = ProcessInfo.processInfo.environment["MIDGAR_PASSES_PAGE"], !page.isEmpty else { return }
         Task {
             try? await Task.sleep(for: .seconds(1.5))
             switch page {
             case "invitation": presentInvitation()
+            case "gifts", "give":
+                let offer = MidgarOffers.shared?.stock.first(where: \.isGift)
+                guard presentGifts(offer) else { return }
+                try? await Task.sleep(for: .seconds(1))
+                if page == "give" { (Midgar.topViewController()?.navigationController?.viewControllers.first as? GiftsViewController)?.give() }
             case "bought": await presentAfterPurchase()
             case "store":
                 guard Midgar.present() else { return }
@@ -135,5 +161,12 @@ public enum MidgarPassDoor {
         if begins { page.begin() }
         return true
     }
+}
+
+/// A page about something that was sent to this person, named by its link.
+@available(iOS 17.0, *)
+@MainActor
+protocol PassLetter: UIViewController {
+    var token: String { get }
 }
 #endif

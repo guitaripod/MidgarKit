@@ -7,9 +7,11 @@ import UIKit
 /// What a friend sees when they open a pass: whose ring it is with room for one more, what they get, what the giver gets, and one button.
 @available(iOS 17.0, *)
 @MainActor
-final class PassInvitationViewController: PassPageController {
+final class PassInvitationViewController: PassPageController, PassLetter {
     private let passes: MidgarPasses
-    let invitation: MidgarPassInvitation
+    private let invitation: MidgarPassInvitation
+
+    var token: String { invitation.token }
 
     init(_ passes: MidgarPasses, invitation: MidgarPassInvitation) {
         self.passes = passes

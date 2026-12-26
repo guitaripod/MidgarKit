@@ -5,7 +5,7 @@ import XCTest
 @testable import MidgarOffers
 @testable import MidgarPortal
 
-/// Opens the store in the Mac's portal and each of the pass pages, and writes the pictures to `MIDGAR_SNAPSHOT_DIR` when it is set. The ring draws on the graphics processor, which such a picture leaves out.
+/// Opens the store in the Mac's portal and each of the pages about passes and gifts, and writes the pictures to `MIDGAR_SNAPSHOT_DIR` when it is set. The ring draws on the graphics processor, which such a picture leaves out.
 @MainActor
 final class StoreSnapshotTestsMac: XCTestCase {
     func testTheStoreAndTheWayBack() async throws {
@@ -73,6 +73,64 @@ final class StoreSnapshotTestsMac: XCTestCase {
         for _ in 0..<200 where desk.isWorking { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(desk.page, .picked(app))
         XCTAssertEqual(desk.laps, 1)
+    }
+
+    func testEveryGiftPage() async throws {
+        guard #available(macOS 14.0, *) else { return }
+        MidgarPlatform.simulated = .mac
+        defer { MidgarPlatform.simulated = nil }
+        let offer = try XCTUnwrap(StoreFixtures.fullStock().offers.first(where: \.isGift))
+        let (round, gifted, subscriber) = (await gifts("round"), await gifts("gifted"), await gifts("subscriber"))
+        let opened = GiftDesk(gifted, page: .invitation(try XCTUnwrap(gifted.invitation)))
+        let pages: [(String, GiftDesk, String)] = [
+            ("sale", GiftDesk(round, page: .giver, offer: offer), "Give Flaccy Pro"),
+            ("given", GiftDesk(round, page: .giver), "1 not opened yet"),
+            ("form", GiftDesk(round, page: .form, offer: offer), "Give for €24.99"),
+            ("invitation", opened, "Anna gave you"),
+            ("subscriber", GiftDesk(subscriber, page: .invitation(try XCTUnwrap(subscriber.invitation))), "then cancel"),
+            ("welcome", GiftDesk(subscriber, page: .welcome(isSubscribed: true)), "Manage Subscription")
+        ]
+        for (name, desk, words) in pages {
+            let window = stand(NSHostingView(rootView: GiftScreen(desk: desk)), PassScreen.size)
+            defer { window.orderOut(nil) }
+            try await Task.sleep(for: .seconds(1))
+            let text = try picture(of: window, named: "gift-mac-\(name)")
+            XCTAssertTrue(text.contains(words), "\(words) missing from: \(text)")
+        }
+    }
+
+    func testAGiftIsPaidForSharedAndOpened() async throws {
+        guard #available(macOS 14.0, *) else { return }
+        let round = await gifts("round")
+        let desk = GiftDesk(round, page: .giver, offer: try XCTUnwrap(StoreFixtures.fullStock().offers.first(where: \.isGift)))
+        var shared: [URL] = []
+        desk.onShare = { shared.append($0) }
+        desk.start()
+        XCTAssertEqual(desk.page, .form)
+        (desk.friend, desk.giver) = ("Mia", "Marcus")
+        desk.give()
+        for _ in 0..<400 where desk.isWorking { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(desk.page, .giver)
+        XCTAssertNil(desk.problem)
+        XCTAssertEqual(shared.count, 1)
+        XCTAssertTrue(shared.first?.absoluteString.hasSuffix("#Marcus") == true, "\(shared)")
+        XCTAssertEqual(round.standing.given.first?.label, "Mia")
+
+        let gifted = await gifts("subscriber")
+        let letter = GiftDesk(gifted, page: .invitation(try XCTUnwrap(gifted.invitation)))
+        XCTAssertTrue(letter.isAnswering)
+        letter.accept()
+        for _ in 0..<200 where letter.isWorking { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(letter.page, .welcome(isSubscribed: true))
+        XCTAssertEqual(letter.laps, 1)
+        XCTAssertFalse(letter.isAnswering)
+    }
+
+    /// Gifts in the state the rehearsal of that name has them in.
+    private func gifts(_ role: String) async -> MidgarGifts {
+        let gifts = MidgarGiftsRehearsal(slug: "flaccy", role: role).gifts
+        await gifts.refresh(force: true)
+        return gifts
     }
 
     /// Passes in the state the rehearsal of that name has them in, once they have been read.

@@ -116,6 +116,9 @@ public final class MidgarPortalViewController: NSViewController {
         switch wish {
         case .app(let app):
             model.perform(model.action(for: app))
+        case .gifts(let offer):
+            offer.map { MidgarOffers.shared?.didOpen($0, at: .store) }
+            if #available(macOS 14.0, *) { MidgarPassDoor.presentGifts(offer, from: self) }
         case .passes:
             if #available(macOS 14.0, *) { MidgarPassDoor.present(from: self) }
         case .nextPass:

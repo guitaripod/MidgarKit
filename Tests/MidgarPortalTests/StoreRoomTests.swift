@@ -42,4 +42,22 @@ struct StoreRoomTests {
         #expect(passes.rewards.map(\.shortName) == ["Helia", "Solar Beam"])
         #expect(passes.ring.own == own && passes.ring.hasRoom)
     }
+
+    @Test("a gift that is sold opens the gifts, and once none is, a card looks after the ones that were given")
+    @MainActor
+    func gifts() throws {
+        let given = MidgarGiftStanding(given: [MidgarGift(id: "a", entitlement: "pro", state: .waiting, madeAt: .now)])
+        var stock = try StoreFixtures.fullStock()
+        stock.gifts = given
+        let sold = room(stock).gifts
+        #expect(sold.count == 1)
+        guard case .gifts(let offer?) = sold.first?.wish else { throw CancellationError() }
+        #expect(offer.isGift)
+
+        let kept = room(StoreStock(gifts: given))
+        #expect(!kept.isEmpty && kept.gifts.map(\.title) == ["Gifts you gave"] && kept.gifts.first?.body == "1 not opened yet")
+        guard case .gifts(nil) = kept.gifts.first?.wish else { throw CancellationError() }
+        #expect(kept.gifts.first?.price == nil)
+        #expect(room(StoreStock(gifts: MidgarGiftStanding(received: [MidgarGiftReceived(entitlement: "pro", at: .now)]))).isEmpty)
+    }
 }

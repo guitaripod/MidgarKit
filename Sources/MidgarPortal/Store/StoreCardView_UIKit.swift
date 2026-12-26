@@ -99,6 +99,7 @@ final class StoreCardView: PortalTapControl {
         card = next
         title.text = next.title
         body.text = next.body
+        body.isHidden = next.body.isEmpty
         price.attributedText = next.price.map { cost($0, insteadOf: next.regular) }
         price.isHidden = next.price == nil
         stars.attributedText = next.stars.map(starred)
@@ -138,7 +139,7 @@ final class StoreCardView: PortalTapControl {
         emblem.subviews.forEach { $0.removeFromSuperview() }
         let sign: UIView = switch card.goods {
         case .app(let app): YourMidgarIconView(app: app, side: Self.icon)
-        case .offer(let offer): StoreSymbol(offer.look.symbol, tint: card.tint, side: Self.icon)
+        case .offer, .given: StoreSymbol(card.symbol, tint: card.tint, side: Self.icon)
         }
         emblem.addSubview(sign)
         NSLayoutConstraint.activate([sign.topAnchor.constraint(equalTo: emblem.topAnchor), sign.leadingAnchor.constraint(equalTo: emblem.leadingAnchor)])
