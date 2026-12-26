@@ -107,6 +107,14 @@ enum PassStrings {
         String(localized: "Your friend reads it when they open the pass.", bundle: .module, comment: "Under the field for the owner's own name")
     }
 
+    static var include: String {
+        String(localized: "Include a pass", bundle: .module, comment: "Switch beside a picture the owner is about to share: sends a pass for the app along with it")
+    }
+
+    static func firstToOpen(_ app: String, for days: String) -> String {
+        String(localized: "Whoever opens it first gets \(app) for \(days).", bundle: .module, comment: "Under the switch that sends a pass along with a picture; the first placeholder is the app's name, the second a length of time such as 30 days")
+    }
+
     static func lent(_ app: String, for days: String) -> String {
         String(localized: "\(app) for \(days)", bundle: .module, comment: "Title of the link in the share sheet; the first placeholder is the app's name, the second a length of time such as 30 days")
     }

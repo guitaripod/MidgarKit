@@ -1,5 +1,5 @@
 import Foundation
-import MidgarOffers
+@testable import MidgarOffers
 import MidgarStage
 import Testing
 #if os(iOS)
@@ -105,6 +105,53 @@ struct PassBalancedLabelTests {
         label.text = "2 friends kept it"
         let balanced = PassBalancedLabel.width(of: label.attributedText, within: 361)
         #expect(balanced >= label.intrinsicContentSize.width.rounded(.down) && balanced <= 361)
+    }
+}
+#endif
+
+#if os(iOS)
+@Suite("A pass that goes along with a picture", .serialized)
+@MainActor
+struct PassCompanionTests {
+    private func hold(_ role: String) async throws -> MidgarPasses {
+        let passes = try #require(MidgarPassesRehearsal(slug: "flaccy", environment: [MidgarPassesRehearsal.key: role])).passes
+        await passes.refresh(force: true)
+        MidgarPasses.shared = passes
+        return passes
+    }
+
+    @Test("only an owner with a pass left has the switch")
+    func words() async throws {
+        defer { MidgarPasses.shared = nil }
+        #expect(MidgarPassCompanion.words == nil)
+        _ = try await hold("owner")
+        #expect(MidgarPassCompanion.words?.title == "Include a pass" && MidgarPassCompanion.words?.detail.contains("30 days") == true)
+        for role in ["none", "round", "friend"] {
+            _ = try await hold(role)
+            #expect(MidgarPassCompanion.words == nil, "\(role) has nothing to send along")
+        }
+    }
+
+    @Test("it leaves the owner's passes when it is made and comes back when the picture stays")
+    func made() async throws {
+        defer { MidgarPasses.shared = nil }
+        let passes = try await hold("owner")
+        let companion = try await MidgarPassCompanion.make()
+        #expect(passes.standing.left == 2 && passes.standing.passes.first?.state == .sent)
+        let sheet = UIActivityViewController(activityItems: [], applicationActivities: nil)
+        #expect((companion.item.activityViewController(sheet, itemForActivityType: nil) as? URL)?.path().hasPrefix("/pass/") == true)
+        await companion.takeBack()
+        #expect(passes.standing.left == 3 && passes.standing.passes.first?.state == .returned)
+    }
+
+    @Test("a refusal is told in words for the person")
+    func refused() async {
+        do {
+            _ = try await MidgarPassCompanion.make()
+            Issue.record("there is nobody to make one")
+        } catch {
+            #expect(error.localizedDescription == "You seem to be offline. Try again when you are connected.")
+        }
     }
 }
 #endif
