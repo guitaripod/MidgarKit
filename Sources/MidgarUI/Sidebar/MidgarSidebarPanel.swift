@@ -8,8 +8,8 @@ import UIKit
 /// scrolling away with it, so a head grown with the text never keeps most of the panel from the list. A section with a title folds under it, and which are folded is kept across launches; a lead, a status or an
 /// offer is a card; the premium tier is fused into the panel's top, the paywall's stage running behind the head and
 /// folding into it as the list scrolls, and a tier already owned glows at the panel's floor; an item that needs a
-/// purchase shows a lock; the list ends in the app's mark and version, and a standing card stays under it at the
-/// panel's foot.
+/// purchase shows a lock; the list ends in the app's mark and version, and a standing card stays at the panel's foot with
+/// the list going on behind it.
 @available(iOS 17.0, *)
 @MainActor
 final class MidgarSidebarPanel: UIView {
@@ -62,11 +62,10 @@ final class MidgarSidebarPanel: UIView {
     private let stages = NSHashTable<MidgarSidebarPremiumCell>.weakObjects()
     private let crown = MidgarSidebarCrown()
     private let floor = MidgarSidebarFloor()
-    /// The standing card under the list. Its item is taken out of the section that lists it.
+    /// The standing card over the list's end, which goes on behind it. Its item is taken out of the section that lists it.
     private let foot = MidgarSidebarFoot()
     private var footID: String?
-    private lazy var wellAboveFoot = well.bottomAnchor.constraint(equalTo: foot.topAnchor, constant: -MidgarSidebarStyle.footGap)
-    private lazy var wellToEdge = well.bottomAnchor.constraint(equalTo: glass.contentView.bottomAnchor)
+    private var footStands = false
     /// The premium item fused into the top, taken out of the section that lists it.
     private var crownID: String?
     /// The pictures the premium stage hangs, whole, as the app handed them over; kept while the tier lists them.
@@ -88,7 +87,7 @@ final class MidgarSidebarPanel: UIView {
     private let fade = CAGradientLayer()
     private var dataSource: UICollectionViewDiffableDataSource<Part, Entry>!
     private var askedRows: Set<MidgarSidebarPictures.Slot> = []
-    private var shaded: (size: CGSize, above: CGFloat, below: CGFloat)?
+    private var shaded: (size: CGSize, above: CGFloat, below: CGFloat, lift: CGFloat)?
     private(set) var content = MidgarSidebarContent()
     private var items: [String: MidgarSidebarItem] = [:]
 
@@ -197,7 +196,7 @@ final class MidgarSidebarPanel: UIView {
             well.topAnchor.constraint(equalTo: headArea.bottomAnchor),
             well.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             well.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            wellToEdge,
+            well.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             footLow,
             foot.bottomAnchor.constraint(lessThanOrEqualTo: safe.bottomAnchor),
             foot.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: MidgarSidebarStyle.footMargin),
@@ -254,6 +253,9 @@ final class MidgarSidebarPanel: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        glass.contentView.layoutIfNeeded()
+        clearFoot()
+        shadeEdges()
         placeCrown()
         guard !(MidgarGlass.isAvailable && Self.prefersGlass) else { return }
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: MidgarSidebarStyle.panelRadius).cgPath
@@ -281,21 +283,24 @@ final class MidgarSidebarPanel: UIView {
     }
 
     /// Fades the list where rows pass under the head and past the foot, each edge only as far as there is more to
-    /// scroll to that way, so a list at rest at its top shows its first card whole. A scroll lays the list out on every
+    /// scroll to that way, so a list at rest at its top shows its first card whole. Behind a standing card rows are gone by
+    /// the card's lower edge, so they are seen through it and never peek out under it. A scroll lays the list out on every
     /// frame; the mask is touched only on a frame where it changes, which away from the two ends is none.
     private func shadeEdges() {
         let height = max(list.bounds.height, 1)
         let reach = MidgarSidebarStyle.edgeFade
         let above = min(max(list.contentOffset.y + list.adjustedContentInset.top, 0), reach)
         let below = min(max(list.contentSize.height + list.adjustedContentInset.bottom - list.bounds.height - list.contentOffset.y, 0), reach)
-        if let shaded, shaded.size == list.bounds.size, shaded.above == above, shaded.below == below { return }
-        shaded = (list.bounds.size, above, below)
+        let lift = footStands ? max(glass.contentView.bounds.maxY - foot.frame.maxY, 0) : 0
+        if let shaded, shaded.size == list.bounds.size, shaded.above == above, shaded.below == below, shaded.lift == lift { return }
+        shaded = (list.bounds.size, above, below, lift)
         let share = min(reach / height, 0.5)
+        let end = 1 - lift / height
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         fade.frame = CGRect(origin: .zero, size: list.bounds.size)
-        fade.colors = [Self.edge(above), UIColor.black.cgColor, UIColor.black.cgColor, Self.edge(below)]
-        fade.locations = [0, NSNumber(value: Double(share)), NSNumber(value: Double(1 - share)), 1]
+        fade.colors = [Self.edge(above), UIColor.black.cgColor, UIColor.black.cgColor, Self.edge(below), Self.edge(below)]
+        fade.locations = [0, share, max(end - share, share), end, 1].map { NSNumber(value: Double($0)) }
         CATransaction.commit()
     }
 
@@ -572,16 +577,24 @@ final class MidgarSidebarPanel: UIView {
         setNeedsLayout()
     }
 
-    /// Stands `item`'s card at the foot with the list ending above it, or gives the list the whole panel back.
+    /// Stands `item`'s card at the foot, or gives the foot back to the list.
     private func plant(_ item: MidgarSidebarItem?) {
         let isTaken = foot.show(item) { [weak self] in
             guard let self, let item = foot.item.flatMap({ self.items[$0.id] }) else { return }
             MidgarHaptics.shared.selection()
             follow(item)
         }
-        guard wellAboveFoot.isActive != isTaken else { return }
-        NSLayoutConstraint.deactivate([isTaken ? wellToEdge : wellAboveFoot])
-        NSLayoutConstraint.activate([isTaken ? wellAboveFoot : wellToEdge])
+        guard isTaken != footStands else { return }
+        footStands = isTaken
+        setNeedsLayout()
+    }
+
+    /// Lets the list scroll on behind the standing card and come to rest above it, so its last row is never under it.
+    private func clearFoot() {
+        let covered = footStands ? glass.contentView.bounds.maxY - foot.frame.minY + MidgarSidebarStyle.footGap : 0
+        let inset = max(0, covered - list.safeAreaInsets.bottom)
+        guard abs(list.contentInset.bottom - inset) > 0.5 else { return }
+        list.contentInset.bottom = inset
     }
 
     /// Marks the item `id` as where the person is, and no item when the sidebar has none for it.

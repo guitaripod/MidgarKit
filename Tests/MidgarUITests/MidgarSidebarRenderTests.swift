@@ -406,12 +406,13 @@ import UIKit
         #expect(cut.isEmpty, "\(cut)")
     }
 
-    /// The standing card is taken out of the list and stays inside the panel under it, where the list ends, and a tap on
-    /// it goes where a tap on any item does. Without one the list has the whole panel again.
+    /// The standing card is taken out of the list and stays inside the panel over the list, which goes on behind it down to
+    /// the panel's edge and comes to rest above it; a tap on it goes where a tap on any item does. Without one the list
+    /// rests at the edge again.
     @Test func theStandingCardStaysAtThePanelsFoot() async throws {
         let sizes = [Self.upright, CGSize(width: 852, height: 393)]
         for size in sizes {
-            let (card, list, panel, ids, followed, bare) = try await withOpenPanel(size: size) { _, overlay in
+            let (card, list, panel, ids, followed, rest, bare) = try await withOpenPanel(size: size) { _, overlay in
                 let foot = try #require(Self.views(MidgarSidebarFoot.self, in: overlay).first)
                 let list = try #require(Self.views(MidgarSidebarList.self, in: overlay).first)
                 let button = try #require(Self.views(UIButton.self, in: foot).first)
@@ -420,17 +421,19 @@ import UIKit
                 button.sendActions(for: .primaryActionTriggered)
                 let frames = (foot.convert(foot.bounds, to: overlay.panel), list.convert(list.bounds, to: overlay.panel))
                 let listed = list.visibleCells.compactMap(\.accessibilityIdentifier)
+                let rest = list.convert(CGPoint(x: 0, y: list.bounds.maxY - list.adjustedContentInset.bottom), to: overlay.panel).y
                 var content = MidgarSidebarGallery.content
                 for index in content.sections.indices { content.sections[index].items.removeAll { $0.id == "write" } }
                 overlay.panel.show(content, standingOn: nil)
                 overlay.panel.layoutIfNeeded()
-                return (frames.0, frames.1, overlay.panel.bounds, listed, followed, (foot.isHidden, list.convert(list.bounds, to: overlay.panel).maxY))
+                return (frames.0, frames.1, overlay.panel.bounds, listed, followed, rest, (foot.isHidden, list.contentInset.bottom))
             }
             #expect(card.height >= 44 && panel.insetBy(dx: MidgarSidebarStyle.footMargin - 0.5, dy: MidgarSidebarStyle.footMargin - 0.5).contains(card), "\(card) in \(panel)")
-            #expect(abs(card.minY - list.maxY - MidgarSidebarStyle.footGap) < 0.5, "\(card) under \(list)")
+            #expect(abs(list.maxY - panel.maxY) < 0.5, "\(list) goes on behind \(card)")
+            #expect(abs(card.minY - rest - MidgarSidebarStyle.footGap) < 0.5, "\(card) under a list that rests at \(rest)")
             #expect(!ids.contains("sidebar.write"))
             #expect(followed == ["write"])
-            #expect(bare.0 && abs(bare.1 - panel.maxY) < 0.5)
+            #expect(bare.0 && bare.1 == 0)
         }
     }
 
