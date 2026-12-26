@@ -273,27 +273,6 @@ struct PassesTests {
 
 @Suite("Pass routes")
 struct PassRouteTests {
-    private final class Till: MidgarPassesShop, @unchecked Sendable {
-        let http: MidgarHTTPClient
-        let sandbox: Bool
-
-        init(host: String, sandbox: Bool = false) {
-            let session = URLSessionConfiguration.ephemeral
-            session.protocolClasses = [OffersStub.self]
-            http = MidgarHTTPClient(configuration: MidgarHTTPConfiguration(
-                baseURL: URL(string: "https://\(host)")!, appID: "flaccy", session: URLSession(configuration: session), userAgent: "Test", testInstall: { false }
-            ))
-            self.sandbox = sandbox
-        }
-
-        func passHTTP() async -> MidgarHTTPClient { http }
-        func isSandbox() async -> Bool { sandbox }
-        func refresh() async {}
-        func offerPerson() async -> MidgarOfferPerson { owner }
-        func offerQuotes(for productIDs: Set<String>) async -> [String: MidgarOfferQuote]? { nil }
-        func offerEvents() async -> AsyncStream<MidgarOffersShopEvent> { AsyncStream { $0.finish() } }
-    }
-
     private let host = "p\(UUID().uuidString.lowercased().prefix(8)).offers-stub.test"
 
     @Test("what the service says of a round is read whole, and a state from a later version is left out")

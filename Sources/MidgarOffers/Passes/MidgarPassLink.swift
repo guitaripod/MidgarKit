@@ -1,9 +1,15 @@
 import Foundation
 
-/// The address a pass travels under: `https://midgarcorp.cc/pass/<app>/<token>#<giver>`, or `<the app's scheme>://pass/<token>#<giver>` from the page behind it.
+/// The address a pass or a gift travels under: `https://midgarcorp.cc/pass/<app>/<token>#<giver>`, or `<the app's scheme>://pass/<token>#<giver>` from the page behind it, with `gift` in the place of `pass` for a gift.
 ///
 /// The giver's name stands after the `#`, which a browser and the App Store keep to themselves, so no server ever learns it.
 public struct MidgarPassLink: Sendable, Equatable {
+    /// What the link brings.
+    public enum Kind: String, Sendable {
+        case pass
+        case gift
+    }
+
     static let host = "midgarcorp.cc"
     static let longestName = 40
     private static let tokenLength = 22
@@ -11,11 +17,11 @@ public struct MidgarPassLink: Sendable, Equatable {
     public let token: String
     public let giver: String?
 
-    /// Reads a link that opened the app, or nil when it is no pass of this app.
-    public init?(_ url: URL, slug: String) {
+    /// Reads a link that opened the app, or nil when it is nothing of the kind for this app.
+    public init?(_ url: URL, slug: String, kind: Kind = .pass) {
         let path = url.path.split(separator: "/").map(String.init)
-        let isPage = url.scheme == "https" && url.host == Self.host && path.count == 3 && path[0] == "pass" && path[1] == slug
-        let isScheme = url.scheme != "https" && url.scheme != "http" && url.host == "pass" && path.count == 1
+        let isPage = url.scheme == "https" && url.host == Self.host && path.count == 3 && path[0] == kind.rawValue && path[1] == slug
+        let isScheme = url.scheme != "https" && url.scheme != "http" && url.host == kind.rawValue && path.count == 1
         guard isPage || isScheme, let token = path.last, Self.isToken(token) else {
             return nil
         }

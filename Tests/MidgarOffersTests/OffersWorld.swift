@@ -110,6 +110,29 @@ final class FakeShop: MidgarOffersShop, @unchecked Sendable {
     func offerEvents() async -> AsyncStream<MidgarOffersShopEvent> { stream }
 }
 
+/// The app's store as the routes need it: calls to a server that answers what the test says.
+final class Till: MidgarPassesShop, @unchecked Sendable {
+    let http: MidgarHTTPClient
+    let sandbox: Bool
+
+    init(host: String, sandbox: Bool = false) {
+        let session = URLSessionConfiguration.ephemeral
+        session.protocolClasses = [OffersStub.self]
+        http = MidgarHTTPClient(configuration: MidgarHTTPConfiguration(
+            baseURL: URL(string: "https://\(host)")!, appID: "flaccy", session: URLSession(configuration: session), userAgent: "Test", testInstall: { false }
+        ))
+        self.sandbox = sandbox
+    }
+
+    func passHTTP() async -> MidgarHTTPClient { http }
+    func isSandbox() async -> Bool { sandbox }
+    func refresh() async {}
+    func buyGift(_ productID: String) async -> MidgarGiftPayment { .failed }
+    func offerPerson() async -> MidgarOfferPerson { MidgarOfferPerson(tier: .owner, isKnown: true, owns: ["pro"]) }
+    func offerQuotes(for productIDs: Set<String>) async -> [String: MidgarOfferQuote]? { nil }
+    func offerEvents() async -> AsyncStream<MidgarOffersShopEvent> { AsyncStream { $0.finish() } }
+}
+
 /// Everything one test app stands on: a server that answers what the test says, a clock, and a list of what was counted.
 final class World: @unchecked Sendable {
     let host = "w\(UUID().uuidString.lowercased().prefix(8)).offers-stub.test"

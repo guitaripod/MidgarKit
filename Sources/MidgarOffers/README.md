@@ -53,7 +53,7 @@ MidgarOffers.openPlans = { offer in … }   // show the paywall, with this offer
 
 `MidgarShelf` reads what a product unlocks from its name: `<bundle id>.shelf.<entitlement>.<name>` for the buyer, `<bundle id>.gift.<entitlement>` for a friend. `MidgarStoreConfiguration` accepts only entitlements one of the app's own products unlocks, so no name can invent one.
 
-## Passes
+## Passes and gifts
 
 Whoever owns an app may lend it. A friend opens the link, has everything in the app for a while, and if they buy it within that time or after, the giver picks one of my other apps to keep. `services/offers` decides all of it; the app only asks and shows.
 
@@ -61,7 +61,7 @@ Whoever owns an app may lend it. A friend opens the link, has everything in the 
 
 ```swift
 if MidgarPassDoor.open(url) { return }                   // a link that opened the app
-MidgarPassDoor.presentInvitation()                       // in sceneDidBecomeActive: a pass nobody answered yet
+MidgarPassDoor.presentInvitation()                       // in sceneDidBecomeActive: a pass or a gift nobody answered yet
 await MidgarPassDoor.presentAfterPurchase()              // once the paywall is gone, after a purchase and not after a restore
 cards.append(MidgarPassDoor.sidebarItem())               // the owner's ring; reload on MidgarPasses.didChange
 MidgarPassDoor.open(sidebarItem: item.id)
@@ -70,8 +70,14 @@ MidgarPassDoor.open(sidebarItem: item.id)
 - A friend's pass counts as a trial, a picked reward as owned for good (`MidgarStore` reads both from the ledger).
 - The friend's name stays on the giver's phone. The giver's name travels in the part of the link after `#`, which no server is sent.
 - A problem that is final (`isFinal`: used, taken back, another app's) puts the invitation away; any other leaves it for another try.
-- `MIDGAR_PASSES_REHEARSAL=owner|round|none|friend` in a Debug build plays the service, so every page can be seen before passes are on, and `MIDGAR_PASSES_PAGE=passes|bought|send|pick|invitation|store` opens one of them, or the portal's Store room, in an app that calls `MidgarPassDoor.rehearse()`.
+- `MIDGAR_PASSES_REHEARSAL=owner|round|none|friend|gifted|subscriber` in a Debug build plays the service, so every page can be seen before passes are on, and `MIDGAR_PASSES_PAGE=passes|bought|send|pick|invitation|gifts|give|store` opens one of them, or the portal's Store room, in an app that calls `MidgarPassDoor.rehearse()`.
 - On the Mac the same door opens sheets. `MidgarPassDoor.isOpen` and `row` are for a button in the app's settings, since a Mac sidebar has no foot for the ring.
+
+A gift is the app for good, paid for once by somebody else. It is a campaign whose deal is `gift`, it is sold in the Store room only, and only to people who have the app already. `MidgarGifts.shared` comes with `configure` too, and the same door shows it: the giver's page, the form that takes the payment, and the letter the friend opens. An app that takes part in passes needs nothing more for it.
+
+- The gift is its payment (`gift-<transaction>`), so the link can be sent again until somebody opens it, and money that goes back takes the gift with it. A payment the service has not heard of yet closes the form and says so, and the link follows; nobody is asked to pay twice.
+- Before a friend opens one, the phone looks whether they own the app already, which leaves the gift whole, and tells a subscriber that their subscription goes on until they cancel it.
+- I can also give one by hand from Libra. Its link stands in a Bug Board answer, where a tap opens it in the app (`MidgarLinkDoor`).
 
 ## Drafts
 

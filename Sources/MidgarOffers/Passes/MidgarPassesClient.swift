@@ -8,6 +8,15 @@ public protocol MidgarPassesShop: MidgarOffersShop {
     func isSandbox() async -> Bool
     /// Asks what the person owns again, after they were given something.
     func refresh() async
+    /// Takes the payment for a gift product in the App Store's sheet.
+    func buyGift(_ productID: String) async -> MidgarGiftPayment
+}
+
+extension MidgarPassesShop {
+    /// The kind of purchases this install makes, as the services call it.
+    func environment() async -> String {
+        await isSandbox() ? "Sandbox" : "Production"
+    }
 }
 
 /// What the passes ask of the offers service.
@@ -101,7 +110,7 @@ struct MidgarPassesClient: MidgarPassesService {
     let shop: any MidgarPassesShop
 
     func standing() async throws(MidgarPassProblem) -> MidgarPassStanding {
-        let environment = await environment()
+        let environment = await shop.environment()
         let answer: Standing = try await ask(MidgarRequest(service: "offers", path: "passes", query: [URLQueryItem(name: "environment", value: environment)]))
         return MidgarPassStanding(
             days: answer.terms?.days ?? 0, count: answer.terms?.count ?? 0, left: answer.left, owns: answer.owns,
@@ -110,7 +119,7 @@ struct MidgarPassesClient: MidgarPassesService {
     }
 
     func lend() async throws(MidgarPassProblem) -> (pass: MidgarPass, isAgain: Bool) {
-        let answer: Lent = try await ask(MidgarRequest(service: "offers", path: "passes", method: .post, body: Environment(environment: await environment())))
+        let answer: Lent = try await ask(MidgarRequest(service: "offers", path: "passes", method: .post, body: Environment(environment: await shop.environment())))
         guard var pass = answer.pass.pass else {
             throw .trouble
         }
@@ -140,7 +149,7 @@ struct MidgarPassesClient: MidgarPassesService {
 
     func claim(_ token: String) async throws(MidgarPassProblem) -> Date? {
         let answer: One = try await ask(MidgarRequest(
-            service: "offers", path: "passes/claim", method: .post, body: Claim(token: token, environment: await environment()), idempotent: true
+            service: "offers", path: "passes/claim", method: .post, body: Claim(token: token, environment: await shop.environment()), idempotent: true
         ))
         return answer.pass.pass?.endsAt
     }
@@ -151,10 +160,6 @@ struct MidgarPassesClient: MidgarPassesService {
             throw .trouble
         }
         return pass
-    }
-
-    private func environment() async -> String {
-        await shop.isSandbox() ? "Sandbox" : "Production"
     }
 
     private func ask<Answer: Decodable & Sendable>(_ request: MidgarRequest) async throws(MidgarPassProblem) -> Answer {

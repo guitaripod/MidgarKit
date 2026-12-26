@@ -45,6 +45,17 @@ import Testing
         #expect(await eventually { h.ledger.reports == ["jws-4-active"] })
     }
 
+    @Test func theGiftsLearnWhatBecameOfThePayment() async throws {
+        let h = StoreHarness()
+        h.storeKit.queue(.success(.verified(h.transaction(id: 5, product: Self.gift, kind: .consumable))))
+        #expect(await h.store.buyGift(Self.gift) == .paid(transactionID: "5"))
+        h.storeKit.queue(.pending)
+        #expect(await h.store.buyGift(Self.gift) == .waiting)
+        h.storeKit.queue(.userCancelled)
+        #expect(await h.store.buyGift(Self.gift) == .cancelled)
+        #expect(await h.store.buyGift("app.midgar.test.gift.ultra") == .failed)
+    }
+
     @Test func aRefundedShelfLocksAgain() async {
         let h = StoreHarness()
         await arrive([h.transaction(id: 9, product: Self.shelf)], in: h)

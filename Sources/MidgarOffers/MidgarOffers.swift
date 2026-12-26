@@ -83,10 +83,11 @@ public final class MidgarOffers {
         return offers
     }
 
-    /// Gives the app's owners their passes. A store that cannot say who is asking has none.
+    /// Gives the app's owners their passes, and everyone the gifts they gave and were given. A store that cannot say who is asking has neither.
     private func lendPasses(of store: any MidgarOffersShop) {
         #if DEBUG
         if let rehearsal = MidgarPassesRehearsal(slug: slug) {
+            MidgarGifts.shared = MidgarGiftsRehearsal(slug: slug).gifts
             return follow(rehearsal.passes)
         }
         #endif
@@ -97,6 +98,10 @@ public final class MidgarOffers {
             slug: slug, service: MidgarPassesClient(slug: slug, shop: store), shop: shop, refreshShop: { await store.refresh() },
             terms: { [weak self] in self?.passes }, surroundings: surroundings
         ))
+        MidgarGifts.shared = MidgarGifts(
+            slug: slug, service: MidgarGiftsClient(slug: slug, shop: store), shop: shop, pay: { await store.buyGift($0) },
+            refreshShop: { await store.refresh() }, surroundings: surroundings
+        )
     }
 
     /// Keeps the passes up to date together with the offers.

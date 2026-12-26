@@ -4,7 +4,7 @@ import MidgarCore
 
 /// A Debug launch with passes in it, so every screen about them can be looked at and walked through before any app lends one.
 ///
-/// `MIDGAR_PASSES_REHEARSAL` in the environment says whose launch it is: `owner` has three passes and nothing sent, `round` has a pass at every step and an app to pick, `friend` was sent one by Anna, and `none` has sent them all. Nothing is asked of any server, nothing is remembered or counted, and what is pressed works on a pretend service.
+/// `MIDGAR_PASSES_REHEARSAL` in the environment says whose launch it is: `owner` has three passes and nothing sent, `round` has a pass at every step and an app to pick, `friend` was sent one by Anna, `none` has sent them all, and `gifted` and `subscriber` were given the app itself (``MidgarGiftsRehearsal``). Nothing is asked of any server, nothing is remembered or counted, and what is pressed works on a pretend service.
 struct MidgarPassesRehearsal {
     private actor Service: MidgarPassesService {
         private var state: MidgarPassStanding
@@ -82,7 +82,7 @@ struct MidgarPassesRehearsal {
         let isFriend = role == "friend"
         let rewards = Self.rewards.filter { $0 != slug }
         let state = switch role {
-        case "friend": MidgarPassStanding()
+        case "friend", "gifted", "subscriber": MidgarPassStanding()
         case "round": MidgarPassStanding(days: 30, count: 3, left: 0, owns: true, passes: Self.round(rewards))
         case "none": MidgarPassStanding(days: 30, count: 3, left: 0, owns: true, passes: Array(Self.round(rewards).prefix(2)))
         default: MidgarPassStanding(days: 30, count: 3, left: 3, owns: true)
@@ -96,7 +96,7 @@ struct MidgarPassesRehearsal {
         memory.invitation = isFriend ? MidgarPassInvitation(token: "AAAAAAAAAAAAAAAAAAAAAA", giver: "Anna") : nil
         MidgarPassesNotebook(directory: surroundings.directory, slug: slug).write(memory)
         let terms = MidgarPassTerms(days: 30, count: 3, rewards: rewards, hold: 14)
-        passes = MidgarPasses(slug: slug, service: Service(state), shop: Shop(owns: !isFriend), refreshShop: {}, terms: { terms }, surroundings: surroundings)
+        passes = MidgarPasses(slug: slug, service: Service(state), shop: Shop(owns: state.owns), refreshShop: {}, terms: { terms }, surroundings: surroundings)
     }
 
     /// A pass at every step of the way.

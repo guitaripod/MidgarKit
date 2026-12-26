@@ -77,7 +77,7 @@ extension MidgarStore: MidgarOffersShop {
     }
 }
 
-/// What the passes need besides: calls to the gateway in this person's name, and whether purchases here are Apple's sandbox ones.
+/// What the passes and gifts need besides: calls to the gateway in this person's name, whether purchases here are Apple's sandbox ones, and the payment for a gift.
 extension MidgarStore: MidgarPassesShop {
     public func passHTTP() async -> MidgarHTTPClient {
         ledger.http
@@ -85,5 +85,18 @@ extension MidgarStore: MidgarPassesShop {
 
     public func isSandbox() async -> Bool {
         await ledgerUsesSandbox()
+    }
+
+    public func buyGift(_ productID: String) async -> MidgarGiftPayment {
+        do {
+            switch try await purchaseReceipt(productID) {
+            case .purchased(let receipt): return .paid(transactionID: receipt.transactionID)
+            case .pending: return .waiting
+            case .cancelled: return .cancelled
+            }
+        } catch {
+            log("commerce: the gift \(productID) could not be bought: \(error)")
+            return .failed
+        }
     }
 }
