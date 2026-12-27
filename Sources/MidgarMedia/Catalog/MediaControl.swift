@@ -92,6 +92,9 @@ public struct MediaControl: Sendable, Equatable, Identifiable {
 
     public func option(_ value: MediaValue) -> MediaOption? { options.first { $0.value == value } }
 
+    /// Whether one answer costs more than another, which whoever chooses has to see.
+    public var hasPrices: Bool { Set(options.map { $0.price ?? 1 }).count > 1 }
+
     /// Whether this can be drawn and answered at all: a choice of one is no choice.
     var isUsable: Bool {
         switch kind {

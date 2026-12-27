@@ -103,7 +103,10 @@ public final class MediaOptionsViewController: UIViewController {
             add(choice)
             painters.append { [weak self, weak choice] in
                 guard let self, let model = self.model else { return }
-                choice?.show(self.recipe.value(of: control), open: self.recipe.open(control, in: model))
+                choice?.show(self.recipe.value(of: control), open: self.recipe.open(control, in: model)) { option in
+                    guard control.hasPrices else { return nil }
+                    return self.price(self.recipe.price(in: model, with: control, at: option.value))
+                }
             }
         case .toggle: buildSwitch(control)
         case .range: buildSlider(control)

@@ -3,7 +3,8 @@ import MidgarMedia
 import MidgarUI
 import UIKit
 
-/// The answers a control takes, each a chip. A shape is drawn on its chip as well as named.
+/// The answers a control takes, each a chip. A shape is drawn on its chip as well as named, and where one answer costs more
+/// than another every chip says what the whole will cost with it.
 final class MediaChoiceView: UIView {
     var onPick: ((MediaValue) -> Void)?
 
@@ -44,24 +45,35 @@ final class MediaChoiceView: UIView {
     }
 
     /// Marks what is chosen and closes what the other choices rule out.
-    func show(_ value: MediaValue, open: [MediaOption]) {
+    func show(_ value: MediaValue, open: [MediaOption], price: (MediaOption) -> String?) {
         for (option, button) in chips {
             let isChosen = option.value == value
             let isOpen = open.contains { $0.value == option.value }
+            let cost = price(option)
             button.isEnabled = isOpen
             button.accessibilityTraits = isChosen ? [.button, .selected] : .button
-            button.configuration = face(option, isChosen: isChosen, isOpen: isOpen)
+            button.accessibilityValue = cost
+            button.configuration = face(option, cost: cost, isChosen: isChosen, isOpen: isOpen)
         }
+        if control.hasPrices { flow.remeasure() }
     }
 
     /// The words keep the colour of words when their chip is chosen, which reads better on its tint than the accent.
-    private func face(_ option: MediaOption, isChosen: Bool, isOpen: Bool) -> UIButton.Configuration {
+    private func face(_ option: MediaOption, cost: String?, isChosen: Bool, isOpen: Bool) -> UIButton.Configuration {
         var face = UIButton.Configuration.plain()
         var words = AttributedString(MediaWords.option(option, of: control))
         words.font = look.headline().withEvenDigits
         if isOpen { words.foregroundColor = look.label }
         face.attributedTitle = words
         face.titleLineBreakMode = .byWordWrapping
+        if let cost {
+            var line = AttributedString(cost)
+            line.font = look.detail().withEvenDigits
+            if isOpen { line.foregroundColor = look.secondaryLabel }
+            face.attributedSubtitle = line
+            face.titleAlignment = .center
+            face.titlePadding = 2
+        }
         face.baseForegroundColor = isChosen ? look.accent : look.label
         face.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14)
         face.background.cornerRadius = 14

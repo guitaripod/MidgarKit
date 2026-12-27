@@ -60,6 +60,13 @@ public struct MediaRecipe: Sendable, Equatable, Codable {
         return Int((Double(model.price) * times).rounded(.up))
     }
 
+    /// What it would cost with one thing set to something else, and with whatever that moves.
+    public func price(in model: MediaModel, with control: MediaControl, at value: MediaValue) -> Int {
+        var other = self
+        other.set(control, to: value, in: model)
+        return other.price(in: model)
+    }
+
     /// Height over width of what will come out, where that is known before it does.
     public func ratio(in model: MediaModel) -> Double? {
         model.controls.lazy.compactMap { $0.option(value(of: $0))?.ratio }.first

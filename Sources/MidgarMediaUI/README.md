@@ -8,7 +8,7 @@ The studio every Midgar app makes AI pictures in, on iPhone and iPad (UIKit and 
 | `MediaStageView` | The stage alone. It is handed a `MediaStageState` and gets from the last one to that one by itself: the photo goes in, sketches form inside the opening, the picture breaks through |
 | `MediaPortalView` | The opening alone, a Metal layer on a thread of its own |
 | `MediaShelfView` | The strip of what is coming and what was made |
-| `MediaOptionsViewController` | The controls of a model, drawn from its catalog: what matters first, the rest under More. `inSheet(from:)` presents it |
+| `MediaOptionsViewController` | The controls of a model, drawn from its catalog: what matters first, the rest after it. Where one answer of a choice costs more than another, every chip says what the whole order costs with it. `inSheet(from:)` presents it |
 | `MediaRegionViewController` | Painting over the part of a photo that may change, with a finger, a Pencil or nine switches |
 | `MediaRecipe.summary(in:hasReference:)` | The changed settings in one short line, for a composer |
 

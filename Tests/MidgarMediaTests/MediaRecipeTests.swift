@@ -41,6 +41,21 @@ import Testing
         #expect(recipe.changed(in: model).map(\.id) == ["count"])
     }
 
+    @Test func everyAnswerSaysWhatTheWholeWouldCostWithIt() {
+        let size = MediaControl(
+            "resolution", options: [MediaOption("1K"), MediaOption("2K", price: 2), MediaOption("4K", price: 4, narrows: ["count": [1]])],
+            standard: "1K")
+        let model = MediaModel(id: "standard", name: "Standard", price: 1, controls: [size, count, shape])
+        #expect(size.hasPrices && count.hasPrices && !shape.hasPrices)
+        var recipe = MediaRecipe(model: "standard")
+        #expect(size.options.map { recipe.price(in: model, with: size, at: $0.value) } == [1, 2, 4])
+        recipe.set(count, to: 3, in: model)
+        #expect(size.options.map { recipe.price(in: model, with: size, at: $0.value) } == [3, 6, 4])
+        recipe.set(size, to: "2K", in: model)
+        #expect(count.options.map { recipe.price(in: model, with: count, at: $0.value) } == [2, 4, 6, 8])
+        #expect(recipe.price(in: model) == 6)
+    }
+
     @Test func aTransparentGroundMovesTheFormatAndHoldsItThere() {
         var recipe = MediaRecipe(model: "standard")
         recipe.set(background, to: "transparent", in: model)
