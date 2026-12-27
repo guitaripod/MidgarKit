@@ -41,6 +41,23 @@ struct MediaStageShow {
     }
 }
 
+/// The colours of a look as they are seen where the stage stands. Those of an app that has themes of its own may hang on a
+/// trait nobody but that app knows, so what was worn last is kept to tell by.
+struct MediaStageInks: Equatable {
+    var ground = MediaInk(red: 0, green: 0, blue: 0)
+    var accent = MediaInk(red: 0, green: 0, blue: 0)
+    var ember = MediaInk(red: 0, green: 0, blue: 0)
+
+    init() {}
+
+    @MainActor
+    init(_ look: MediaStageLook, _ traits: UITraitCollection) {
+        ground = look.ink(look.ground, traits)
+        accent = look.ink(look.accent, traits)
+        ember = look.ink(look.danger, traits)
+    }
+}
+
 /// What is seen and felt of a render: setting out, each step, and the picture breaking through.
 extension MediaStageView {
     private static let swallowed = 0.34
@@ -225,13 +242,10 @@ extension MediaStageView {
     /// Hands the opening the theme's colours, and with a picture on it or coming the picture's own. An opening
     /// that only waits is the theme's: each time another turn of it.
     func dress() {
-        guard let portal else { return }
-        let ground = look.ink(look.ground, traitCollection)
+        worn = MediaStageInks(look, traitCollection)
         let isPictures = state.sketch != nil || state.face == .finished
-        portal.dress = MediaPortalDress(
-            accent: look.ink(look.accent, traitCollection), ground: ground,
-            ember: look.ink(look.danger, traitCollection),
-            isDark: ground.luma < 0.4,
+        portal?.dress = MediaPortalDress(
+            accent: worn.accent, ground: worn.ground, ember: worn.ember, isDark: worn.ground.luma < 0.4,
             picture: isPictures ? light.colors : [])
     }
 }

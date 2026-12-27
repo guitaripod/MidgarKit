@@ -55,6 +55,8 @@ public final class MediaStageView: UIView {
     /// How far over the words the ground begins to come up.
     private static let rise: CGFloat = 84
     private static let workingGround: CGFloat = 0.82
+    /// How much of the opening is seen behind words that need all the room there is.
+    private static let crowded: CGFloat = 0.16
     private static let browMost: CGFloat = 0.72
     private static let floorMost: CGFloat = 0.9
     /// How much further from the words than from anything else a picture that is being painted keeps, for the
@@ -80,6 +82,7 @@ public final class MediaStageView: UIView {
     private(set) lazy var slide = UIPanGestureRecognizer(target: self, action: #selector(slid))
     public private(set) var state = MediaStageState()
     var light = MediaStageLight()
+    var worn = MediaStageInks()
     var show = MediaStageShow()
     /// Where the opening is a circle, the frame a picture is painted in, and the one it ends up in.
     private var circle = CGRect.zero
@@ -165,6 +168,7 @@ public final class MediaStageView: UIView {
         guard previous?.userInterfaceStyle != traitCollection.userInterfaceStyle
             || previous?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory
             || previous?.accessibilityContrast != traitCollection.accessibilityContrast
+            || worn != MediaStageInks(look, traitCollection)
         else { return }
         redress()
     }
@@ -187,14 +191,17 @@ public final class MediaStageView: UIView {
         furniture.frame = bounds
         let calm = CGRect(room.calm(over: Double(said)))
         let left = furniture.isHidden ? calm : furniture.place(in: calm, frame: frameline)
-        circle = left
+        let isCrowded = left.isEmpty && !calm.isEmpty
+        circle = isCrowded ? calm : left
+        portal?.alpha = isCrowded ? Self.crowded : 1
         placeVeils(in: clear, said: said)
         pulse?.frame = calm
         tellPortal()
     }
 
     /// The ground comes up over a picture under the bars and under the words. A picture that ends behind one of them is all
-    /// ground by the time it ends, so no edge is drawn through what is written there.
+    /// ground by the time it ends, so no edge is drawn through what is written there. One that ends over the words is left
+    /// whole, and the ground begins where it ends.
     private func placeVeils(in clear: CGRect, said: CGFloat) {
         let picture = CGRect(place.rect)
         let rise = min(Self.rise, clear.height * 0.2)
@@ -205,11 +212,14 @@ public final class MediaStageView: UIView {
         brow.reach = startsUnder ? below - picture.minY : nil
         brow.frame = CGRect(x: 0, y: 0, width: bounds.width, height: below)
         isFooted = said > 0 || picture.maxY > clear.maxY + 1
-        var top = clear.maxY - said - rise
-        let endsUnder = !place.isCard && picture.maxY > top && picture.maxY < bounds.maxY - 1
+        let brim = clear.maxY - said
+        var top = brim - rise
+        let endsUnder = !place.isCard && picture.maxY > brim && picture.maxY < bounds.maxY - 1
         if endsUnder { top = min(top, picture.maxY - rise) }
+        let endsOver = state.holdsPicture && picture.maxY > top && picture.maxY <= brim
+        if endsOver { top = picture.maxY }
         floor.most = endsUnder ? 1 : Self.floorMost
-        floor.reach = endsUnder ? min(rise + said * 0.3, picture.maxY - top) : rise + said * 0.3
+        floor.reach = endsUnder ? min(rise + said * 0.3, picture.maxY - top) : brim - top + said * 0.3
         floor.frame = CGRect(x: 0, y: top, width: bounds.width, height: max(0, bounds.maxY - top))
     }
 

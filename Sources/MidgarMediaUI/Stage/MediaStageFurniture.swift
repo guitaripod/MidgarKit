@@ -9,8 +9,8 @@ import UIKit
 public protocol MediaStageFurniture: UIView {
     /// Takes in what is said and offered now, and hides itself where that is nothing.
     func apply(_ state: MediaStageState, look: MediaStageLook)
-    /// Stands everything in `clear` and says what is left of it for the opening. `frame` is the rectangle the picture
-    /// will be made in.
+    /// Stands everything in `clear` and says what is left of it for the opening, which is nothing where the words need all
+    /// of it: it then steps back behind them. `frame` is the rectangle the picture will be made in.
     func place(in clear: CGRect, frame: CGRect) -> CGRect
     /// Takes in the size somebody reads at.
     func restyle()
@@ -140,7 +140,7 @@ public final class MediaStageColumn: UIView, MediaStageFurniture {
         let left = clear.height - height - 2 * Self.gap
         guard left >= Self.leastOpening else {
             standAll(in: clear)
-            return clear
+            return .zero
         }
         lay(in: CGRect(x: clear.midX - width / 2, y: clear.maxY - height - Self.gap, width: width, height: height))
         return CGRect(x: clear.minX, y: clear.minY, width: clear.width, height: left)

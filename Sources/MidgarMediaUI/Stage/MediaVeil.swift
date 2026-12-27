@@ -40,6 +40,11 @@ final class MediaVeil: UIView {
         layer as! CAGradientLayer
     }
 
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        paint()
+    }
+
     private func paint() {
         let ground = ground.resolvedColor(with: traitCollection)
         let steps = (0..<Self.stops).map { CGFloat($0) / CGFloat(Self.stops - 1) }
