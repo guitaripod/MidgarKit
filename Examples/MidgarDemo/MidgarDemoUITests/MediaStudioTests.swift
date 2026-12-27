@@ -53,6 +53,19 @@ final class MediaStudioTests: XCTestCase {
         try audit(app)
     }
 
+    func testASizeSaysWhatTheWholeOrderCosts() throws {
+        let app = open("options")
+        let large = app.buttons.matching(NSPredicate(format: "label CONTAINS '2K'")).firstMatch
+        XCTAssertTrue(large.waitForExistence(timeout: 5))
+        XCTAssertEqual(large.value as? String, "2 edits")
+        large.tap()
+        XCTAssertTrue(large.isSelected)
+        let three = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '3' AND value == '6 edits'")).firstMatch
+        XCTAssertTrue(three.waitForExistence(timeout: 2))
+        keep("sizes")
+        try audit(app)
+    }
+
     func testARegionIsPaintedAndTakenBack() throws {
         let app = open("region")
         let middle = app.buttons["Middle"]
