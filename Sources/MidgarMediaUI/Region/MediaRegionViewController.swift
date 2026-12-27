@@ -93,7 +93,7 @@ public final class MediaRegionViewController: UIViewController {
         hint.text = MediaWords.regionHint
         hint.font = look.detail()
         hint.adjustsFontForContentSizeCategory = true
-        hint.textColor = look.secondaryLabel
+        hint.textColor = look.quiet
         hint.textAlignment = .center
         hint.numberOfLines = 0
         hint.translatesAutoresizingMaskIntoConstraints = false

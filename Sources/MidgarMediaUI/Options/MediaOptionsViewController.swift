@@ -200,12 +200,12 @@ public final class MediaOptionsViewController: UIViewController {
         name.foregroundColor = look.label
         var cost = AttributedString("   " + price(model.price))
         cost.font = look.detail()
-        cost.foregroundColor = look.secondaryLabel
+        cost.foregroundColor = look.quiet
         face.attributedTitle = name + cost
         if let summary = model.summary {
             var line = AttributedString(summary)
             line.font = look.headline()
-            line.foregroundColor = look.secondaryLabel
+            line.foregroundColor = look.quiet
             face.attributedSubtitle = line
         }
         face.titlePadding = 3

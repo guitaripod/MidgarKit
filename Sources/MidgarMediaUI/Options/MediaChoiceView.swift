@@ -69,7 +69,7 @@ final class MediaChoiceView: UIView {
         if let cost {
             var line = AttributedString(cost)
             line.font = look.detail().withEvenDigits
-            if isOpen { line.foregroundColor = look.secondaryLabel }
+            if isOpen { line.foregroundColor = look.quiet }
             face.attributedSubtitle = line
             face.titleAlignment = .center
             face.titlePadding = 2
