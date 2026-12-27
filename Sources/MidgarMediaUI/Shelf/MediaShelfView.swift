@@ -16,7 +16,9 @@ public final class MediaShelfView: UIView {
     public var picture: ((String, @escaping @MainActor (UIImage?) -> Void) -> Void)?
     /// What a tile gives when it is dragged to another app. Without somebody to ask, tiles stay where they are.
     public var drag: ((String) -> NSItemProvider?)?
-    public var look: MediaStageLook { didSet { repaint() } }
+    /// What it is drawn in, asked for again whenever the theme changes.
+    public private(set) var look: MediaStageLook
+    private let makeLook: () -> MediaStageLook
 
     /// Runs down an edge rather than along the foot, for a window with no height to give.
     public var isUpright = false {
@@ -42,8 +44,9 @@ public final class MediaShelfView: UIView {
     private static let gap: CGFloat = 8
     public static let height: CGFloat = side + 8
 
-    public init(look: MediaStageLook) {
-        self.look = look
+    public init(look: @autoclosure @escaping () -> MediaStageLook) {
+        makeLook = look
+        self.look = look()
         layout.scrollDirection = .horizontal
         layout.itemSize = CGSize(width: Self.side, height: Self.side)
         layout.minimumLineSpacing = Self.gap
@@ -98,7 +101,10 @@ public final class MediaShelfView: UIView {
 
     public override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: Self.height) }
 
-    @objc private func themeChanged() { look = MediaStageLook() }
+    @objc private func themeChanged() {
+        look = makeLook()
+        repaint()
+    }
 
     private func repaint() {
         for case let cell as MediaShelfCell in grid.visibleCells { cell.paint(look) }

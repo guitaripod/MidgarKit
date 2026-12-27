@@ -70,6 +70,8 @@ extension MediaStageView {
         let leaves = !content.isHidden && (!isShown || next.subject != previous.subject)
         let moves = isSeen && carrier.alpha == 1 && content.bounds.width > 0
         let left = leaves && moves ? likeness(of: previous) : nil
+        let hasCome = next.face == .finished && next.arrival != nil && previous.isWorking
+        defer { if hasCome { onRevealed?() } }
         content.isHidden = !isShown
         hold(picture)
         guard moves else { return }

@@ -30,4 +30,12 @@ studio.show(state, shelf: items, picked: id)
 - **Reduce Motion** draws the opening still and fades where it would fly. **Dynamic Type** reaches every label up to the largest size. **Haptics** follow `MidgarHaptics.shared.isEnabled` and are never the only sign of anything.
 - **Holding** a picture shows what it was made from (`before`). A tile can be dragged to another app when `shelf.drag` answers.
 
+## Keep, when the opening is changed
+
+- Ink that is carried in from outside the field is thrown away, or colour at the screen's edge is drawn out into a band across it.
+- Light on a dark ground keeps its hue (`shone` in the shaders): film applied to each channel turns every strong light white.
+- The opening lowers its own resolution where a frame takes the GPU over 66 % of its time (`MediaPortalView.affordable`), which took an iPhone XS from 14.7 ms to 9 ms at 60 a second. An iPad Pro M1 draws a whole render at 120 in 4.5 ms.
+
 The demo app (`Examples/MidgarDemo`, launched with `MIDGAR_DEMO_SHELL=media`) runs all of it without a server.
+
+The opening can be looked at without a device: `swift run --package-path Examples/portal-render portal-render sheet out.png --picture some.png` on a Mac draws a whole render as a row of moments (`tempers` shows how renders differ, `film` writes every frame and `bench` says what one costs the GPU).

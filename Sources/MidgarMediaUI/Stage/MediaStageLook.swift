@@ -33,7 +33,7 @@ public struct MediaStageLook {
 
     /// The smaller words on a stage. A room lit by a picture can be any brightness, and on a middle one a grey that suits
     /// the app's own ground cannot be read, so they are the first colour let through a little.
-    var quiet: UIColor { label.withAlphaComponent(UIAccessibility.isDarkerSystemColorsEnabled ? 1 : 0.76) }
+    public var quiet: UIColor { label.withAlphaComponent(UIAccessibility.isDarkerSystemColorsEnabled ? 1 : 0.76) }
 
     func ink(_ color: UIColor, _ traits: UITraitCollection) -> MediaInk {
         var (red, green, blue, alpha) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))

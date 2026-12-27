@@ -28,7 +28,8 @@ public final class MediaStageView: UIView {
     public var onStep: ((Int) -> Void)?
     /// Whether there is anything that way.
     public var canStep: ((Int) -> Bool)?
-    /// A clip that came through the opening is the client's own to play from here on.
+    /// What was being made stands there now, whether it broke through or was only faded in. A clip is the client's own to
+    /// play from here on.
     public var onRevealed: (() -> Void)?
     /// A clip's player, drawn in the same rectangle as the picture would be.
     public let overlay = UIView()
@@ -39,8 +40,9 @@ public final class MediaStageView: UIView {
     }
     /// Something lies over all of it. Nothing is drawn for nobody.
     public var isCovered = false { didSet { portal?.isUnseen = isCovered } }
-    /// What it is drawn in. The stage takes a new one in at once.
-    public var look: MediaStageLook { didSet { redress() } }
+    /// What it is drawn in, asked for again whenever the theme changes.
+    public private(set) var look: MediaStageLook
+    private let makeLook: () -> MediaStageLook
     let haptics: any MediaHapticPlaying
 
     static let cardRadius: CGFloat = 20
@@ -83,6 +85,8 @@ public final class MediaStageView: UIView {
     private var circle = CGRect.zero
     private var frameline = CGRect.zero
     private var place = MediaOpening.Place()
+    /// Something is written over the foot of the picture, or stands there on the screen.
+    private var isFooted = false
 
     /// The rectangle the picture is drawn in, for whatever takes hold of it: a menu, a drag, or the
     /// viewer it flies out to.
@@ -94,8 +98,12 @@ public final class MediaStageView: UIView {
         if #available(iOS 17, *) { MediaPortalView.prewarm() }
     }
 
-    public init(look: MediaStageLook, furniture: any MediaStageFurniture, haptics: any MediaHapticPlaying = MediaHaptics.shared) {
-        self.look = look
+    public init(
+        look: @autoclosure @escaping () -> MediaStageLook, furniture: any MediaStageFurniture,
+        haptics: any MediaHapticPlaying = MediaHaptics.shared
+    ) {
+        makeLook = look
+        self.look = look()
         self.furniture = furniture
         self.haptics = haptics
         portal = Self.makePortal()
@@ -139,6 +147,7 @@ public final class MediaStageView: UIView {
 
     /// Takes the colours and letters in again, after whoever owns them changed what they are.
     public func redress() {
+        look = makeLook()
         backgroundColor = look.ground
         scrim.backgroundColor = look.ground
         for veil in [brow, floor] { veil.ground = look.ground }
@@ -148,7 +157,7 @@ public final class MediaStageView: UIView {
     }
 
     @objc private func worldChanged(_ note: Notification) {
-        if note.name == MidgarTheme.didChange { look = MediaStageLook() } else { apply(state) }
+        if note.name == MidgarTheme.didChange { redress() } else { apply(state) }
     }
 
     public override func traitCollectionDidChange(_ previous: UITraitCollection?) {
@@ -195,6 +204,7 @@ public final class MediaStageView: UIView {
         brow.most = startsUnder ? 1 : Self.browMost
         brow.reach = startsUnder ? below - picture.minY : nil
         brow.frame = CGRect(x: 0, y: 0, width: bounds.width, height: below)
+        isFooted = said > 0 || picture.maxY > clear.maxY + 1
         var top = clear.maxY - said - rise
         let endsUnder = !place.isCard && picture.maxY > top && picture.maxY < bounds.maxY - 1
         if endsUnder { top = min(top, picture.maxY - rise) }
@@ -297,7 +307,7 @@ public final class MediaStageView: UIView {
         let isOver = state.isWorking && !words.isHidden && !show.isLanding
         let moves = animated && window != nil
         brow.show(isUnder ? 1 : 0, animated: moves)
-        floor.show(isUnder ? 1 : isOver ? Self.workingGround : 0, animated: moves)
+        floor.show(isUnder && isFooted ? 1 : isOver ? Self.workingGround : 0, animated: moves)
     }
 
     /// Whether two images draw the same decoded picture, whichever wrapper each came in.

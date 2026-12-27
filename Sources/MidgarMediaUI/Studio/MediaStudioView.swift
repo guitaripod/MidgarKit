@@ -50,10 +50,11 @@ public final class MediaStudioView: UIView {
     private static let hiddenWriting = 0.45
 
     public init(
-        look: MediaStageLook, furniture: any MediaStageFurniture, haptics: any MediaHapticPlaying = MediaHaptics.shared
+        look: @autoclosure @escaping () -> MediaStageLook, furniture: any MediaStageFurniture,
+        haptics: any MediaHapticPlaying = MediaHaptics.shared
     ) {
-        stage = MediaStageView(look: look, furniture: furniture, haptics: haptics)
-        shelf = MediaShelfView(look: look)
+        stage = MediaStageView(look: look(), furniture: furniture, haptics: haptics)
+        shelf = MediaShelfView(look: look())
         super.init(frame: .zero)
         shelf.isHidden = true
         addSubview(stage)
