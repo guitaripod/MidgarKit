@@ -1,0 +1,29 @@
+{
+  "models": [
+    {
+      "id": "standard", "name": "Standard", "summary": "Fast and great for most edits", "price": 1, "references": 4,
+      "sketches": true, "seconds": 18,
+      "controls": [
+        { "id": "shape", "kind": "choice", "wire": "aspect_ratio", "main": true, "standard": "auto",
+          "options": [ { "value": "auto" }, { "value": "1:1", "ratio": 1 }, { "value": "4:5", "ratio": 1.25 }, { "value": "2:3", "ratio": 1.5 }, { "value": "9:16", "ratio": 1.7778 }, { "value": "3:2", "ratio": 0.6667 }, { "value": "16:9", "ratio": 0.5625 } ] },
+        { "id": "count", "kind": "choice", "wire": "n", "standard": 1,
+          "options": [ { "value": 1, "price": 1 }, { "value": 2, "price": 2 }, { "value": 3, "price": 3 }, { "value": 4, "price": 4 } ] },
+        { "id": "background", "kind": "choice", "wire": "background", "standard": "auto",
+          "options": [ { "value": "auto" }, { "value": "transparent" } ] },
+        { "id": "region", "kind": "region", "wire": "mask", "needs_reference": true }
+      ]
+    },
+    {
+      "id": "max", "name": "Max", "summary": "Our most detailed model, for the shots that matter", "price": 5, "references": 4,
+      "sketches": true, "seconds": 55,
+      "controls": [
+        { "id": "shape", "kind": "choice", "wire": "aspect_ratio", "main": true, "standard": "auto",
+          "options": [ { "value": "auto" }, { "value": "1:1", "ratio": 1 }, { "value": "9:16", "ratio": 1.7778 }, { "value": "16:9", "ratio": 0.5625 } ] },
+        { "id": "quality", "kind": "choice", "standard": "high",
+          "options": [ { "value": "low" }, { "value": "medium" }, { "value": "high" } ] },
+        { "id": "likeness", "kind": "toggle", "standard": false },
+        { "id": "compression", "kind": "range", "least": 0, "most": 100, "stride": 5, "standard": 80 }
+      ]
+    }
+  ]
+}

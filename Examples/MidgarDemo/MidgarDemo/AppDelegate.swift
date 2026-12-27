@@ -40,9 +40,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         #endif
     }
 
-    /// The UIKit shell, or the SwiftUI one when `MIDGAR_DEMO_SHELL=swiftui`.
+    /// The UIKit shell, the SwiftUI one when `MIDGAR_DEMO_SHELL=swiftui`, or the media module when it is `media`.
     private static func root() -> UIViewController {
-        guard ProcessInfo.processInfo.environment["MIDGAR_DEMO_SHELL"] == "swiftui" else { return SidebarDemoHost() }
-        return UIHostingController(rootView: SidebarSwiftUIDemo())
+        switch ProcessInfo.processInfo.environment["MIDGAR_DEMO_SHELL"] {
+        case "swiftui": UIHostingController(rootView: SidebarSwiftUIDemo())
+        case "media": MediaDemoViewController()
+        default: SidebarDemoHost()
+        }
     }
 }

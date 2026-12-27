@@ -8,6 +8,8 @@
 @_exported import MidgarCreditsUI
 @_exported import MidgarDemo
 @_exported import MidgarIntelligence
+@_exported import MidgarMedia
+@_exported import MidgarMediaUI
 @_exported import MidgarOffers
 @_exported import MidgarOffersUI
 @_exported import MidgarPortal

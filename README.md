@@ -38,6 +38,8 @@ Add `MidgarKit` to every app target that ships. MidgarKit is one package with se
 | `MidgarIntelligence` | On-device and cloud model access, FoundationModels behind `#if canImport(FoundationModels)` | MidgarCore, FoundationModels |
 | `MidgarDemo` | Demo mode and seeded data | MidgarCore |
 | `MidgarStage` | Metal stages drawn off the main thread: an opening stage and the hero every paywall shares (`MidgarHeroView`, `MidgarHero`) | MidgarCore, Metal, QuartzCore, CoreMotion, UIKit, AppKit, SwiftUI |
+| `MidgarMedia` | Making pictures and clips with AI models, without the screen: model catalogs, the queue, the event stream, the painted region, the portal's choreography (its README) | Foundation |
+| `MidgarMediaUI` | The studio that shows it: portal, stage, shelf, options drawn from the catalog, painting (its README) | MidgarMedia, MidgarCore, MidgarUI, UIKit, Metal, simd, QuartzCore, CoreHaptics, CoreImage, ImageIO, UniformTypeIdentifiers |
 | `MidgarBoard` | The bug board behind its screens: the report, its outbox and conversation, the facts that go along, on-device reading (its README) | MidgarCore, MidgarIntelligence, FoundationModels, NaturalLanguage, Translation, StoreKit, Network, CoreGraphics, ImageIO, UIKit, AppKit |
 | `MidgarBoardUI` | The bug board every app has: `MidgarBugBoard.install(client:)` and a Settings row (its README) | MidgarBoard, MidgarUI, MidgarCore, UIKit, AppKit, SwiftUI, QuartzCore, ImageIO, PhotosUI, QuickLook, UniformTypeIdentifiers |
 

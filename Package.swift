@@ -27,7 +27,9 @@ let package = Package(
         .library(name: "MidgarDemo", targets: ["MidgarDemo"]),
         .library(name: "MidgarStage", targets: ["MidgarStage"]),
         .library(name: "MidgarBoard", targets: ["MidgarBoard"]),
-        .library(name: "MidgarBoardUI", targets: ["MidgarBoardUI"])
+        .library(name: "MidgarBoardUI", targets: ["MidgarBoardUI"]),
+        .library(name: "MidgarMedia", targets: ["MidgarMedia"]),
+        .library(name: "MidgarMediaUI", targets: ["MidgarMediaUI"])
     ],
     targets: [
         .target(
@@ -102,6 +104,16 @@ let package = Package(
             resources: xtoolStrings + [.copy("Resources/QuickAction")]
         ),
         .target(
+            name: "MidgarMedia",
+            exclude: ["README.md"]
+        ),
+        .target(
+            name: "MidgarMediaUI",
+            dependencies: ["MidgarCore", "MidgarMedia", "MidgarUI"],
+            exclude: ["README.md"],
+            resources: xtoolStrings
+        ),
+        .target(
             name: "MidgarKit",
             dependencies: [
                 "MidgarCore",
@@ -118,7 +130,9 @@ let package = Package(
                 "MidgarDemo",
                 "MidgarStage",
                 "MidgarBoard",
-                "MidgarBoardUI"
+                "MidgarBoardUI",
+                "MidgarMedia",
+                "MidgarMediaUI"
             ]
         ),
         .testTarget(name: "MidgarCoreTests", dependencies: ["MidgarCore"]),
@@ -150,6 +164,8 @@ let package = Package(
         .testTarget(name: "MidgarStageTests", dependencies: ["MidgarStage"]),
         .testTarget(name: "MidgarBoardTests", dependencies: ["MidgarBoard", "MidgarCore"]),
         .testTarget(name: "MidgarBoardUITests", dependencies: ["MidgarBoardUI", "MidgarBoard", "MidgarCore", "MidgarUI"]),
+        .testTarget(name: "MidgarMediaTests", dependencies: ["MidgarMedia"]),
+        .testTarget(name: "MidgarMediaUITests", dependencies: ["MidgarMediaUI", "MidgarMedia"]),
         .testTarget(name: "MidgarKitTests", dependencies: ["MidgarKit"])
     ],
     swiftLanguageModes: [.v6]
