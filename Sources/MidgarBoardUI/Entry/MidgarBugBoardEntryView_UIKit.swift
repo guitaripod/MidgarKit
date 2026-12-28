@@ -61,7 +61,7 @@ public final class MidgarBugBoardEntryView: MidgarEntryTile {
 
 #if !os(tvOS)
 extension MidgarBugBoard {
-    /// The card in its glass form with room around it, which a `UITabBarController` takes as its sidebar's `bottomBarView`. A sidebar of an app's own takes ``sidebarFoot(over:)``.
+    /// The card in its glass form with room around it, which a `UITabBarController` takes as its sidebar's `bottomBarView`: the rows behind it end at a line over the card. A sidebar of an app's own takes ``sidebarFoot(over:)``.
     public static func sidebarFoot() -> UIView {
         BoardFoot(over: nil)
     }
@@ -97,6 +97,31 @@ private final class BoardFoot: UIView {
         }
         list.bottomAnchor.constraint(equalTo: card.bottomAnchor).isActive = true
     }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        #if os(iOS)
+        if #available(iOS 26, *), window != nil, list == nil {
+            endSystemListAtCard()
+        }
+        #endif
+    }
+
+    #if os(iOS)
+    /// Has the rows of a sidebar that the system lays out itself end at a line over the card. Glass alone shows them bent under the card's own words, which then cannot be read. The system hands its list to nobody, but keeps it right beside what holds the foot.
+    @available(iOS 26, *)
+    private func endSystemListAtCard() {
+        guard let rows = superview?.superview?.subviews.lazy.compactMap({ $0 as? UIScrollView }).first else {
+            return
+        }
+        interactions.filter { $0 is UIScrollEdgeElementContainerInteraction }.forEach(removeInteraction)
+        let edge = UIScrollEdgeElementContainerInteraction()
+        edge.scrollView = rows
+        edge.edge = .bottom
+        addInteraction(edge)
+        rows.bottomEdgeEffect.style = .hard
+    }
+    #endif
 
     override func layoutSubviews() {
         super.layoutSubviews()

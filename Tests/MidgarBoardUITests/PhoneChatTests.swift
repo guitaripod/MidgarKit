@@ -245,6 +245,28 @@ extension OnPhone {
             #expect(sidebar.hitTest(CGPoint(x: 160, y: 660), with: nil) is MidgarBugBoardEntryView)
         }
 
+        @Test("the rows of a sidebar that the system lays out end at a line over the card, whose words stay readable")
+        func systemRowsEndAtTheFoot() {
+            guard #available(iOS 26, *) else {
+                return
+            }
+            let sidebar = UIView(frame: CGRect(x: 0, y: 0, width: 280, height: 700))
+            let list = UIScrollView(frame: sidebar.bounds)
+            let holder = UIView(frame: CGRect(x: 0, y: 620, width: 280, height: 80))
+            let foot = MidgarBugBoard.sidebarFoot()
+            holder.addSubview(foot)
+            sidebar.addSubview(list)
+            sidebar.addSubview(holder)
+            let window = UIWindow(frame: sidebar.bounds)
+            for _ in 0..<2 {
+                window.addSubview(sidebar)
+                let edges = foot.interactions.compactMap { $0 as? UIScrollEdgeElementContainerInteraction }
+                #expect(edges.count == 1 && edges.first?.scrollView === list && edges.first?.edge == .bottom)
+                #expect(list.bottomEdgeEffect.style == .hard)
+                sidebar.removeFromSuperview()
+            }
+        }
+
         private func keep(_ window: UIWindow, _ name: String, height: CGFloat? = nil) throws {
             guard let path = ProcessInfo.processInfo.environment["MIDGAR_SNAPSHOT_DIR"], !path.isEmpty else {
                 return
