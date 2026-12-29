@@ -65,8 +65,18 @@ public final class MidgarSettingsViewController: UIViewController {
         fatalError("init(coder:) is not supported")
     }
 
+    /// Reads the rows' symbols from the system's catalogue off the main thread, where the first look at each costs a
+    /// scrolling list more than the rest of its row.
+    private func warmSymbols() {
+        let names = Set(sections.flatMap(\.rows).compactMap(\.systemImage))
+        Task.detached(priority: .userInitiated) {
+            for name in names { _ = UIImage(systemName: name)?.cgImage }
+        }
+    }
+
     public override func viewDidLoad() {
         super.viewDidLoad()
+        warmSymbols()
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.dataSource = self
         tableView.delegate = self
