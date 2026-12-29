@@ -141,6 +141,6 @@ import Testing
         .labExposed(experiment: "paywall-headline", variant: "control"), .labConverted(experiment: "paywall-headline", variant: "control"),
         .offerStep(campaign: "winter", step: .seen), .offerHeld(campaign: "winter", reason: .outranked), .offerView(campaign: "winter", place: .ribbon),
         .offerOpen(campaign: "winter", place: .ribbon), .offerClose(campaign: "winter", place: .ribbon),
-        .offerStory(place: .ribbon, showingsBefore: .one, since: .sameDay),
+        .offerStory(place: .ribbon, showingsBefore: .one, since: .sameDay), .passStep(step: .held),
     ]
 }
