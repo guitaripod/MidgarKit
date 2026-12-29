@@ -52,6 +52,7 @@ public struct MediaPortalDirector: Sendable {
             summon(at: now)
         } else if next.phase == .painting, next.step > last.step, last.phase.isWorking {
             pulse = min(1, pulse * 0.4 + 0.75)
+            if next.isLong { stirredAt = now }
         }
         if next.phase != .holding { landedAt = nil }
         aim(at: now)
@@ -104,7 +105,7 @@ public struct MediaPortalDirector: Sendable {
     /// How often it is worth drawing now.
     public func pace(at now: Double) -> MediaPace {
         guard !reading.isStill else { return .still }
-        if reading.phase.isWorking || burstsAt.map({ now - $0 < Self.lively }) ?? false || finger != nil || isLanding(at: now) || now - stirredAt < Self.lively {
+        if reading.phase.isWorking && !reading.isLong || burstsAt.map({ now - $0 < Self.lively }) ?? false || finger != nil || isLanding(at: now) || now - stirredAt < Self.lively {
             return .full
         }
         switch reading.phase {
@@ -189,7 +190,7 @@ public struct MediaPortalDirector: Sendable {
 
     private mutating func settle(by step: Double, landing: Double?) {
         let gathers = landing.map { $0 < MediaPortalLanding.impact } ?? false
-        let goal = gathers ? MediaPortalMood.of(.ripening, progress: 1) : MediaPortalMood.of(reading.phase, progress: reading.progress)
+        let goal = gathers ? MediaPortalMood.of(.ripening, progress: 1) : MediaPortalMood.of(reading.phase, progress: reading.progress, isLong: reading.isLong)
         let hold = landing.map { $0 < MediaPortalLanding.revealed } ?? false
         mood.approach(goal, by: 1 - exp(-step / (hold && !gathers ? 0.5 : 0.28)))
         let goalProgress = reading.phase == .holding || reading.phase == .ripening ? 1 : reading.progress
@@ -275,7 +276,7 @@ public struct MediaPortalDirector: Sendable {
 
     /// The state it is in, shown and not acted out.
     private mutating func stillFrame() -> MediaPortalFrame {
-        mood = MediaPortalMood.of(reading.phase, progress: reading.progress)
+        mood = MediaPortalMood.of(reading.phase, progress: reading.progress, isLong: reading.isLong)
         mood.breath = 0
         mood.melt = 0
         progress = reading.phase == .holding || reading.phase == .ripening ? 1 : reading.progress

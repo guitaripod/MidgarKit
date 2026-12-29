@@ -76,8 +76,9 @@ extension MediaStageView: UIGestureRecognizerDelegate {
     }
 
     /// Only a drag that is plainly sideways is the shelf's; anything else is left to whatever else
-    /// wants it.
+    /// wants it. A flick nobody waits for is left to the list the stage may lie in.
     public override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        if gesture is UISwipeGestureRecognizer { return onAside != nil }
         if gesture is UILongPressGestureRecognizer { return state.before != nil && !content.isHidden && !show.isLanding }
         guard gesture === slide else { return super.gestureRecognizerShouldBegin(gesture) }
         let moved = slide.velocity(in: self)

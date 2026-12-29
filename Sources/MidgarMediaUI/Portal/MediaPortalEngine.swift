@@ -62,7 +62,9 @@ final class MediaPortalEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked 
     private var layer: CAMetalLayer?
     private var director: MediaPortalDirector
     private var painted: (dress: MediaPortalDress, temper: MediaPortalTemper)?
+    /// How many frames a second are drawn, and how often the display is asked to ask.
     private var rate: Float = 0
+    private var ticks: Float = 0
     private var drawer: pthread_t?
     private var lastShown = 0.0
     private var lastAsked = 0.0
@@ -108,6 +110,7 @@ final class MediaPortalEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked 
         link.preferredFrameLatency = 1
         locked { $0.link = link }
         rate = 0
+        ticks = 0
         lastAsked = CACurrentMediaTime()
         paced(locked { $0.isHidden } ? .still : .full, link)
         link.add(to: .current, forMode: .common)
@@ -197,10 +200,11 @@ final class MediaPortalEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked 
     private func draw(_ update: CAMetalDisplayLink.Update, _ link: CAMetalDisplayLink) {
         let now = update.targetPresentationTimestamp
         guard now > lastShown else { return }
-        let gap = now - lastShown
-        lastShown = now
         let began = CACurrentMediaTime()
         lastAsked = began
+        let gap = now - lastShown
+        guard MediaPace.isDue(after: gap, rate: Double(rate)) else { return }
+        lastShown = now
         patience = 2
         let (errands, dress, flying) = locked { box in
             defer { box.errands = [] }
@@ -244,11 +248,14 @@ final class MediaPortalEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked 
         if isStrained { onStrain?() }
     }
 
+    /// The link always runs as fast as the display may, and only the frames that are due are drawn. A 120 Hz iPad serves a
+    /// link that asks for 60 unevenly: an iPad Pro M1 showed 220 of 300 frames that way and shows all of them this way.
     private func paced(_ pace: MediaPace, _ link: CAMetalDisplayLink) {
-        let wanted = Float(pace.rate(most: max(1, locked { $0.cap })))
-        if wanted != rate {
-            rate = wanted
-            link.preferredFrameRateRange = .single(wanted)
+        let most = max(1, locked { $0.cap })
+        rate = Float(pace.rate(most: most))
+        if ticks != Float(most) {
+            ticks = Float(most)
+            link.preferredFrameRateRange = .single(ticks)
         }
         let rests = pace == .still && locked { $0.errands.isEmpty }
         if link.isPaused != rests { link.isPaused = rests }

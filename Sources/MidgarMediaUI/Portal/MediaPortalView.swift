@@ -16,6 +16,7 @@ protocol MediaPortalShowing: UIView {
     func handOver()
     func strike(_ point: CGPoint, strength: Double)
     func touch(_ point: CGPoint?, velocity: CGPoint)
+    func tally() -> MediaPortalTally
 }
 
 /// The opening pictures come out of, on screen. A thread of its own draws it, at up to 120 frames a second while

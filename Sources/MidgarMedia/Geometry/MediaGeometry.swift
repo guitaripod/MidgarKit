@@ -63,6 +63,10 @@ public enum MediaPace: Int, Sendable, Comparable {
         }
     }
 
+    /// Whether a frame is due `gap` seconds after the last one at `rate` a second, on a display that asks more often than
+    /// that. A tick a little early counts, or every second one would be waited for in vain.
+    public static func isDue(after gap: Double, rate: Double) -> Bool { gap * max(rate, 1) > 0.75 }
+
     /// The most frames a second on a device as hot as `heat`. One held in a hand eases off as soon as it is warm.
     public static func cap(_ most: Int, heat: ProcessInfo.ThermalState, savesPower: Bool) -> Int {
         let cooled = switch heat {

@@ -44,12 +44,15 @@ public struct MediaPortalReading: Sendable, Equatable {
     public var height: Double
     /// Nothing may move: the state is shown and that is all.
     public var isStill: Bool
+    /// It takes minutes or hours rather than seconds, and its sketches are pictures of the work rather than of what comes
+    /// out: they are shown plainly, and it is drawn at full pace only when something happens.
+    public var isLong: Bool
 
     public init(
         phase: Phase = .calling, seed: UInt64 = 0, progress: Double = 0, step: Int = 0, others: Int = 0,
         frame: MediaRect = .zero, corner: Double = 0, room: MediaRect = .zero,
         well: MediaPoint = MediaPoint(x: 0, y: 0), width: Double = 0, height: Double = 0,
-        isStill: Bool = false
+        isStill: Bool = false, isLong: Bool = false
     ) {
         self.phase = phase
         self.seed = seed
@@ -63,5 +66,6 @@ public struct MediaPortalReading: Sendable, Equatable {
         self.width = width
         self.height = height
         self.isStill = isStill
+        self.isLong = isLong
     }
 }

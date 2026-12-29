@@ -48,7 +48,10 @@ struct MediaPortalMood: Sendable, Equatable {
         near(&depth, other.depth)
     }
 
-    static func of(_ phase: MediaPortalReading.Phase, progress: Double) -> MediaPortalMood {
+    /// How much of a long render's sketch is let go of at the most: enough to move, and little enough to see what it shows.
+    private static let longMelt = 0.14
+
+    static func of(_ phase: MediaPortalReading.Phase, progress: Double, isLong: Bool = false) -> MediaPortalMood {
         let done = min(max(progress, 0), 1)
         switch phase {
         case .calling:
@@ -67,7 +70,7 @@ struct MediaPortalMood: Sendable, Equatable {
             let left = pow(1 - done, 1.4)
             return MediaPortalMood(
                 spin: 0.05 + 0.26 * left, fall: 0.12 + 0.5 * left, stir: 90 + 150 * left, draw: 14 + 50 * left,
-                glow: 0.9 + 0.2 * done, melt: left, sketch: 1, arc: 1, stream: 0.25 * left, orbit: 1, backdrop: 0.3,
+                glow: 0.9 + 0.2 * done, melt: isLong ? left * longMelt : left, sketch: 1, arc: 1, stream: 0.25 * left, orbit: 1, backdrop: 0.3,
                 breath: 0.25, depth: 1)
         case .ripening:
             return MediaPortalMood(

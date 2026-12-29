@@ -120,6 +120,39 @@ import Testing
         #expect(portal.pace(at: 720) == .still)
     }
 
+    @Test(arguments: [(120.0, 60.0, 60), (120, 120, 120), (60, 60, 60), (120, 30, 30)])
+    func onlyTheFramesThatAreDueAreDrawn(ticks: Double, rate: Double, drawn: Int) {
+        var last = 0.0, count = 0
+        for tick in 1...Int(ticks) {
+            let now = Double(tick) / ticks + (tick.isMultiple(of: 2) ? 0.0004 : -0.0004)
+            guard MediaPace.isDue(after: now - last, rate: rate) else { continue }
+            last = now
+            count += 1
+        }
+        #expect(count == drawn)
+    }
+
+    @Test func aLongRenderIsCalmBetweenItsSteps() {
+        var portal = MediaPortalDirector(seed: 1)
+        func film(_ step: Int) -> MediaPortalReading {
+            var film = reading(.painting, progress: 0.3, step: step)
+            film.isLong = true
+            return film
+        }
+        portal.read(film(1), at: 0)
+        _ = run(&portal, from: 0, for: 4)
+        #expect(portal.pace(at: 1) == .full)
+        #expect(portal.pace(at: 600) == .steady)
+        portal.read(film(2), at: 600)
+        #expect(portal.pace(at: 601) == .full)
+        #expect(portal.pace(at: 604) == .steady)
+    }
+
+    @Test func aLongRendersSketchIsPlainFromTheStart() {
+        #expect(MediaPortalMood.of(.painting, progress: 0, isLong: true).melt < 0.2)
+        #expect(MediaPortalMood.of(.painting, progress: 0).melt == 1)
+    }
+
     @Test func nothingMovesForSomebodyWhoAskedForThat() {
         var portal = MediaPortalDirector(seed: 1)
         for (index, phase) in [MediaPortalReading.Phase.calling, .framed, .summoning, .painting, .holding, .spent].enumerated() {

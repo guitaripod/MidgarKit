@@ -26,6 +26,9 @@ public struct MediaStageState {
     public var progress: Double?
     /// The step its picture is at.
     public var step = 0
+    /// It takes minutes or hours, and `sketch` is a picture of the work: it is shown plainly, and calmly enough to be left
+    /// open all that time.
+    public var isLong = false
     /// How many other renders are out besides it.
     public var others = 0
     /// All of it is made and the last of it is on its way here.

@@ -148,6 +148,9 @@ public final class MediaStageView: UIView {
         return MediaPortalView(seed: .random(in: .min ... .max))
     }
 
+    /// What the opening cost since this was last asked, for whoever measures it.
+    public func tally() -> MediaPortalTally { portal?.tally() ?? MediaPortalTally() }
+
     /// Takes the colours and letters in again, after whoever owns them changed what they are.
     public func redress() {
         look = makeLook()
@@ -345,7 +348,7 @@ public final class MediaStageView: UIView {
                 well: MediaPoint(
                     x: opening.map { $0.clear.midX } ?? Double(bounds.midX), y: Double(wellHeight)),
                 width: Double(bounds.width), height: Double(bounds.height),
-                isStill: UIAccessibility.isReduceMotionEnabled))
+                isStill: UIAccessibility.isReduceMotionEnabled, isLong: state.isLong))
         sinkLight()
     }
 
