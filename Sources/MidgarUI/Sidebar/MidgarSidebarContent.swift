@@ -493,12 +493,33 @@ public struct MidgarSidebarHeader: Hashable, Sendable {
     /// A picture for the avatar; without one, the name's initials on the app's accent.
     public var avatar: MidgarSidebarArt?
     public var spokenLabel: String
+    /// Small symbols before the chevron for what is off but not worth a card, such as a machine that was signed out.
+    public var marks: [MidgarSidebarMark]
 
-    public init(name: String, subtitle: String, avatar: MidgarSidebarArt? = nil, spokenLabel: String? = nil) {
+    public init(
+        name: String, subtitle: String, avatar: MidgarSidebarArt? = nil, spokenLabel: String? = nil, marks: [MidgarSidebarMark] = []
+    ) {
+        self.marks = marks
         self.name = name
         self.subtitle = subtitle
         self.avatar = avatar
         self.spokenLabel = spokenLabel ?? name
+    }
+}
+
+/// A small symbol at the end of the sidebar's head.
+public struct MidgarSidebarMark: Hashable, Sendable {
+    /// An SF Symbol name.
+    public var symbol: String
+    /// What VoiceOver reads for it, after the header's own lines.
+    public var spokenLabel: String
+    /// The symbol's colour: nil draws it as the subtitle is drawn.
+    public var tint: MidgarColor?
+
+    public init(symbol: String, spokenLabel: String, tint: MidgarColor? = nil) {
+        self.symbol = symbol
+        self.spokenLabel = spokenLabel
+        self.tint = tint
     }
 }
 

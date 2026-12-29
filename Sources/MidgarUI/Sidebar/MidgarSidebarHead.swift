@@ -11,6 +11,8 @@ final class MidgarSidebarHeaderButton: MidgarTapControl {
     private let nameLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.name, MidgarSidebarStyle.label, lines: 2)
     private let subtitleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.subtitle, MidgarSidebarStyle.secondaryLabel, lines: 3)
     private let text = UIStackView()
+    private let marks = UIStackView()
+    private var shownMarks: [MidgarSidebarMark] = []
     private let chevron = MidgarSidebarCardCell.chevron()
     private let row = UIStackView()
     private lazy var widening = text.widthAnchor.constraint(equalTo: row.widthAnchor)
@@ -23,7 +25,9 @@ final class MidgarSidebarHeaderButton: MidgarTapControl {
         text.addArrangedSubview(subtitleLabel)
         text.axis = .vertical
         text.spacing = MidgarSidebarStyle.cardLineSpacing
-        for view in [avatar, text, chevron] {
+        marks.spacing = MidgarSidebarStyle.cardLineSpacing * 3
+        marks.isHidden = true
+        for view in [avatar, text, marks, chevron] {
             row.addArrangedSubview(view)
         }
         row.spacing = MidgarSidebarStyle.headerSpacing
@@ -75,15 +79,32 @@ final class MidgarSidebarHeaderButton: MidgarTapControl {
         nameLabel.text = header.name
         subtitleLabel.text = header.subtitle
         subtitleLabel.isHidden = header.subtitle.isEmpty
+        show(header.marks)
         accessibilityLabel = header.spokenLabel
         accessibilityValue = Self.spokenValue(of: header)
         accessibilityUserInputLabels = [header.spokenLabel, header.name].filter { !$0.isEmpty }
     }
 
-    /// What VoiceOver reads after the label: the name and the line under it, leaving out the name when the label
-    /// already is the name, so "Flaccy" is not read twice.
+    private func show(_ marks: [MidgarSidebarMark]) {
+        guard marks != shownMarks else { return }
+        shownMarks = marks
+        self.marks.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for mark in marks {
+            let view = UIImageView(image: UIImage(systemName: mark.symbol))
+            view.preferredSymbolConfiguration = UIImage.SymbolConfiguration(font: MidgarSidebarStyle.subtitle)
+            view.adjustsImageSizeForAccessibilityContentSizeCategory = true
+            view.tintColor = mark.tint?.uiColor ?? MidgarSidebarStyle.secondaryLabel
+            view.setContentHuggingPriority(.required, for: .horizontal)
+            view.setContentCompressionResistancePriority(.required, for: .horizontal)
+            self.marks.addArrangedSubview(view)
+        }
+        self.marks.isHidden = marks.isEmpty
+    }
+
+    /// What VoiceOver reads after the label: the name, the line under it and the marks, leaving out the name when
+    /// the label already is the name, so "Flaccy" is not read twice.
     static func spokenValue(of header: MidgarSidebarHeader) -> String? {
-        let parts = (header.spokenLabel == header.name ? [] : [header.name]) + [header.subtitle]
+        let parts = (header.spokenLabel == header.name ? [] : [header.name]) + [header.subtitle] + header.marks.map(\.spokenLabel)
         let value = parts.filter { !$0.isEmpty }.joined(separator: ", ")
         return value.isEmpty ? nil : value
     }

@@ -224,6 +224,8 @@ import UIKit
         let labelled = MidgarSidebarHeader(name: "Marcus", subtitle: "arch", spokenLabel: "Profile & Settings")
         #expect(MidgarSidebarHeaderButton.spokenValue(of: labelled) == "Marcus, arch")
         #expect(MidgarSidebarHeaderButton.spokenValue(of: MidgarSidebarHeader(name: "Flaccy", subtitle: "")) == nil)
+        let marked = MidgarSidebarHeader(name: "Libra", subtitle: "live", marks: [MidgarSidebarMark(symbol: "desktopcomputer", spokenLabel: "signed out on arch")])
+        #expect(MidgarSidebarHeaderButton.spokenValue(of: marked) == "live, signed out on arch")
     }
 
     @Test func talliesWrapOnlyBetweenEachOther() {
