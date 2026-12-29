@@ -424,6 +424,77 @@ final class PortalControllerTests: XCTestCase {
         XCTAssertEqual(controller.focusedCell.appID, apps.first?.appId)
     }
 
+    func testTheAppInTheMiddleTurnsOnceUntilAnotherHasBeenThere() async {
+        let controller = makeController()
+        let asked = Asked()
+        controller.sheet = { url in
+            await asked.add(url)
+            return nil
+        }
+        controller.begin(at: 0)
+        var time = run(controller, from: 0, seconds: 4)
+        await settle()
+        var count = await asked.urls.count
+        XCTAssertEqual(count, 1)
+        controller.bringToCentre(controller.layout.core)
+        time = run(controller, from: time, seconds: 3)
+        await settle()
+        count = await asked.urls.count
+        XCTAssertEqual(count, 1, "The mark in the middle has no sheet")
+        controller.bringToCentre(controller.layout.cells.last!)
+        _ = run(controller, from: time, seconds: 3)
+        await settle()
+        count = await asked.urls.count
+        XCTAssertEqual(count, 2)
+    }
+
+    func testNothingTurnsWithReduceMotion() async {
+        let controller = PortalController(scale: 2, reduceMotion: true)
+        let asked = Asked()
+        controller.sheet = { url in
+            await asked.add(url)
+            return nil
+        }
+        let apps = CatalogService.bundledApps()
+        controller.load(ranked: apps, hostBundleID: nil, installed: [], initialFocus: apps.first?.appId)
+        controller.resize(to: CGSize(width: 393, height: 852), insets: PortalInsets(top: 110, bottom: 200))
+        controller.begin(at: 0)
+        _ = run(controller, from: 0, seconds: 1)
+        await settle()
+        let count = await asked.urls.count
+        XCTAssertEqual(count, 0)
+    }
+
+    private actor Asked {
+        private(set) var urls: [URL] = []
+        func add(_ url: URL) { urls.append(url) }
+    }
+
+    private func settle() async {
+        try? await Task.sleep(nanoseconds: 100_000_000)
+    }
+
+    func testATurnShowsEveryStepOnceAndSlowsAtBothEnds() {
+        let times = PortalTurn.times
+        XCTAssertEqual(times.count, PortalTurn.steps + 2)
+        XCTAssertEqual(times, times.sorted())
+        XCTAssertGreaterThan(times[1] - times[0], times[37] - times[36])
+        XCTAssertGreaterThan(times[72] - times[71], times[37] - times[36])
+        let places = (0..<PortalTurn.steps).map { PortalTurn.place(of: $0, flipsY: false) }
+        XCTAssertEqual(Set(places.map { "\($0.minX) \($0.minY)" }).count, PortalTurn.steps)
+        XCTAssertTrue(places.allSatisfy { CGRect(x: 0, y: 0, width: 1.0001, height: 1.0001).contains($0) })
+        XCTAssertEqual(PortalTurn.place(of: PortalTurn.steps, flipsY: false), places[0])
+    }
+
+    func testCellsLeanAwayFromTheMiddleAndNoFurtherThanTheEdge() {
+        let lens = PortalLens(halfExtent: CGSize(width: 200, height: 400))
+        XCTAssertEqual(lens.lean(at: .zero), .zero)
+        XCTAssertGreaterThan(lens.lean(at: CGPoint(x: 100, y: 0)).dx, 0)
+        XCTAssertLessThan(lens.lean(at: CGPoint(x: 0, y: -100)).dy, 0)
+        XCTAssertEqual(lens.lean(at: CGPoint(x: 900, y: 0)).dx, lens.maximumLean)
+        XCTAssertTrue(CATransform3DIsIdentity(PortalRenderer.leaning(.zero, scale: 1, diameter: 0)))
+    }
+
     func testRotationKeepsTheFocusedApp() {
         let controller = makeController()
         controller.begin(at: 0)

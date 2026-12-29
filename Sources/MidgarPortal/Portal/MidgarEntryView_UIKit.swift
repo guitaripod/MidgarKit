@@ -8,6 +8,7 @@ import UIKit
 @MainActor
 public final class MidgarEntryView: UIControl {
     public static let preferredHeight: CGFloat = 116 * PortalMetrics.scale
+    private static let iconSide: CGFloat = 38 * PortalMetrics.scale
 
     private let config: MidgarConfig
     private let renderer: PortalRenderer
@@ -144,7 +145,7 @@ public final class MidgarEntryView: UIControl {
             size: bounds.size,
             center: center,
             halfExtent: CGSize(width: 108 * PortalMetrics.scale, height: 78 * PortalMetrics.scale),
-            diameter: 38 * PortalMetrics.scale
+            diameter: Self.iconSide
         )
         renderer.render(camera: .zero, intro: 99)
         backdrop.startPoint = CGPoint(x: sides.backdropStartX, y: 0)
@@ -239,15 +240,8 @@ public final class MidgarEntryView: UIControl {
 
     private func loadArtwork(for apps: [MidgarApp]) {
         let scale = Self.displayScale()
-        for app in apps {
-            Task { @MainActor [weak self, loadsRemoteArtwork] in
-                if let fallback = await midgarBundledCGImage(app.appId, maxPixel: 96, scale: scale) {
-                    self?.renderer.setArtwork(fallback, forApp: app.appId)
-                }
-                if loadsRemoteArtwork, let remote = await midgarLoadCGImage(app.iconURL, maxPixel: 96, scale: scale) {
-                    self?.renderer.setArtwork(remote, forApp: app.appId)
-                }
-            }
+        PortalPictures.load(apps, maxPixel: Self.iconSide, scale: scale, fromNetwork: loadsRemoteArtwork) { [weak self] in
+            self?.renderer.setPicture($0, forApp: $1)
         }
     }
 

@@ -293,28 +293,30 @@ final class YourMidgarChip: UIView {
     }
 }
 
-/// The app's icon: its bundled artwork at once, the App Store's when that loads, a monogram on the
-/// app's colour until either does.
+/// The app's icon: its solid model as it is, or its flat artwork on a rounded tile of the app's colour, which carries a
+/// monogram until a picture is there.
 @MainActor
 final class YourMidgarIconView: UIView {
+    private let tile = UIView()
     private let imageView = UIImageView()
     private let monogram = UILabel()
 
     init(app: MidgarApp, side: CGFloat) {
         super.init(frame: CGRect(x: 0, y: 0, width: side, height: side))
-        backgroundColor = PortalColor(hex: app.accentHex).darkened(0.1).uiColor
-        layer.cornerRadius = side * 0.225
-        layer.cornerCurve = .continuous
-        layer.borderWidth = 1
-        layer.borderColor = UIColor(white: 1, alpha: 0.18).cgColor
-        clipsToBounds = true
+        tile.backgroundColor = PortalColor(hex: app.accentHex).darkened(0.1).uiColor
+        tile.layer.cornerRadius = side * 0.225
+        tile.layer.cornerCurve = .continuous
+        tile.layer.borderWidth = 1
+        tile.layer.borderColor = UIColor(white: 1, alpha: 0.18).cgColor
         isAccessibilityElement = false
         monogram.text = app.monogram
         monogram.font = PortalFont.rounded(side * 0.45 / PortalMetrics.scale, .bold)
         monogram.textColor = .white
         monogram.textAlignment = .center
         imageView.contentMode = .scaleAspectFill
-        for view in [monogram, imageView] {
+        imageView.layer.cornerRadius = side * 0.225
+        imageView.layer.cornerCurve = .continuous
+        for view in [tile, monogram, imageView] {
             view.frame = bounds
             view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             addSubview(view)
@@ -324,26 +326,19 @@ final class YourMidgarIconView: UIView {
             widthAnchor.constraint(equalToConstant: side),
             heightAnchor.constraint(equalToConstant: side),
         ])
-        load(app, side: side)
+        let scale = traitCollection.displayScale > 0 ? traitCollection.displayScale : 2
+        Task { [weak self] in
+            await PortalPictures.load(app, maxPixel: side, scale: scale) { self?.show($0) }
+        }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    private func load(_ app: MidgarApp, side: CGFloat) {
-        let scale = traitCollection.displayScale > 0 ? traitCollection.displayScale : 2
-        Task { [weak self] in
-            if let bundled = await midgarBundledIcon(app.appId, maxPixel: side, scale: scale) {
-                self?.show(bundled)
-            }
-            if let remote = await midgarLoadImage(app.iconURL, maxPixel: side, scale: scale) {
-                self?.show(remote)
-            }
-        }
-    }
-
-    private func show(_ image: UIImage) {
-        imageView.image = image
+    private func show(_ picture: PortalPicture) {
+        imageView.image = UIImage(cgImage: picture.image)
+        imageView.clipsToBounds = !picture.isSolid
+        tile.isHidden = picture.isSolid
         monogram.isHidden = true
     }
 }

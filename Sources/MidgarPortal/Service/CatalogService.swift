@@ -93,13 +93,24 @@ actor CatalogService {
         let slug: String?
         let called: String?
         let moments: [String: String]?
+        let solid: URL?
+        let turn: URL?
     }
 
     /// The hosted catalog is regenerated separately from the SDK, so for a while it can lack the slug and moments an entry has in the bundled one. Without the slug the portal cannot match the account's apps to the catalog.
     private static let shippedFacts: [String: ShippedFacts] = Dictionary(
-        bundledCatalog().map { ($0.bundleId.lowercased(), ShippedFacts(slug: $0.slug, called: $0.called, moments: $0.moments)) },
+        bundledCatalog().map { ($0.bundleId.lowercased(), ShippedFacts(slug: $0.slug, called: $0.called, moments: $0.moments, solid: $0.solid, turn: $0.turn)) },
         uniquingKeysWith: { first, _ in first }
     )
+
+    /// The address the solid model that ships inside the package was served at when it was packed, by the app's bundle id.
+    static func shippedSolid(_ bundleId: String) -> URL? {
+        shippedFacts[bundleId.lowercased()]?.solid
+    }
+
+    static func shippedTurn(_ bundleId: String) -> URL? {
+        shippedFacts[bundleId.lowercased()]?.turn
+    }
 
     static func merge(entry: CatalogEntry, live: ITunesApp?) -> MidgarApp {
         let shipped = shippedFacts[entry.bundleId.lowercased()]
@@ -115,6 +126,8 @@ actor CatalogService {
             featured: entry.featured ?? false,
             order: entry.order ?? 999,
             iconURL: live?.artworkUrl512 ?? live?.artworkUrl100 ?? entry.icon,
+            solidURL: entry.solid ?? shipped?.solid,
+            turnURL: entry.turn ?? shipped?.turn,
             screenshotURLs: screenshots(entry: entry, live: live),
             rating: stars.rating,
             ratingCount: stars.count,

@@ -40,11 +40,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         #endif
     }
 
-    /// The UIKit shell, the SwiftUI one when `MIDGAR_DEMO_SHELL=swiftui`, or the media module when it is `media`.
+    /// The UIKit shell, the SwiftUI one when `MIDGAR_DEMO_SHELL=swiftui`, the media module when it is `media`, or
+    /// the settings screen with the portal's card when it is `settings`.
     private static func root() -> UIViewController {
         switch ProcessInfo.processInfo.environment["MIDGAR_DEMO_SHELL"] {
         case "swiftui": UIHostingController(rootView: SidebarSwiftUIDemo())
         case "media": MediaDemoViewController()
+        case "settings": UINavigationController(rootViewController: SettingsDemoViewController())
         default: SidebarDemoHost()
         }
     }

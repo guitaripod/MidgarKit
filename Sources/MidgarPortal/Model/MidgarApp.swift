@@ -48,6 +48,9 @@ public struct MidgarApp: Identifiable, Hashable, Codable, Sendable {
     public let featured: Bool
     public let order: Int
     public let iconURL: URL?
+    /// The app's icon as a solid model, and the sheet with the steps of its turn. `nil` for an app that has no model yet, which shows ``iconURL``.
+    let solidURL: URL?
+    let turnURL: URL?
     public let screenshotURLs: [URL]
     public let rating: Double?
     public let ratingCount: Int?
@@ -91,6 +94,41 @@ public struct MidgarApp: Identifiable, Hashable, Codable, Sendable {
         slug: String? = nil,
         moments: [String: String] = [:]
     ) {
+        self.init(
+            appId: appId, bundleId: bundleId, name: name, called: called, tagline: tagline, genre: genre, accentHex: accentHex,
+            featured: featured, order: order, iconURL: iconURL, solidURL: nil, turnURL: nil, screenshotURLs: screenshotURLs,
+            rating: rating, ratingCount: ratingCount, formattedPrice: formattedPrice, platforms: platforms, topics: topics,
+            related: related, family: family, value: value, scheme: scheme, slot: slot, slug: slug, moments: moments
+        )
+    }
+
+    init(
+        appId: String,
+        bundleId: String,
+        name: String,
+        called: String?,
+        tagline: String?,
+        genre: String?,
+        accentHex: String?,
+        featured: Bool,
+        order: Int,
+        iconURL: URL?,
+        solidURL: URL?,
+        turnURL: URL?,
+        screenshotURLs: [URL],
+        rating: Double?,
+        ratingCount: Int?,
+        formattedPrice: String?,
+        platforms: [MidgarPlatform],
+        topics: [String],
+        related: [String],
+        family: String?,
+        value: Double,
+        scheme: String?,
+        slot: String?,
+        slug: String?,
+        moments: [String: String]
+    ) {
         self.appId = appId
         self.bundleId = bundleId
         self.name = name
@@ -101,6 +139,8 @@ public struct MidgarApp: Identifiable, Hashable, Codable, Sendable {
         self.featured = featured
         self.order = order
         self.iconURL = iconURL
+        self.solidURL = solidURL
+        self.turnURL = turnURL
         self.screenshotURLs = screenshotURLs
         self.rating = rating
         self.ratingCount = ratingCount
@@ -189,7 +229,7 @@ public struct MidgarApp: Identifiable, Hashable, Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case appId, bundleId, name, called, tagline, genre, accentHex, featured, order, iconURL
+        case appId, bundleId, name, called, tagline, genre, accentHex, featured, order, iconURL, solidURL, turnURL
         case screenshotURLs, rating, ratingCount, formattedPrice, platforms, topics, related
         case family, value, scheme, slot, slug, moments
     }
@@ -207,6 +247,8 @@ public struct MidgarApp: Identifiable, Hashable, Codable, Sendable {
             featured: try container.decodeIfPresent(Bool.self, forKey: .featured) ?? false,
             order: try container.decodeIfPresent(Int.self, forKey: .order) ?? 999,
             iconURL: try container.decodeIfPresent(URL.self, forKey: .iconURL),
+            solidURL: try container.decodeIfPresent(URL.self, forKey: .solidURL),
+            turnURL: try container.decodeIfPresent(URL.self, forKey: .turnURL),
             screenshotURLs: try container.decodeIfPresent([URL].self, forKey: .screenshotURLs) ?? [],
             rating: try container.decodeIfPresent(Double.self, forKey: .rating),
             ratingCount: try container.decodeIfPresent(Int.self, forKey: .ratingCount),

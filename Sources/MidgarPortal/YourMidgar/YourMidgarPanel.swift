@@ -161,41 +161,50 @@ struct YourMidgarRow: View {
     }
 }
 
-/// The app's icon: its bundled artwork at once, the App Store's when that loads, a monogram on the app's colour until either does.
+/// The app's icon: its solid model as it is, or its flat artwork on a rounded tile of the app's colour, which carries a
+/// monogram until a picture is there.
 struct YourMidgarIcon: View {
     let app: MidgarApp
     let size: CGFloat
-    @State private var image: MidgarImage?
+    @State private var picture: PortalPicture?
     @Environment(\.displayScale) private var displayScale
+
+    private var outline: RoundedRectangle { RoundedRectangle(cornerRadius: size * 0.225, style: .continuous) }
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-                .fill(Color(PortalColor(hex: app.accentHex).darkened(0.1)))
-            if let image {
-                Image(midgar: image)
-                    .resizable()
-                    .scaledToFill()
+            if let picture, picture.isSolid {
+                artwork(picture)
+            } else {
+                tile
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+        .task(id: app.appId) {
+            await PortalPictures.load(app, maxPixel: size, scale: displayScale) { picture = $0 }
+        }
+    }
+
+    private var tile: some View {
+        ZStack {
+            outline.fill(Color(PortalColor(hex: app.accentHex).darkened(0.1)))
+            if let picture {
+                artwork(picture)
             } else {
                 Text(app.monogram)
                     .font(.system(size: size * 0.45, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
             }
         }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous).strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
-        .accessibilityHidden(true)
-        .task(id: app.appId) { await load() }
+        .clipShape(outline)
+        .overlay(outline.strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
     }
 
-    private func load() async {
-        if let bundled = await midgarBundledIcon(app.appId, maxPixel: size, scale: displayScale) {
-            image = bundled
-        }
-        if let remote = await midgarLoadImage(app.iconURL, maxPixel: size, scale: displayScale) {
-            image = remote
-        }
+    private func artwork(_ picture: PortalPicture) -> some View {
+        Image(decorative: picture.image, scale: displayScale)
+            .resizable()
+            .scaledToFill()
     }
 }
 

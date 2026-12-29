@@ -21,41 +21,33 @@ struct PortalImageBox: @unchecked Sendable {
     let image: CGImage?
 }
 
-/// Everything an icon bitmap is drawn from: two cells with equal recipes show identical pixels, so
-/// a recipe that has not changed is never drawn again.
-private struct PortalIconRecipe: Equatable {
+/// Everything a flat icon's tile is drawn from: two cells with equal recipes show identical pixels, so a recipe that has not
+/// changed is never drawn again.
+private struct PortalTileRecipe: Equatable {
     let diameter: CGFloat
-    let scale: CGFloat
     let accent: String
-    let monogram: String
-    let zoom: CGFloat
-    let isCore: Bool
     let artwork: ObjectIdentifier?
 }
 
-/// One icon to draw away from the main thread.
-private struct PortalIconJob: Sendable {
+/// One tile to draw away from the main thread.
+private struct PortalTileJob: Sendable {
     let artwork: PortalImageBox
     let diameter: CGFloat
     let scale: CGFloat
     let accent: PortalColor
     let monogram: String
     let zoom: CGFloat
-    let isCore: Bool
 
     func render() -> PortalImageBox {
-        if isCore {
-            return PortalImageBox(image: PortalArt.coreEmblem(diameter: diameter, scale: scale, tint: .midgar))
-        }
-        return PortalImageBox(image: PortalArt.circularIcon(
+        PortalImageBox(image: PortalArt.flatTile(
             source: artwork.image, diameter: diameter, scale: scale, accent: accent, monogram: monogram, zoom: zoom
         ))
     }
 }
 
-/// Draws the portal with Core Animation layers that only ever show bitmaps. Every icon, glow, ring
-/// and dot is drawn once (icons on a background thread), so a frame is nothing more than setting
-/// position, scale, opacity and depth on existing layers: no paths are rebuilt, nothing is
+/// Draws the portal with Core Animation layers that only ever show bitmaps. Every icon is a picture
+/// of a solid model, and every glow, ring and dot is drawn once, so a frame is nothing more than setting
+/// position, scale, lean, opacity and depth on existing layers: no paths are rebuilt, nothing is
 /// rasterised again, no layer leaves the tree and no layer needs an offscreen pass, which keeps a
 /// flick at the display's full rate on an iPhone XS.
 @MainActor
@@ -77,8 +69,11 @@ final class PortalRenderer {
         let platform = CALayer()
         let marker = CALayer()
         let markerLabel = CALayer()
-        var artwork: CGImage?
-        var recipe: PortalIconRecipe?
+        var picture: PortalPicture?
+        var recipe: PortalTileRecipe?
+        /// What the icon shows while it faces the person.
+        var still: CGImage?
+        var isTurning = false
 
         init(cell: PortalCell, app: MidgarApp?, accent: PortalColor) {
             self.cell = cell
@@ -145,6 +140,7 @@ final class PortalRenderer {
     private let focusRing = CAShapeLayer()
     private let focusPing = CAShapeLayer()
     private let progressRing = CALayer()
+    private var ringIsRound = false
 
     init(layout: PortalLayout, scale: CGFloat, reduceMotion: Bool) {
         self.layout = layout
@@ -166,6 +162,35 @@ final class PortalRenderer {
     func setReduceMotion(_ value: Bool) {
         reduceMotion = value
         for entry in cells { applyIdleMotion(to: entry) }
+    }
+
+    /// Turns an app around once on `sheet`, which it lets go of afterwards. It may be dragged away meanwhile.
+    func turn(_ index: Int, on sheet: CGImage) {
+        guard cells.indices.contains(index), !cells[index].isTurning, !reduceMotion else { return }
+        let entry = cells[index]
+        entry.isTurning = true
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        CATransaction.setCompletionBlock { [weak entry] in
+            MainActor.assumeIsolated { entry.map(Self.faceFront) }
+        }
+        entry.body.minificationFilter = .linear
+        entry.body.contents = sheet
+        entry.body.contentsRect = PortalTurn.place(of: 0, flipsY: Self.flipsY)
+        let turn = PortalTurn.animation(flipsY: Self.flipsY)
+        turn.preferredFrameRateRange = MidgarFrameRate.motion.range()
+        entry.body.add(turn, forKey: PortalTurn.key)
+        CATransaction.commit()
+    }
+
+    private static func faceFront(_ entry: CellLayers) {
+        entry.isTurning = false
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        entry.body.contentsRect = CGRect(x: 0, y: 0, width: 1, height: 1)
+        entry.body.contents = entry.still
+        entry.body.minificationFilter = .trilinear
+        CATransaction.commit()
     }
 
     /// Lays out a new set of apps. Cells whose app was already shown keep their layers and their
@@ -232,9 +257,10 @@ final class PortalRenderer {
         if let focusedIndex, cells.indices.contains(focusedIndex) { attachFocusRing(to: cells[focusedIndex]) }
     }
 
-    func setArtwork(_ image: CGImage, forApp appID: String) {
+    /// `nil` names the mark in the middle.
+    func setPicture(_ picture: PortalPicture, forApp appID: String?) {
         guard let entry = cells.first(where: { $0.cell.appID == appID }) else { return }
-        entry.artwork = image
+        entry.picture = picture
         requestIcon(for: entry)
     }
 
@@ -283,7 +309,8 @@ final class PortalRenderer {
             )
             let cellScale = projection.scale * progress.size
             points[slot] = point
-            place(entry, at: point, scale: cellScale, alpha: progress.alpha * depthAlpha(projection.scale))
+            let lean = reduceMotion ? .zero : lens.lean(at: CGPoint(x: point.x - center.x, y: point.y - center.y))
+            place(entry, at: point, scale: cellScale, lean: lean, alpha: progress.alpha * depthAlpha(projection.scale))
             frames[entry.cell.index] = PortalCellFrame(
                 center: point,
                 radius: diameter * cellScale / 2,
@@ -329,11 +356,26 @@ final class PortalRenderer {
 
     /// Nearer cells draw above farther ones through `zPosition`, which the compositor sorts, so the
     /// layer tree itself never changes while the camera moves.
-    private func place(_ entry: CellLayers, at point: CGPoint, scale: CGFloat, alpha: CGFloat) {
+    private func place(_ entry: CellLayers, at point: CGPoint, scale: CGFloat, lean: CGVector, alpha: CGFloat) {
         entry.container.position = layerPoint(point)
-        entry.container.setAffineTransform(CGAffineTransform(scaleX: scale, y: scale))
+        entry.container.transform = Self.leaning(lean, scale: scale, diameter: diameter)
         entry.container.opacity = Float(alpha)
         entry.container.zPosition = Depth.cells + scale
+    }
+
+    /// A cell scaled and turned out of the screen's plane, seen from `3` of its own widths away. It is flattened into the
+    /// plane again, so its layers and its neighbours never cut into one another.
+    static func leaning(_ lean: CGVector, scale: CGFloat, diameter: CGFloat) -> CATransform3D {
+        let away = 1 / (3 * max(diameter, 1))
+        let right = (sine: sin(lean.dx), cosine: cos(lean.dx))
+        let down = (sine: sin(flipsY ? -lean.dy : lean.dy), cosine: cos(lean.dy))
+        var transform = CATransform3DIdentity
+        transform.m11 = scale * right.cosine
+        transform.m14 = away * right.sine
+        transform.m21 = -scale * right.sine * down.sine
+        transform.m22 = scale * down.cosine
+        transform.m24 = away * right.cosine * down.sine
+        return transform
     }
 
     private func layerPoint(_ point: CGPoint) -> CGPoint {
@@ -449,6 +491,7 @@ final class PortalRenderer {
             layer.contentsGravity = .resize
             container.addSublayer(layer)
         }
+        entry.body.minificationFilter = .trilinear
         entry.glow.opacity = 0.22
         entry.installed.isHidden = true
         entry.platform.isHidden = true
@@ -470,46 +513,50 @@ final class PortalRenderer {
         entry.marker.bounds = CGRect(x: 0, y: 0, width: d + 20, height: d + 20)
         entry.marker.position = middle
         entry.marker.contents = textures.image("marker|\(d)") {
-            PortalArt.ring(side: d + 20, radius: d / 2 + 7, lineWidth: 1.6, scale: scale, color: PortalColor.white.withAlpha(0.7), dash: [3, 6])
+            PortalArt.hostOutline(side: d + 20, inset: 3, scale: scale)
         }
         let badge = max(20, d * 0.24)
         entry.installed.bounds = CGRect(x: 0, y: 0, width: badge, height: badge)
-        entry.installed.position = localPoint(d * 0.82, d * 0.82)
+        entry.installed.position = localPoint(d * 0.88, d * 0.88)
         entry.installed.contents = textures.image("installed|\(badge)") {
             PortalArt.installedBadge(diameter: badge, scale: scale)
         }
         if entry.cell.isCore { attachProgress(to: entry) }
     }
 
-    /// Asks for the icon bitmap when what it is drawn from has changed. It is drawn on a background
-    /// thread and fades in when ready; an answer for a recipe that has since changed is dropped.
+    /// Shows a solid model as it is. A flat icon, or none, is first put on a tile when what that is drawn from has changed: on
+    /// a background thread, fading in when ready, and an answer for a recipe that has since changed is dropped.
     private func requestIcon(for entry: CellLayers) {
-        let zoom: CGFloat = (entry.app?.platforms == [.mac]) ? 1.2 : 1.0
-        let recipe = PortalIconRecipe(
-            diameter: diameter,
-            scale: scale,
-            accent: entry.accent.hashKey,
-            monogram: entry.app?.monogram ?? "M",
-            zoom: zoom,
-            isCore: entry.cell.isCore,
-            artwork: entry.artwork.map(ObjectIdentifier.init)
+        if let picture = entry.picture, picture.isSolid {
+            entry.recipe = nil
+            return show(picture.image, in: entry)
+        }
+        guard hasViewport, let app = entry.app else { return }
+        let recipe = PortalTileRecipe(
+            diameter: diameter, accent: entry.accent.hashKey, artwork: entry.picture.map { ObjectIdentifier($0.image) }
         )
-        guard hasViewport, entry.recipe != recipe else { return }
+        guard entry.recipe != recipe else { return }
         entry.recipe = recipe
-        let job = PortalIconJob(
-            artwork: PortalImageBox(image: entry.artwork),
+        let job = PortalTileJob(
+            artwork: PortalImageBox(image: entry.picture?.image),
             diameter: diameter,
             scale: scale,
             accent: entry.accent,
-            monogram: recipe.monogram,
-            zoom: zoom,
-            isCore: recipe.isCore
+            monogram: app.monogram,
+            zoom: app.platforms == [.mac] ? 1.2 : 1
         )
-        Task { @MainActor [weak entry] in
+        Task { @MainActor [weak self, weak entry] in
             let drawn = await Task.detached(priority: .userInitiated) { job.render() }.value
-            guard let entry, entry.recipe == recipe, let image = drawn.image else { return }
-            entry.body.contents = image
+            guard let self, let entry, entry.recipe == recipe, let image = drawn.image else { return }
+            show(image, in: entry)
         }
+    }
+
+    private func show(_ image: CGImage, in entry: CellLayers) {
+        guard entry.still !== image else { return }
+        entry.still = image
+        guard !entry.isTurning else { return }
+        entry.body.contents = image
     }
 
     private func attachProgress(to entry: CellLayers) {
@@ -552,17 +599,6 @@ final class PortalRenderer {
         let width = CGFloat(label?.width ?? 0) / scale
         entry.markerLabel.bounds = CGRect(x: 0, y: 0, width: width, height: 20)
         entry.markerLabel.position = localPoint(diameter / 2, diameter * 1.1)
-        if reduceMotion {
-            entry.marker.removeAnimation(forKey: "spin")
-        } else if entry.marker.animation(forKey: "spin") == nil {
-            let spin = CABasicAnimation(keyPath: "transform.rotation.z")
-            spin.fromValue = 0
-            spin.toValue = Double.pi * 2
-            spin.duration = 30
-            spin.repeatCount = .infinity
-            spin.preferredFrameRateRange = MidgarFrameRate.ambient.range()
-            entry.marker.add(spin, forKey: "spin")
-        }
     }
 
     private func applyIdleMotion(to entry: CellLayers) {
@@ -587,11 +623,12 @@ final class PortalRenderer {
         focusedIndex = nil
     }
 
-    /// The ring and its pulse are one stroked circle each, shaped once per size: moving the focus to
+    /// The ring and its pulse are one stroked outline each, shaped once per size and round only for the mark in the middle: moving the focus to
     /// an app of another colour only changes the stroke colour, with no bitmap drawn on this thread.
     private func attachFocusRing(to entry: CellLayers) {
-        let radius = diameter / 2 + 5
-        let side = radius * 2
+        let side = diameter + 10
+        let isReshaped = focusRing.bounds.width != side || ringIsRound != entry.cell.isCore
+        ringIsRound = entry.cell.isCore
         let ring = entry.accent.lightened(0.25)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -599,9 +636,9 @@ final class PortalRenderer {
         focusRing.strokeColor = ring.withAlpha(0.95).cgColor
         focusPing.strokeColor = ring.withAlpha(0.6).cgColor
         for layer in [focusRing, focusPing] {
-            if layer.bounds.width != side {
+            if isReshaped {
                 layer.bounds = CGRect(x: 0, y: 0, width: side, height: side)
-                layer.path = CGPath(ellipseIn: layer.bounds, transform: nil)
+                layer.path = ringIsRound ? CGPath(ellipseIn: layer.bounds, transform: nil) : PortalArt.iconOutline(in: layer.bounds)
             }
             layer.position = CGPoint(x: diameter / 2, y: diameter / 2)
             if layer.superlayer !== entry.container {

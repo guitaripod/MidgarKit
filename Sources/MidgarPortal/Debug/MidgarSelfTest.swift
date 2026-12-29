@@ -65,8 +65,8 @@ public enum MidgarSelfTest {
         NSLog("MIDGAR_SELFTEST_DONE \(String(data: report, encoding: .utf8) ?? "")")
     }
 
-    /// Opens the portal, waits for the intro to settle, then drags, flicks and taps for about twelve
-    /// seconds with the frame meter running. Writes only the report.
+    /// Opens the portal, waits for the intro to settle, then drags, flicks and taps, and stays on four apps
+    /// until each has turned around, with the frame meter running for about twenty seconds. Writes only the report.
     @MainActor
     static func runPerformance() async {
         guard let host = Midgar.topViewController() else { return }
@@ -83,7 +83,7 @@ public enum MidgarSelfTest {
         for _ in 0..<2 { await script(controller) }
         for cell in controller.layout.cells.reversed().prefix(4) {
             controller.bringToCentre(cell)
-            try? await Task.sleep(nanoseconds: 900_000_000)
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
         }
         meter.stop()
         let report = meter.report(

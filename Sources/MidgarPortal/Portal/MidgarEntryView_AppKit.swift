@@ -8,6 +8,7 @@ import MidgarUI
 @MainActor
 public final class MidgarEntryView: MidgarMacCard {
     public static let preferredHeight: CGFloat = 116
+    private static let iconSide: CGFloat = 38
 
     private let config: MidgarConfig
     private let renderer: PortalRenderer
@@ -54,7 +55,7 @@ public final class MidgarEntryView: MidgarMacCard {
             titleWidth: titleLabel.fittingSize.width
         )
         let center = CGPoint(x: sides.honeycombCentreX, y: bounds.height / 2)
-        renderer.setViewport(size: bounds.size, center: center, halfExtent: CGSize(width: 108, height: 78), diameter: 38)
+        renderer.setViewport(size: bounds.size, center: center, halfExtent: CGSize(width: 108, height: 78), diameter: Self.iconSide)
         renderer.render(camera: .zero, intro: 99)
         backdrop.startPoint = CGPoint(x: sides.backdropStartX, y: 1)
         backdrop.endPoint = CGPoint(x: sides.backdropEndX, y: 0)
@@ -133,15 +134,8 @@ public final class MidgarEntryView: MidgarMacCard {
         )
         needsLayout = true
         let scale = NSScreen.main?.backingScaleFactor ?? 2
-        for app in shown {
-            Task { @MainActor [weak self, loadsRemoteArtwork] in
-                if let fallback = await midgarBundledCGImage(app.appId, maxPixel: 96, scale: scale) {
-                    self?.renderer.setArtwork(fallback, forApp: app.appId)
-                }
-                if loadsRemoteArtwork, let remote = await midgarLoadCGImage(app.iconURL, maxPixel: 96, scale: scale) {
-                    self?.renderer.setArtwork(remote, forApp: app.appId)
-                }
-            }
+        PortalPictures.load(shown, maxPixel: Self.iconSide, scale: scale, fromNetwork: loadsRemoteArtwork) { [weak self] in
+            self?.renderer.setPicture($0, forApp: $1)
         }
     }
 }

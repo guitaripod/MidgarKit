@@ -42,6 +42,12 @@ final class PortalController {
     private var lockedFocus: Int?
     private var seen = Set<String>()
     private var reduceMotion: Bool
+    private var turning: Task<Void, Never>?
+    /// The app whose turn was asked for last. It turns again once another has been in the middle.
+    private var turnedID: String?
+
+    /// Brings the sheet an app turns on. A test puts another in its place.
+    var sheet: @Sendable (URL) async -> PortalPicture? = PortalPictures.sheet
 
     init(scale: CGFloat, reduceMotion: Bool) {
         self.reduceMotion = reduceMotion
@@ -80,8 +86,9 @@ final class PortalController {
         renderer.setProgress(progressFraction())
     }
 
-    func setArtwork(_ image: CGImage, forApp appID: String) {
-        renderer.setArtwork(image, forApp: appID)
+    /// `nil` names the mark in the middle.
+    func setPicture(_ picture: PortalPicture, forApp appID: String?) {
+        renderer.setPicture(picture, forApp: appID)
     }
 
     func resize(to size: CGSize, insets: PortalInsets) {
@@ -130,10 +137,23 @@ final class PortalController {
         let introDone = renderer.isIntroComplete(at: elapsed)
         if !moving && introDone && pendingFocusID == nil {
             reportSeenCells()
+            turnTheMiddle()
             onNeedsFrames?(false)
             onFramesSettled?()
         } else if introDone || moving {
             reportSeenCells()
+        }
+    }
+
+    /// Turns the app that has come to rest in the middle around once, when its sheet is there and it still rests there.
+    private func turnTheMiddle() {
+        guard !reduceMotion, let id = focusedCell.appID, id != turnedID, let app = apps[id],
+              let url = app.turnURL ?? CatalogService.shippedTurn(app.bundleId)
+        else { return }
+        turnedID = id
+        turning = Task { [weak self, sheet] in
+            guard let picture = await sheet(url), !Task.isCancelled, let self, focusedCell.appID == id, !camera.isMoving else { return }
+            renderer.turn(focusedIndex, on: picture.image)
         }
     }
 
@@ -253,6 +273,10 @@ final class PortalController {
 
     private func focus(on cell: PortalCell, notify: Bool) {
         let changed = cell.index != focusedIndex
+        if changed {
+            turning?.cancel()
+            turnedID = nil
+        }
         focusedIndex = cell.index
         renderer.setFocus(cell.index, animated: true)
         if changed && notify { onFocusChange?(cell) }

@@ -1,6 +1,6 @@
 {
   "version": 6,
-  "updatedAt": "2026-12-26T10:28:17Z",
+  "updatedAt": "2026-12-29T08:42:23Z",
   "developer": {
     "name": "Midgar",
     "artistId": "1484270247"
@@ -18,7 +18,8 @@
       "family": "flaccy",
       "platforms": [
         "ios",
-        "mac"
+        "mac",
+        "tvos"
       ],
       "topics": [
         "music",
@@ -34,6 +35,8 @@
       "slot": "midgar-01",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/flaccy.webp?v=3a0901e7",
+      "turn": "https://midgarcorp.cc/portal/flaccy-turn.webp?v=0c91b261",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a6/33/2a/a6332a18-9f3d-af90-9a3e-dbe43fd0e1a9/01-hero.png/320x480bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/49/d6/96/49d69635-d439-53e0-b902-0c8e00106cf1/02-nowplaying.png/320x480bb.jpg",
@@ -71,6 +74,8 @@
       "slot": "midgar-02",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/solarbeam.webp?v=e5dd51b1",
+      "turn": "https://midgarcorp.cc/portal/solarbeam-turn.webp?v=e0fa457e",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/20/98/79/209879e0-7075-edab-b8b9-46a8444959d4/apod.png/800x1738bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/55/2c/42/552c426a-0754-011a-4da6-f03253dffb1c/asteroids.png/800x1738bb.jpg",
@@ -107,6 +112,8 @@
       "slot": "midgar-03",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/masterofflags.webp?v=da2e6d4e",
+      "turn": "https://midgarcorp.cc/portal/masterofflags-turn.webp?v=4c779d1f",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a8/27/ea/a827ea43-f3ca-b605-03f2-4c2e98ac114d/01.png/800x1738bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c0/b2/9d/c0b29d16-7eab-7e77-bd78-85a539109b12/02.png/800x1738bb.jpg",
@@ -140,6 +147,8 @@
       "slot": "midgar-04",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/tailscode.webp?v=06ac7f5e",
+      "turn": "https://midgarcorp.cc/portal/tailscode-turn.webp?v=39896bfd",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/fe/be/d6/febed61d-b451-6af0-64c2-28e4caa17d70/01-lock-screen.png/320x480bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/20/bd/86/20bd86c6-01f6-5dc4-a0ac-39dc3949b73e/02-approve.png/320x480bb.jpg",
@@ -172,6 +181,8 @@
       "slot": "midgar-05",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/embr.webp?v=08f3f72c",
+      "turn": "https://midgarcorp.cc/portal/embr-turn.webp?v=a47d28e1",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/87/ca/81/87ca81dd-6e6b-3610-58a2-222cdaff14e6/01-01.png/800x1738bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/ab/e2/93/abe29312-2390-26ab-8873-183c650effee/02-02.png/800x1738bb.jpg",
@@ -206,6 +217,8 @@
       "slot": "midgar-06",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/psybeam.webp?v=3ec26fc8",
+      "turn": "https://midgarcorp.cc/portal/psybeam-turn.webp?v=ac652e82",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/83/1c/da/831cda61-ef2f-b621-7df2-cd45ad938be9/01.png/800x1738bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/08/9d/e8/089de814-93b0-eece-7d4e-5a777705694f/02.png/800x1738bb.jpg",
@@ -239,6 +252,8 @@
       "slot": "midgar-07",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/payday.webp?v=75862697",
+      "turn": "https://midgarcorp.cc/portal/payday-turn.webp?v=9cf9a8ea",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/90/ca/ea/90caea38-904e-1af6-d44d-6441439db704/dashboard.png/800x1738bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e2/d5/15/e2d515ad-ef8b-533b-b053-c0501255267b/editor.png/800x1738bb.jpg",
@@ -273,6 +288,8 @@
       "slot": "midgar-08",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/psywave.webp?v=a47640e7",
+      "turn": "https://midgarcorp.cc/portal/psywave-turn.webp?v=a772edfb",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/9f/30/0a/9f300a10-cf25-a8fe-5bcc-803ebfa904bc/iphone_1_result.png/800x1738bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/28/c1/54/28c15414-0cca-7aa5-5e31-7a0c12492dc4/iphone_2_create.png/800x1738bb.jpg",
@@ -305,6 +322,8 @@
       "slot": "midgar-09",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/pixiepocket.webp?v=bf84c51d",
+      "turn": "https://midgarcorp.cc/portal/pixiepocket-turn.webp?v=08af9723",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e8/16/9a/e8169a41-7e0a-9015-b008-0f7cfd2ddd0f/framed_iphone_create.png/800x1738bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/64/bd/52/64bd52b5-7ab7-986b-74e7-a41d1ef66cc7/framed_iphone_edit.png/800x1738bb.jpg",
@@ -337,6 +356,8 @@
       "slot": "midgar-10",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/doublekick.webp?v=65ac9546",
+      "turn": "https://midgarcorp.cc/portal/doublekick-turn.webp?v=93ae0a2a",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/4c/93/a9/4c93a9b5-b44a-cf46-acac-28bf72b93e34/doublekick_1.png/800x1738bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/15/af/e0/15afe0f8-b793-77a2-0888-ebceb7b475bb/doublekick_2.png/800x1738bb.jpg",
@@ -371,6 +392,8 @@
       "slot": "midgar-11",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/dreameater.webp?v=bbca60fd",
+      "turn": "https://midgarcorp.cc/portal/dreameater-turn.webp?v=058aa28e",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/8d/0c/86/8d0c868c-e712-8be0-07b8-094c7c0815cd/dreameater_iphone_1_interpret.png/800x1738bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a6/8f/c1/a68fc17e-5e3d-0a6e-1eb8-cef81ef64375/dreameater_iphone_2_home.png/800x1738bb.jpg",
@@ -403,6 +426,8 @@
       "slot": "midgar-13",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/appofthedead.webp?v=72ba7b87",
+      "turn": "https://midgarcorp.cc/portal/appofthedead-turn.webp?v=5ab3df3d",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/13/1e/cc/131eccad-a7ce-c3c0-8ee6-3ccc235ef058/cap_1_hero.png/800x1738bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/86/b2/cd/86b2cd1f-119c-2964-78e3-8a226345e342/cap_2_home.png/800x1738bb.jpg",
@@ -437,6 +462,8 @@
       "slot": "midgar-14",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/masterofinventory.webp?v=2e1b42b3",
+      "turn": "https://midgarcorp.cc/portal/masterofinventory-turn.webp?v=79e4787a",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8b/0a/39/8b0a3914-7d14-e7df-3675-8b005d4332b1/01-items.png/800x1738bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/58/84/2b/58842be5-4b1c-283f-45b4-b870a79bfba5/02-detail.png/800x1738bb.jpg",
@@ -471,6 +498,8 @@
       "slot": "midgar-15",
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/helia.webp?v=9dff2009",
+      "turn": "https://midgarcorp.cc/portal/helia-turn.webp?v=7bc3d7f4",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/cc/36/91/cc3691fb-76b4-06d5-3632-d881f3aea8e3/01_hero.png/800x1738bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/07/2b/36/072b363c-913c-84fc-353a-e332eb5d3756/02_enough.png/800x1738bb.jpg",
@@ -505,6 +534,8 @@
       "slot": "midgar-16",
       "status": "staged",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/flaccy.webp?v=3a0901e7",
+      "turn": "https://midgarcorp.cc/portal/flaccy-turn.webp?v=0c91b261",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/8a/d6/3b/8ad63bfa-ea2a-b5ba-2217-6aa4c51d43f2/1-nowplaying.png/800x500bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d1/48/33/d14833e7-7d13-e3d3-92d1-4b20fbb6c986/2-albums.png/800x500bb.jpg",
@@ -540,6 +571,8 @@
       "order": 16,
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/crucible.webp?v=5c682528",
+      "turn": "https://midgarcorp.cc/portal/crucible-turn.webp?v=0570d68e",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e1/e8/6c/e1e86c3b-4f79-0a0e-7513-e0cc8b468855/01.png/320x480bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/94/41/f0/9441f013-b124-357d-f8f5-c40edd092dc3/02.png/320x480bb.jpg",
@@ -574,6 +607,8 @@
       "order": 17,
       "status": "live",
       "icon": null,
+      "solid": "https://midgarcorp.cc/portal/livingdex.webp?v=1a6be165",
+      "turn": "https://midgarcorp.cc/portal/livingdex-turn.webp?v=a3e373e2",
       "screenshots": [
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d3/96/46/d39646f4-795a-3a5a-197e-dfb3dac14faf/1-field.png/320x480bb.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/7a/b7/e4/7ab7e42a-a35b-3eb3-0a00-b398bad3869e/2-starter.png/320x480bb.jpg",

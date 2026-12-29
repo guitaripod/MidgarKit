@@ -117,19 +117,15 @@ func midgarLoadImage(_ url: URL?, maxPixel: CGFloat, scale: CGFloat) async -> Mi
     return await MidgarImageLoader.load(url, maxPixel: maxPixel, scale: scale)
 }
 
-/// Loads a bundled fallback icon shipped with the package (used for apps not yet on the store
-/// index). Reads and decodes off the main thread — this is synchronous file I/O.
-func midgarBundledIcon(_ appId: String, maxPixel: CGFloat, scale: CGFloat) async -> MidgarImage? {
-    guard let url = Bundle.module.url(
-        forResource: appId, withExtension: "png", subdirectory: "fallback-icons")
-    else { return nil }
+/// Reads a picture from disk and decodes it off the main thread, no larger than `maxPixel` points on its longest edge.
+func midgarReadCGImage(_ url: URL, maxPixel: CGFloat, scale: CGFloat) async -> CGImage? {
     let boxed = await Task.detached(priority: .userInitiated) { () -> MidgarImageBox? in
         guard let data = try? Data(contentsOf: url),
               let image = midgarDownsample(data, maxPixel: maxPixel, scale: scale)
         else { return nil }
         return MidgarImageBox(image: image)
     }.value
-    return boxed?.image
+    return boxed.flatMap { midgarCGImage(of: $0.image) }
 }
 
 /// Parses a hex color string into sRGB components in `0...1`. Free function so it can be unit-tested
@@ -174,10 +170,5 @@ func midgarCGImage(of image: MidgarImage) -> CGImage? {
 @MainActor
 func midgarLoadCGImage(_ url: URL?, maxPixel: CGFloat, scale: CGFloat) async -> CGImage? {
     guard let image = await midgarLoadImage(url, maxPixel: maxPixel, scale: scale) else { return nil }
-    return midgarCGImage(of: image)
-}
-
-func midgarBundledCGImage(_ appId: String, maxPixel: CGFloat, scale: CGFloat) async -> CGImage? {
-    guard let image = await midgarBundledIcon(appId, maxPixel: maxPixel, scale: scale) else { return nil }
     return midgarCGImage(of: image)
 }

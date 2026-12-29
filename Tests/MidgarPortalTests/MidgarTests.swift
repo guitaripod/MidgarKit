@@ -21,18 +21,39 @@ final class MidgarTests: XCTestCase {
         }
     }
 
-    func testEveryBundledAppHasAFallbackIcon() async {
-        for entry in CatalogService.bundledCatalog() {
-            let icon = await midgarBundledIcon(entry.appId, maxPixel: 60, scale: 2)
-            XCTAssertNotNil(icon, "Missing bundled icon for \(entry.bundleId)")
+    @MainActor
+    func testEveryAppShipsWithItsSolidModel() async {
+        for app in CatalogService.bundledApps() {
+            let picture = await PortalPictures.shipped(app, maxPixel: 60, scale: 2)
+            XCTAssertEqual(picture?.isSolid, true, "No model of \(app.bundleId) in Resources/icons")
+            XCTAssertNotNil(app.turnURL, "\(app.bundleId) has no sheet to turn on")
+            XCTAssertTrue(PortalPictures.isShippedTheNewest(of: app))
         }
+    }
+
+    @MainActor
+    func testAnAppWithoutAModelShipsWithNoPictureAndAsksForNone() async {
+        var shown = 0
+        await PortalPictures.load(makeApp(id: "0"), maxPixel: 60, scale: 2, fromNetwork: false) { _ in shown += 1 }
+        XCTAssertEqual(shown, 0)
+    }
+
+    func testACatalogKeptByAnOlderVersionStillReads() throws {
+        let app = try XCTUnwrap(CatalogService.bundledApps().first)
+        var kept = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(app)) as? [String: Any])
+        XCTAssertNotNil(kept.removeValue(forKey: "solidURL"))
+        XCTAssertNotNil(kept.removeValue(forKey: "turnURL"))
+        let read = try JSONDecoder().decode(MidgarApp.self, from: JSONSerialization.data(withJSONObject: kept))
+        XCTAssertEqual(read.appId, app.appId)
+        XCTAssertNil(read.solidURL)
+        XCTAssertNotNil(CatalogService.shippedTurn(read.bundleId))
     }
 
     func testBundledAppsAreAllVisibleAndMergeEveryField() {
         let apps = CatalogService.bundledApps()
         XCTAssertEqual(apps.count, 16)
         let flaccy = apps.first { $0.bundleId == "com.midgarcorp.flaccy" }
-        XCTAssertEqual(flaccy?.platforms, [.ios, .mac])
+        XCTAssertEqual(flaccy?.platforms, [.ios, .mac, .tvos])
         XCTAssertEqual(flaccy?.family, "flaccy")
         XCTAssertFalse(apps.contains { $0.bundleId == "com.midgarcorp.flaccy.mac" }, "The old Mac app has left the App Store, so nobody is sent to its page")
     }
@@ -48,11 +69,11 @@ final class MidgarTests: XCTestCase {
         XCTAssertTrue(entries.contains { $0.featured == true })
     }
 
-    func testBundledIconIsDownsampledToTheRequestedSize() async {
-        let icon = await midgarBundledIcon("6779927672", maxPixel: 60, scale: 2)
-        let longestEdge = max(icon?.size.width ?? 0, icon?.size.height ?? 0)
-        XCTAssertGreaterThan(longestEdge, 0)
-        XCTAssertLessThanOrEqual(longestEdge, 60, "Icon should be downsampled to the target size")
+    @MainActor
+    func testAShippedModelIsReadNoLargerThanItIsShown() async throws {
+        let app = try XCTUnwrap(CatalogService.bundledApps().first)
+        let picture = await PortalPictures.shipped(app, maxPixel: 60, scale: 2)
+        XCTAssertEqual(picture?.image.width, 120)
     }
 
     func testOrderingPutsFeaturedFirstThenByOrder() {

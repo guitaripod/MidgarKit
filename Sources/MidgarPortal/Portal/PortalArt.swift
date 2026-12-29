@@ -86,9 +86,26 @@ enum PortalArt {
         )
     }
 
-    /// An app icon cut to a disc: dark accent-tinted base, the artwork, a soft top gloss, an inner
-    /// edge shadow and a thin lit rim. `zoom` enlarges artwork that carries its own padding.
-    static func circularIcon(
+    /// How much of its cell an icon fills, which leaves it the air its solid model has around it.
+    static let iconShare: CGFloat = 2 / 2.08
+
+    /// The outline of an app's icon, the same curve its solid model is cut along.
+    static func iconOutline(in rect: CGRect) -> CGPath {
+        let path = CGMutablePath()
+        let corners = 180
+        let points = (0..<corners).map { corner -> CGPoint in
+            let angle = CGFloat(corner) / CGFloat(corners) * 2 * .pi
+            let away = 0.5 / pow(pow(abs(cos(angle)), 5) + pow(abs(sin(angle)), 5), 0.2)
+            return CGPoint(x: rect.midX + rect.width * away * cos(angle), y: rect.midY + rect.height * away * sin(angle))
+        }
+        path.addLines(between: points)
+        path.closeSubpath()
+        return path
+    }
+
+    /// A tile for an app that has no solid model yet: its flat artwork, or its monogram, with a soft top gloss and a thin
+    /// lit rim. `zoom` enlarges artwork that carries its own padding.
+    static func flatTile(
         source: CGImage?,
         diameter: CGFloat,
         scale: CGFloat,
@@ -97,23 +114,21 @@ enum PortalArt {
         zoom: CGFloat
     ) -> CGImage? {
         render(size: CGSize(width: diameter, height: diameter), scale: scale) { ctx, size in
-            let rect = CGRect(origin: .zero, size: size)
-            let disc = rect.insetBy(dx: 0.5, dy: 0.5)
+            let side = diameter * iconShare
+            let rect = CGRect(x: (diameter - side) / 2, y: (diameter - side) / 2, width: side, height: side)
+            let outline = iconOutline(in: rect)
             ctx.saveGState()
-            ctx.addEllipse(in: disc)
+            ctx.addPath(outline)
             ctx.clip()
             fillBase(ctx, rect: rect, accent: accent)
             if let source {
-                let side = diameter * zoom
-                let artwork = CGRect(x: (diameter - side) / 2, y: (diameter - side) / 2, width: side, height: side)
-                ctx.draw(source, in: artwork)
+                ctx.draw(source, in: rect.insetBy(dx: side * (1 - zoom) / 2, dy: side * (1 - zoom) / 2))
             } else {
                 drawMonogram(ctx, text: monogram, in: rect)
             }
             drawGloss(ctx, rect: rect)
-            drawEdgeShade(ctx, rect: rect)
             ctx.restoreGState()
-            drawRim(ctx, disc: disc, diameter: diameter)
+            drawRim(ctx, outline: outline, in: rect)
         }
     }
 
@@ -137,32 +152,14 @@ enum PortalArt {
         )
     }
 
-    private static func drawEdgeShade(_ ctx: CGContext, rect: CGRect) {
-        guard let shade = gradient(
-            [PortalColor(r: 0, g: 0, b: 0, a: 0), PortalColor(r: 0, g: 0, b: 0, a: 0.38)],
-            locations: [0.78, 1]
-        ) else { return }
-        ctx.drawRadialGradient(
-            shade,
-            startCenter: CGPoint(x: rect.midX, y: rect.midY), startRadius: 0,
-            endCenter: CGPoint(x: rect.midX, y: rect.midY), endRadius: rect.width / 2,
-            options: []
-        )
-    }
-
-    private static func drawRim(_ ctx: CGContext, disc: CGRect, diameter: CGFloat) {
+    private static func drawRim(_ ctx: CGContext, outline: CGPath, in rect: CGRect) {
         guard let rim = gradient([PortalColor.white.withAlpha(0.7), PortalColor.white.withAlpha(0.08)]) else { return }
         ctx.saveGState()
-        ctx.setLineWidth(max(1, diameter * 0.012))
-        ctx.addEllipse(in: disc.insetBy(dx: 0.4, dy: 0.4))
+        ctx.setLineWidth(max(1, rect.width * 0.012))
+        ctx.addPath(outline)
         ctx.replacePathWithStrokedPath()
         ctx.clip()
-        ctx.drawLinearGradient(
-            rim,
-            start: CGPoint(x: disc.minX, y: disc.maxY),
-            end: CGPoint(x: disc.maxX, y: disc.minY),
-            options: []
-        )
+        ctx.drawLinearGradient(rim, start: CGPoint(x: rect.minX, y: rect.maxY), end: CGPoint(x: rect.maxX, y: rect.minY), options: [])
         ctx.restoreGState()
     }
 
@@ -182,60 +179,6 @@ enum PortalArt {
             y: rect.midY - bounds.midY
         )
         CTLineDraw(line, ctx)
-    }
-
-    /// The Midgar mark: seven rounded hexagons in a honeycomb flower on a deep disc.
-    static func coreEmblem(diameter: CGFloat, scale: CGFloat, tint: PortalColor) -> CGImage? {
-        render(size: CGSize(width: diameter, height: diameter), scale: scale) { ctx, size in
-            let rect = CGRect(origin: .zero, size: size)
-            ctx.saveGState()
-            ctx.addEllipse(in: rect.insetBy(dx: 0.5, dy: 0.5))
-            ctx.clip()
-            if let base = gradient([tint.darkened(0.55), PortalColor.space.mixed(with: tint, 0.12)]) {
-                ctx.drawRadialGradient(
-                    base,
-                    startCenter: CGPoint(x: rect.midX, y: rect.midY + diameter * 0.12), startRadius: 0,
-                    endCenter: CGPoint(x: rect.midX, y: rect.midY), endRadius: diameter * 0.62,
-                    options: [.drawsAfterEndLocation]
-                )
-            }
-            drawHoneycomb(ctx, rect: rect, tint: tint)
-            drawEdgeShade(ctx, rect: rect)
-            ctx.restoreGState()
-            drawRim(ctx, disc: rect.insetBy(dx: 0.5, dy: 0.5), diameter: diameter)
-        }
-    }
-
-    private static func drawHoneycomb(_ ctx: CGContext, rect: CGRect, tint: PortalColor) {
-        let circumradius = rect.width * 0.135
-        let spacing = circumradius * 1.7320508 * 1.1
-        let centre = CGPoint(x: rect.midX, y: rect.midY)
-        var centres = [centre]
-        for step in 0..<6 {
-            let angle = CGFloat(step) * .pi / 3
-            centres.append(CGPoint(x: centre.x + spacing * cos(angle), y: centre.y + spacing * sin(angle)))
-        }
-        for (index, point) in centres.enumerated() {
-            let isCentre = index == 0
-            let fill = isCentre ? PortalColor.white.withAlpha(0.96) : tint.lightened(0.55).withAlpha(0.5)
-            ctx.setFillColor(fill.cgColor)
-            ctx.setStrokeColor(fill.cgColor)
-            ctx.setLineWidth(circumradius * 0.2)
-            ctx.setLineJoin(.round)
-            ctx.addPath(hexagon(center: point, circumradius: circumradius * 0.86))
-            ctx.drawPath(using: .fillStroke)
-        }
-    }
-
-    static func hexagon(center: CGPoint, circumradius: CGFloat) -> CGPath {
-        let path = CGMutablePath()
-        for corner in 0..<6 {
-            let angle = CGFloat.pi / 6 + CGFloat(corner) * .pi / 3
-            let point = CGPoint(x: center.x + circumradius * cos(angle), y: center.y + circumradius * sin(angle))
-            if corner == 0 { path.move(to: point) } else { path.addLine(to: point) }
-        }
-        path.closeSubpath()
-        return path
     }
 
     /// A green disc with a white tick, shown on apps that are already installed.
@@ -308,23 +251,15 @@ extension PortalArt {
         }
     }
 
-    /// A stroked circle of `radius` centred in a square of `side` points, optionally dashed.
-    static func ring(
-        side: CGFloat,
-        radius: CGFloat,
-        lineWidth: CGFloat,
-        scale: CGFloat,
-        color: PortalColor,
-        dash: [CGFloat] = []
-    ) -> CGImage? {
+    /// The dotted outline around the icon of the app the person is in.
+    static func hostOutline(side: CGFloat, inset: CGFloat, scale: CGFloat) -> CGImage? {
         render(size: CGSize(width: side, height: side), scale: scale) { ctx, size in
-            ctx.setStrokeColor(color.cgColor)
-            ctx.setLineWidth(lineWidth)
+            ctx.setStrokeColor(PortalColor.white.withAlpha(0.7).cgColor)
+            ctx.setLineWidth(1.6)
             ctx.setLineCap(.round)
-            if !dash.isEmpty { ctx.setLineDash(phase: 0, lengths: dash) }
-            ctx.strokeEllipse(in: CGRect(
-                x: size.width / 2 - radius, y: size.height / 2 - radius, width: radius * 2, height: radius * 2
-            ))
+            ctx.setLineDash(phase: 0, lengths: [3, 6])
+            ctx.addPath(iconOutline(in: CGRect(origin: .zero, size: size).insetBy(dx: inset, dy: inset)))
+            ctx.strokePath()
         }
     }
 

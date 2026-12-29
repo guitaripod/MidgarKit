@@ -227,16 +227,7 @@ final class PortalCanvasView: UIView {
     private func loadArtwork(for ranked: [MidgarApp]) {
         let pixels = max(controller.renderer.baseDiameter, 120)
         let scale = traitCollection.displayScale
-        for app in ranked {
-            Task { @MainActor [weak self] in
-                if let fallback = await midgarBundledCGImage(app.appId, maxPixel: pixels, scale: scale) {
-                    self?.controller.setArtwork(fallback, forApp: app.appId)
-                }
-                if let remote = await midgarLoadCGImage(app.iconURL, maxPixel: pixels, scale: scale) {
-                    self?.controller.setArtwork(remote, forApp: app.appId)
-                }
-            }
-        }
+        PortalPictures.load(ranked, maxPixel: pixels, scale: scale) { [weak self] in self?.controller.setPicture($0, forApp: $1) }
     }
 
     private func rebuildAccessibility() {

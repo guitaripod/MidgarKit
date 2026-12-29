@@ -23,6 +23,9 @@ struct CatalogEntry: Codable {
     let featured: Bool?
     let order: Int?
     let icon: URL?
+    /// Where the picture of the app's solid model and the sheet it turns on are served. An app that has no model yet has neither.
+    let solid: URL?
+    let turn: URL?
     let screenshots: [URL]?
     let platforms: [MidgarPlatform]?
     let topics: [String]?

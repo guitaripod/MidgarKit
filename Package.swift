@@ -79,7 +79,7 @@ let package = Package(
             dependencies: ["MidgarCore", "MidgarOffers", "MidgarOffersUI", "MidgarStage", "MidgarUI"],
             resources: xtoolStrings + [
                 .process("Resources/catalog.fallback.json"),
-                .copy("Resources/fallback-icons"),
+                .copy("Resources/icons"),
                 .copy("PrivacyInfo.xcprivacy")
             ]
         ),

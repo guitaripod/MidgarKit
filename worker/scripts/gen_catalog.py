@@ -1,4 +1,4 @@
-"""Generates worker/catalog.json, the bundled fallback catalog and fallback icons.
+"""Generates worker/catalog.json, the bundled fallback catalog and the bundled icons.
 
 Reads worker/catalog.meta.json for editorial metadata, looks every app up once on the iTunes lookup API, and merges the live data into the existing worker/catalog.json entries. Run with `python3 -I worker/scripts/gen_catalog.py`; pass `--check` to report whether any output would change (ignoring updatedAt) without writing anything.
 """
@@ -7,6 +7,7 @@ import argparse
 import collections
 import copy
 import datetime
+import hashlib
 import io
 import json
 import pathlib
@@ -22,7 +23,10 @@ WORKER_DIR = ROOT / "worker"
 CATALOG_PATH = WORKER_DIR / "catalog.json"
 META_PATH = WORKER_DIR / "catalog.meta.json"
 FALLBACK_PATH = ROOT / "Sources" / "MidgarPortal" / "Resources" / "catalog.fallback.json"
-ICON_DIR = ROOT / "Sources" / "MidgarPortal" / "Resources" / "fallback-icons"
+ICON_DIR = ROOT / "Sources" / "MidgarPortal" / "Resources" / "icons"
+MARK_NAME = "midgar.webp"
+SOLID_DIR = ROOT.parents[1] / "web" / "midgarcorp" / "public" / "portal"
+SOLID_URL = "https://midgarcorp.cc/portal/{}?v={}"
 
 LOOKUP_URL = "https://itunes.apple.com/lookup"
 LOOKUP_KINDS = ("software", "mac-software")
@@ -59,6 +63,8 @@ APP_KEY_ORDER = (
     "slot",
     "status",
     "icon",
+    "solid",
+    "turn",
     "screenshots",
 )
 DOCUMENT_KEY_ORDER = ("version", "updatedAt", "developer", "apps")
@@ -138,6 +144,17 @@ def utc_now():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def solid_file(app, suffix=""):
+    """Returns the picture `tools/icons/build.py portal` rendered for an app, or None for an app that has no model yet."""
+    path = SOLID_DIR / "{}{}.webp".format((app.get("slug") or "").replace("-", ""), suffix)
+    return path if app.get("slug") and path.exists() else None
+
+
+def solid_url(path):
+    """Returns the address the site serves a picture at, which changes with the picture."""
+    return SOLID_URL.format(path.name, hashlib.sha256(path.read_bytes()).hexdigest()[:8]) if path else None
+
+
 def merge_app(meta_app, existing, live):
     """Combines meta, the existing catalog entry and live iTunes data for one app.
 
@@ -153,6 +170,8 @@ def merge_app(meta_app, existing, live):
     if not merged.get("screenshots"):
         merged["screenshots"] = list(live.get("screenshotUrls") or [])[:SCREENSHOT_LIMIT]
     merged["icon"] = None
+    merged["solid"] = solid_url(solid_file(meta_app))
+    merged["turn"] = solid_url(solid_file(meta_app, "-turn"))
     merged["status"] = STATUS_LIVE if live else STATUS_STAGED
     return merged
 
@@ -300,10 +319,14 @@ def render_icon(Image, data):
 
 
 def build_icons(Image, meta, live_by_id):
-    """Downloads and renders the icon of every live app, keyed by its destination path."""
+    """Returns the icon of every live app, keyed by its destination path: its solid model, or the App Store's flat artwork while it has none."""
     icons = {}
     for meta_app in meta["apps"]:
         app_id = str(meta_app["appId"])
+        solid = solid_file(meta_app)
+        if solid:
+            icons[ICON_DIR / "{}.webp".format(meta_app["slug"])] = solid.read_bytes()
+            continue
         live = live_by_id.get(app_id)
         if live is None:
             continue
@@ -325,6 +348,11 @@ def json_changed(path, document):
     return render_json(without_timestamp(previous)) != render_json(without_timestamp(document))
 
 
+def stale_icons(icons):
+    """Returns the bundled icons no app of the catalog uses any more."""
+    return [path for path in sorted(ICON_DIR.glob("*")) if path not in icons and path.name != MARK_NAME]
+
+
 def icon_changed(path, data):
     """Reports whether the icon file on disk differs from the rendered bytes."""
     return not path.exists() or path.read_bytes() != data
@@ -341,15 +369,21 @@ def check_outputs(json_outputs, icons):
         is_changed = icon_changed(path, data)
         changed += is_changed
         print("{} {}".format("CHANGED" if is_changed else "UNCHANGED", path))
+    for path in stale_icons(icons):
+        changed += 1
+        print("STALE {}".format(path))
     return changed
 
 
 def write_outputs(json_outputs, icons):
-    """Writes the JSON documents and the fallback icons to disk."""
+    """Writes the JSON documents and the bundled icons to disk."""
     for path, document in json_outputs:
         path.write_text(render_json(document), encoding="utf-8")
         print("WROTE {}".format(path))
     ICON_DIR.mkdir(parents=True, exist_ok=True)
+    for path in stale_icons(icons):
+        path.unlink()
+        print("REMOVED {}".format(path))
     for path, data in icons.items():
         path.write_bytes(data)
         print("WROTE {}".format(path))
@@ -357,7 +391,7 @@ def write_outputs(json_outputs, icons):
 
 def parse_arguments(argv):
     """Parses the command line flags."""
-    parser = argparse.ArgumentParser(description="Generate worker/catalog.json, the fallback catalog and fallback icons.")
+    parser = argparse.ArgumentParser(description="Generate worker/catalog.json, the fallback catalog and the bundled icons.")
     parser.add_argument(
         "--check",
         action="store_true",

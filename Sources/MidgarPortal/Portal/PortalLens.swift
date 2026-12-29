@@ -15,6 +15,7 @@ struct PortalLens: Sendable {
     var compression: CGFloat = 0.8
     var falloff: CGFloat = 0.85
     var falloffPower: CGFloat = 1.55
+    var maximumLean: CGFloat = 0.62
 
     func project(_ offset: CGPoint) -> PortalProjection {
         guard halfExtent.width > 0, halfExtent.height > 0 else { return PortalProjection(point: offset, scale: 1) }
@@ -29,6 +30,15 @@ struct PortalLens: Sendable {
             scale: scale(atNormalizedDistance: distance)
         )
     }
+
+    /// How far a cell drawn `point` away from the middle leans, in radians: to the right and downward, as if all cells lay
+    /// on a ball that faces the person where they are nearest.
+    func lean(at point: CGPoint) -> CGVector {
+        guard halfExtent.width > 0, halfExtent.height > 0 else { return .zero }
+        return CGVector(dx: maximumLean * clamped(point.x / halfExtent.width), dy: maximumLean * clamped(point.y / halfExtent.height))
+    }
+
+    private func clamped(_ share: CGFloat) -> CGFloat { max(-1, min(1, share)) }
 
     func scale(atNormalizedDistance distance: CGFloat) -> CGFloat {
         max(minimumScale, 1 / (1 + falloff * pow(distance, falloffPower)))
