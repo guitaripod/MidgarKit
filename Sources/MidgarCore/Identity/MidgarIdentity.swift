@@ -27,6 +27,8 @@ public actor MidgarIdentity {
     /// Whether the access token an earlier run stored may still be used. False once a token was dropped in this run, since the stored one is the same.
     private(set) var mayCarryOver = true
     var attestationFailedThisProcess = false
+    /// The service's word that it does not know this build, which no later try in this run changes.
+    private var refusal: (any Error)?
     private var flight: Task<Result<LiveSession, any Error>, Never>?
 
     /// - Parameters:
@@ -165,6 +167,9 @@ public actor MidgarIdentity {
         if let cached, cached.isFresh(at: clock(), margin: Self.refreshMargin) {
             return cached
         }
+        if let refusal {
+            throw refusal
+        }
         if let flight {
             return try await flight.value.get()
         }
@@ -183,10 +188,21 @@ public actor MidgarIdentity {
         } catch {
             log.warning("identity: no session (\(Self.failureKind(error)))")
             reportFault(error)
+            if Self.doesNotKnowThisBuild(error) {
+                refusal = error
+            }
             result = .failure(error)
         }
         flight = nil
         return result
+    }
+
+    /// Whether the service refused because the registry does not hold this bundle ID, or not for this app, as with a test copy under a bundle ID of its own. Such an app asked for an identity with every call it made, and one copy came to 547 refusals in a day.
+    private static func doesNotKnowThisBuild(_ error: any Error) -> Bool {
+        guard case MidgarIdentityError.http(let http) = error, let code = http.serverCode else {
+            return false
+        }
+        return ["unknown_bundle_id", "app_mismatch", "unknown_app_id"].contains(code)
     }
 
     /// The case of a failed session flow for the log: the identity error's case with the HTTP status class or server code, never a message, token or ID.

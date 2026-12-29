@@ -45,6 +45,30 @@ private func mintReply(_ id: String = "id-minted", tier: String = "unverified", 
         #expect(try await harness.identity.tier == .appAttest)
     }
 
+    @Test(arguments: ["unknown_bundle_id", "app_mismatch", "unknown_app_id"])
+    func aBuildTheServiceDoesNotKnowAsksOnceARun(code: String) async throws {
+        let harness = try IdentityHarness()
+        harness.enqueue(.json(400, errorJSON(code)), mintReply())
+
+        for _ in 1...3 {
+            let error = await thrownIdentityError { try await harness.identity.accessToken() }
+            #expect(error == .http(.server(status: 400, code: code, message: "m")))
+        }
+        #expect(harness.paths == ["POST /v1/identity/mint/unverified"])
+
+        #expect(try await harness.restarted().accessToken() == freshToken())
+        #expect(harness.paths.count == 2)
+    }
+
+    @Test func anOutageIsAskedAboutAgain() async throws {
+        let harness = try IdentityHarness()
+        harness.enqueue(.json(503, errorJSON("unavailable")), mintReply())
+
+        #expect(await thrownIdentityError { try await harness.identity.accessToken() } != nil)
+
+        #expect(try await harness.identity.accessToken() == freshToken())
+    }
+
     @Test func unsupportedErrorFromAppAttestFallsBackToUnverifiedMint() async throws {
         let harness = try IdentityHarness(attested: true)
         harness.attestation.failGenerate(with: .unsupported)
