@@ -7,7 +7,8 @@ extension MidgarSidebar {
     /// Does what `MIDGAR_SIDEBAR` asks of a debug launch, two seconds after the panel is first built, so the sidebar can
     /// be seen and timed on a real device with no hand on it: `open`, `peek` (the first look, without using it up), `end`
     /// (open and scrolled to its end), `drag` (pulled open and pushed shut the way a finger would, with the frames of
-    /// each logged as `Sidebar drag:`), or an item's id (opened, then that item followed as a tap would). `open` and
+    /// each logged as `Sidebar drag:`), `spin` (opened, and its solid icon turned and thrown three times, each harder, logged
+    /// the same way), or an item's id (opened, then that item followed as a tap would). `open` and
     /// `end` also log what VoiceOver reads in the panel then on screen, as `Sidebar reads:`.
     func runDebugRequest() {
         guard let request = MidgarSidebarConfiguration.debugRequest, !debugRequestRan else { return }
@@ -35,6 +36,8 @@ extension MidgarSidebar {
                 MidgarLog.notice("Sidebar reads: \(debugSpokenLabels().joined(separator: " | "))", category: .ui)
             case "drag":
                 await debugDragBothWays()
+            case "spin":
+                await debugSpin()
             default:
                 open()
                 try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(1.2)))
@@ -54,6 +57,44 @@ extension MidgarSidebar {
             try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(1.6)))
             _ = debugDrag(open: false, over: 0.3, round: round)
             try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(1.4)))
+        }
+    }
+
+    /// Opens the panel and, once the icon has turned by itself, spins it the way a finger would, three times and harder each
+    /// time.
+    private func debugSpin() async {
+        open()
+        try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(3)))
+        for (round, velocity) in [300, 900, 3_000].enumerated() {
+            guard let icon = overlay?.panel.debugIcon else {
+                MidgarLog.notice("Sidebar: no solid icon to spin", category: .ui)
+                return
+            }
+            debugSpin(icon, at: CGFloat(velocity), round: round + 1)
+            try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(3.5)))
+        }
+    }
+
+    private func debugSpin(_ icon: MidgarSidebarIconView, at velocity: CGFloat, round: Int) {
+        icon.expectFinger()
+        icon.take()
+        let began = CACurrentMediaTime()
+        let stretched = MidgarFilmPace.stretched(0.5)
+        let probe = MidgarSidebarDragProbe(name: "spin \(round)")
+        self.probe = probe
+        probe.start(on: host?.view.window?.windowScene?.screen) { [weak self] probe in
+            switch probe.phase {
+            case .drag:
+                let share = min((CACurrentMediaTime() - began) / stretched, 1)
+                icon.drag(by: icon.bounds.width * 1.5 * CGFloat(share * share))
+                guard share >= 1 else { return }
+                probe.phase = .spring
+                icon.letGo(at: velocity)
+            case .spring:
+                guard !icon.isTurning else { return }
+                probe.finish()
+                self?.probe = nil
+            }
         }
     }
 

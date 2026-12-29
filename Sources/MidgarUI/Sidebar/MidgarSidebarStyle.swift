@@ -78,8 +78,10 @@ enum MidgarSidebarStyle {
     static let iconPressed: CGFloat = 0.94
     static let iconTurn: TimeInterval = 1.2
     static let iconSettle: TimeInterval = 0.7
-    /// How many seconds of its speed at letting go the icon spins on for.
-    static let iconThrow = 0.22
+    /// How much longer than `iconSettle` the hardest throw spins on.
+    static let iconSpinsOn: TimeInterval = 1.3
+    /// The most half turns a second it is thrown at. Faster, a 60 Hz screen would show it turning backwards.
+    static let iconFastest = 24.0
     static let iconWelcomeEvery = Duration.seconds(60)
     static let iconSheetStays = Duration.seconds(5)
     static let pressedAlpha: CGFloat = 0.55

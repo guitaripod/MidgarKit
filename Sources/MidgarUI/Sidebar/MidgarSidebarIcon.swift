@@ -74,6 +74,10 @@ final class MidgarSidebarIconView: UIView {
     private var unrolling: Task<Bool, Never>?
     private var rolling: Task<Void, Never>?
     private var held: Double?
+    private var ratchet: MidgarSidebarIconRatchet?
+
+    /// What the icon is felt through. A test listens in its place.
+    static var touch: any MidgarSidebarIconTouch = MidgarSidebarIconTaps.shared
 
     /// How far the icon has turned, in steps.
     private(set) var angle = 0.0
@@ -90,6 +94,7 @@ final class MidgarSidebarIconView: UIView {
     var panelShows = false {
         didSet {
             guard panelShows != oldValue, !panelShows else { return }
+            hush()
             rest()
             rollUp()
         }
@@ -114,6 +119,9 @@ final class MidgarSidebarIconView: UIView {
 
     /// Whether the icon is moving by itself.
     var isTurning: Bool { glide != nil }
+
+    /// How long the turn under way takes.
+    var turnLasts: TimeInterval { glide?.seconds ?? 0 }
 
     /// Whether the sheet is in memory.
     var isUnrolled: Bool { turning.layer.contents != nil }
@@ -143,6 +151,7 @@ final class MidgarSidebarIconView: UIView {
 
     /// A finger came down on the icon and may be about to drag it.
     func expectFinger() {
+        Self.touch.prepare()
         Task { [weak self] in
             guard let self, await unroll(), glide == nil, held == nil else { return }
             linger()
@@ -153,6 +162,8 @@ final class MidgarSidebarIconView: UIView {
     func take() {
         stop()
         held = angle
+        ratchet = MidgarSidebarIconRatchet(at: angle, time: CACurrentMediaTime())
+        Self.touch.play([MidgarSidebarIconFeel.grip])
         rolling?.cancel()
         Task { await unroll() }
     }
@@ -161,14 +172,22 @@ final class MidgarSidebarIconView: UIView {
     func drag(by distance: CGFloat) {
         guard let held else { return }
         show(held + Double(distance) * stepsPerPoint)
+        if let click = ratchet?.turn(to: angle, at: CACurrentMediaTime()) { Self.touch.play([click]) }
     }
 
-    /// The finger let go at `velocity` points a second: the icon spins on and comes to rest facing front.
+    /// The finger let go at `velocity` points a second: the icon spins on at that speed, the longer the
+    /// harder it was thrown, and comes to rest facing front.
     func letGo(at velocity: CGFloat) {
         guard held != nil else { return }
         held = nil
-        let thrown = Self.moves ? Double(velocity) * MidgarSidebarStyle.iconThrow * stepsPerPoint : 0
-        glide(to: MidgarSidebarIconTurn.facing(angle + thrown), over: MidgarSidebarStyle.iconSettle, ease: Self.slowAtTheEnd)
+        ratchet = nil
+        let fastest = MidgarSidebarStyle.iconFastest * Double(MidgarSidebarIconTurn.steps)
+        let speed = Self.moves ? min(max(Double(velocity) * stepsPerPoint, -fastest), fastest) : 0
+        let seconds = MidgarSidebarStyle.iconSettle + MidgarSidebarStyle.iconSpinsOn * abs(speed) / fastest
+        let end = MidgarSidebarIconTurn.facing(angle + speed * seconds / 3)
+        let start = angle
+        glide(to: end, over: seconds, ease: Self.slowAtTheEnd)
+        if isTurning { Self.touch.play(MidgarSidebarIconFeel.runDown(from: start, to: end, over: seconds)) }
     }
 
     /// A drag across the icon's own width turns it half way around.
@@ -224,6 +243,13 @@ final class MidgarSidebarIconView: UIView {
         glide = nil
     }
 
+    /// Ends what a throw has still to be felt of, once nobody sees it.
+    private func hush() {
+        ratchet = nil
+        guard held != nil || glide != nil else { return }
+        Self.touch.stop()
+    }
+
     /// Faces front, on the sharper still picture.
     private func rest() {
         stop()
@@ -275,6 +301,7 @@ final class MidgarSidebarIconView: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         guard window == nil else { return }
+        hush()
         rest()
         rollUp()
     }

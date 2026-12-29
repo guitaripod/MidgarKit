@@ -156,11 +156,86 @@ import UIKit
             icon.drag(by: icon.bounds.width)
             #expect(icon.angle == Self.steps)
             icon.letGo(at: 1_000)
-            icon.step(to: MidgarSidebarStyle.iconSettle * 0.95)
+            let lasts = icon.turnLasts
+            #expect(lasts > MidgarSidebarStyle.iconSettle)
+            icon.step(to: lasts * 0.95)
             #expect(icon.angle > Self.steps * 4)
-            icon.step(to: MidgarSidebarStyle.iconSettle)
+            icon.step(to: lasts)
             #expect(!icon.isTurning && icon.angle == 0)
         }
+    }
+
+    @Test func aThrowIsFeltUntilAFingerCatchesItOrThePanelShuts() async throws {
+        let felt = Felt()
+        MidgarSidebarIconView.touch = felt
+        defer { MidgarSidebarIconView.touch = MidgarSidebarIconTaps.shared }
+        try await withPanel { panel, head in
+            let icon = try #require(head.icon)
+            icon.expectFinger()
+            #expect(felt.prepared == 1)
+            icon.take()
+            #expect(felt.cues == [[MidgarSidebarIconFeel.grip]])
+            icon.drag(by: icon.bounds.width / 4)
+            #expect(felt.cues.count == 2 && felt.cues[1].count == 1)
+            icon.letGo(at: 1_000)
+            #expect(felt.cues.count == 3 && felt.cues[2].count > 10)
+            #expect((felt.cues[2].last?.start ?? 9) <= icon.turnLasts + 0.05)
+            icon.take()
+            #expect(felt.cues.count == 4 && felt.stopped == 0, "the grip takes the throw's place")
+            icon.letGo(at: 1_000)
+            panel.isShowing = false
+            #expect(felt.stopped == 1)
+        }
+    }
+
+    @Test func theTurnItMakesByItselfIsNotFelt() async throws {
+        let felt = Felt()
+        MidgarSidebarIconView.touch = felt
+        defer { MidgarSidebarIconView.touch = MidgarSidebarIconTaps.shared }
+        try await withPanel { panel, head in
+            let icon = try #require(head.icon)
+            panel.cameToRest()
+            #expect(try await wait { icon.isTurning })
+            #expect(felt.cues.isEmpty)
+        }
+    }
+
+    private final class Felt: MidgarSidebarIconTouch {
+        var prepared = 0
+        var stopped = 0
+        var cues: [[MidgarHapticBeat]] = []
+        func prepare() { prepared += 1 }
+        func play(_ beats: [MidgarHapticBeat]) { cues.append(beats) }
+        func stop() { stopped += 1 }
+    }
+
+    @Test(arguments: [(0.0, 72.0, 0.7), (18, 0, 0.7), (-40, -1_152, 2), (5, 864, 1.6), (71, 72, 0.7)])
+    func aRunDownSlowsAndEndsInItsPlace(_ start: Double, _ end: Double, _ seconds: Double) throws {
+        let beats = MidgarSidebarIconFeel.runDown(from: start, to: end, over: seconds)
+        let gaps = zip(beats, beats.dropFirst()).map { $1.start - $0.start }
+        #expect(gaps.allSatisfy { $0 >= MidgarSidebarIconFeel.closest - 0.000_1 }, "\(gaps)")
+        #expect(beats.allSatisfy { $0.start >= 0 && (0...1).contains($0.intensity) && (0...1).contains($0.sharpness) })
+        let thump = try #require(beats.dropLast().last)
+        #expect(thump.intensity == beats.map(\.intensity).max(), "nothing is heavier than the landing")
+        #expect((beats.last?.start ?? 9) <= seconds + 0.08)
+        #expect(MidgarSidebarIconFeel.runDown(from: 0, to: 0.5, over: 1).isEmpty)
+    }
+
+    @Test func aFingerFeelsEachNotchOnceAndAFaceHarder() {
+        var ratchet = MidgarSidebarIconRatchet(at: 0, time: 0)
+        var clicks: [MidgarHapticBeat] = []
+        for step in 1...144 { ratchet.turn(to: Double(step), at: Double(step) * 0.01).map { clicks.append($0) } }
+        #expect(clicks.count == 16)
+        #expect(clicks.enumerated().filter { $1.sharpness < 0.6 }.map(\.offset) == [7, 15], "\(clicks)")
+        for shiver in 1...20 { #expect(ratchet.turn(to: 144 + (shiver % 2 == 0 ? 2 : -2), at: 1.44 + Double(shiver) * 0.05) == nil) }
+        #expect(ratchet.turn(to: 135, at: 3) != nil)
+    }
+
+    @Test func aFaceThatPassesTooSoonToBeFeltIsMadeUpFor() {
+        var ratchet = MidgarSidebarIconRatchet(at: 54, time: 0)
+        #expect(ratchet.turn(to: 63, at: 0.1) != nil)
+        #expect(ratchet.turn(to: 73, at: 0.11) == nil)
+        #expect((ratchet.turn(to: 82, at: 0.14)?.sharpness ?? 0) < 0.71)
     }
 
     @Test func aFingerCatchesATurnUnderWay() async throws {

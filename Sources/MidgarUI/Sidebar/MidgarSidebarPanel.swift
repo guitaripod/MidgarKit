@@ -722,6 +722,9 @@ final class MidgarSidebarPanel: UIView {
     }
 
     #if DEBUG
+    /// The solid icon at the head, while it shows one.
+    var debugIcon: MidgarSidebarIconView? { header.icon }
+
     /// Scrolls the list to its end. A launch slowed for a recording (`MidgarFilmPace`) animates the way there itself,
     /// because a scroll view's own animation keeps life speed inside a slowed window, and eases out as a flick does.
     func debugScrollToEnd(animated: Bool = true) {
