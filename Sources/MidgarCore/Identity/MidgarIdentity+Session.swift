@@ -35,10 +35,14 @@ extension MidgarIdentity {
     static let pendingSyncRetryInterval: TimeInterval = 3600
     static let pendingSyncPatience: TimeInterval = 7 * 24 * 3600
 
-    /// Steps 1 to 3 of the session flow: refresh the stored session, else attach to the shared identity, else mint. With `allowMint` false the flow throws ``MidgarIdentityGone`` where it would mint.
+    /// Steps 1 to 3 of the session flow: refresh the stored session, unless the access token of an earlier run still lasts, else attach to the shared identity, else mint. With `allowMint` false the flow throws ``MidgarIdentityGone`` where it would mint.
     func establishSession(allowMint: Bool) async throws -> LiveSession {
         switch try store.readPerApp() {
         case .session(let stored):
+            if let carried = carriedOver(stored) {
+                log.info("identity: carried on with the session of an earlier run")
+                return carried
+            }
             switch try await refresh(stored) {
             case .refreshed(let session):
                 return session
@@ -53,6 +57,29 @@ extension MidgarIdentity {
         case nil:
             return try await joinOrMint(pending: nil, allowMint: allowMint)
         }
+    }
+
+    /// The session an earlier run of the app left, while its access token is fresh. Nil when the device clock was set back since, because the token's age is then unknown, and while a deletion of the identity waits for its answer.
+    private func carriedOver(_ stored: StoredSession) -> LiveSession? {
+        let now = clock()
+        guard mayCarryOver, stored.deleteSentAt == nil, let access = stored.access, access.issuedAt <= now else {
+            return nil
+        }
+        let session = LiveSession(access, midgarId: stored.midgarId)
+        return session.isFresh(at: now, margin: Self.refreshMargin) ? session : nil
+    }
+
+    /// Stores the session the service answered with, bound to `keyID`, and returns it as the live one.
+    func keep(_ reply: SessionReply, keyID: String?) throws -> LiveSession {
+        let now = clock()
+        let session = LiveSession(reply: reply, now: now)
+        try store.writeSession(StoredSession(
+            refreshToken: reply.refreshToken,
+            keyId: keyID,
+            midgarId: reply.midgarId,
+            access: StoredAccess(token: session.accessToken, issuedAt: now, expiresAt: session.expiresAt)
+        ))
+        return session
     }
 
     private func joinOrMint(pending: PendingSync?, allowMint: Bool) async throws -> LiveSession {
@@ -95,9 +122,9 @@ extension MidgarIdentity {
                     clientData: assertion == nil ? nil : stored.refreshToken
                 )
             )
-            try store.writeSession(StoredSession(refreshToken: reply.refreshToken, keyId: stored.keyId, midgarId: reply.midgarId))
+            let session = try keep(reply, keyID: stored.keyId)
             log.info("identity: session refreshed")
-            return .refreshed(LiveSession(reply: reply, now: clock()))
+            return .refreshed(session)
         } catch let error as MidgarHTTPError {
             if let code = error.serverCode, attachAgainCodes.contains(code) {
                 return .attachAgain(reason: code)
@@ -128,12 +155,12 @@ extension MidgarIdentity {
                 )
                 return (session, evidence?.keyID)
             }
-            try store.writeSession(StoredSession(refreshToken: reply.refreshToken, keyId: keyID, midgarId: reply.midgarId))
+            let session = try keep(reply, keyID: keyID)
             log.info("identity: attached to the shared identity (\(keyID == nil ? "unattested" : "attested"))")
             if reply.midgarId != shared.midgarId {
                 log.info("identity: the shared identity was merged, adopted the surviving ID for this session")
             }
-            return LiveSession(reply: reply, now: clock())
+            return session
         } catch let error as MidgarHTTPError {
             return try await rejectedAttach(error, shared: shared, pending: pending, allowMint: allowMint)
         }
@@ -205,9 +232,9 @@ extension MidgarIdentity {
             log.info("identity: another Midgar app created the shared identity first, attaching to it")
             return try await attach(try sharedWrittenByAnotherApp(), pending: nil, allowMint: true)
         }
-        try store.writeSession(StoredSession(refreshToken: reply.session.refreshToken, keyId: keyID, midgarId: reply.session.midgarId))
+        let session = try keep(reply.session, keyID: keyID)
         log.info("identity: minted a new identity (\(keyID == nil ? "unverified" : "attested"))")
-        return LiveSession(reply: reply.session, now: clock())
+        return session
     }
 
     /// The shared item another app wrote while this app was minting. The keychain refused the write because the slot is taken, so an empty read means the item exists but cannot be read here; that is reported instead of minting again, which would loop.

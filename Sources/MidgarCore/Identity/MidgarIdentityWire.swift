@@ -79,12 +79,20 @@ struct SharedIdentity: Codable, Sendable, Equatable {
     let credential: String
 }
 
-/// The value of the per-app keychain item while the app has a session. `midgarId` is the resolved ID the server last returned for this session. `deleteSentAt` is set before an account deletion is sent and cleared by the next session the service issues, so a deletion whose answer was lost can be told from one that never left.
+/// The value of the per-app keychain item while the app has a session. `midgarId` is the resolved ID the server last returned for this session. `deleteSentAt` is set before an account deletion is sent and cleared by the next session the service issues, so a deletion whose answer was lost can be told from one that never left. `access` is the access token that came with the session; an item an older build wrote has none.
 struct StoredSession: Codable, Sendable, Equatable {
     let refreshToken: String
     let keyId: String?
     let midgarId: String
     var deleteSentAt: Date? = nil
+    var access: StoredAccess? = nil
+}
+
+/// An access token as it is kept with its session, so the next run of the app can use it while it lasts. Both times are on the device clock.
+struct StoredAccess: Codable, Sendable, Equatable {
+    let token: String
+    let issuedAt: Date
+    let expiresAt: Date
 }
 
 /// The value of the per-app keychain item while the shared credential is rejected but the identity exists, which usually means another device rotated it and keychain sync has not delivered the new one. `credentialDigest` names the credential that failed, so a newer one is tried at once.
@@ -118,6 +126,14 @@ struct LiveSession: Sendable, Equatable {
         }
         tier = claims?.tier ?? .unverified
         midgarId = reply.midgarId
+    }
+
+    /// The session a stored access token belongs to.
+    init(_ access: StoredAccess, midgarId: String) {
+        accessToken = access.token
+        expiresAt = access.expiresAt
+        tier = MidgarAccessClaims(token: access.token)?.tier ?? .unverified
+        self.midgarId = midgarId
     }
 
     func isFresh(at now: Date, margin: TimeInterval) -> Bool {

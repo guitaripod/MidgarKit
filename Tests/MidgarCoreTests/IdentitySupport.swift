@@ -230,8 +230,28 @@ struct IdentityHarness: Sendable {
         try store.readShared()
     }
 
+    /// The stored session without its access token, which ``storedAccess()`` answers.
     func storedSession() throws -> StoredSession? {
-        try store.readSession()
+        var session = try store.readSession()
+        session?.access = nil
+        return session
+    }
+
+    func storedAccess() throws -> StoredAccess? {
+        try store.readSession()?.access
+    }
+
+    /// The identity of the app's next run: a new one over the same keychain, service and clock.
+    func restarted() -> MidgarIdentity {
+        MidgarIdentity(
+            appID: store.appID,
+            bundleID: Self.bundleID,
+            http: makeStubClient(host, logger: { [logs] in logs.recordInfo($0) }),
+            keychain: keychain,
+            attestation: attestation,
+            clock: { [clock] in clock.now },
+            log: MidgarIdentityLogger(info: { [logs] in logs.recordInfo($0) }, warning: { [logs] in logs.recordWarning($0) })
+        )
     }
 
     func storedPendingSync() throws -> PendingSync? {

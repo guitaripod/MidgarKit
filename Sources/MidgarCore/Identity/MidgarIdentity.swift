@@ -24,6 +24,8 @@ public actor MidgarIdentity {
     let log: MidgarIdentityLogger
 
     private(set) var cached: LiveSession?
+    /// Whether the access token an earlier run stored may still be used. False once a token was dropped in this run, since the stored one is the same.
+    private(set) var mayCarryOver = true
     var attestationFailedThisProcess = false
     private var flight: Task<Result<LiveSession, any Error>, Never>?
 
@@ -92,14 +94,14 @@ public actor MidgarIdentity {
         { [self] in try await accessToken() }
     }
 
-    /// A valid access token, refreshed when it expires within 60 seconds. Callers that arrive while a refresh runs share it, so one expiry makes one request.
+    /// A valid access token, refreshed when it expires within 60 seconds. One that an earlier run of the app received is used while it lasts, so an app that starts several times an hour asks for one. Callers that arrive while a refresh runs share it, so one expiry makes one request.
     public func accessToken() async throws -> String {
         try await currentSession(allowMint: true).accessToken
     }
 
     /// Discards the cached access token so the next call refreshes. Call it when a service rejects the token as expired or invalid. Stored items are untouched.
     public func invalidateAccessToken() {
-        cached = nil
+        dropCachedSession()
     }
 
     /// The resolved Midgar ID, the value for `appAccountToken`: the ID the service last returned to this app's session, not the shared item's. After a merge on another device the service answers the survivor's ID to the next refresh or attach and the stored and cached values follow it at once; a recovery that drops the session also drops the cached ID, so a stale one is never returned. Answered from memory or the per-app keychain item when possible and from the service otherwise.
@@ -135,15 +137,15 @@ public actor MidgarIdentity {
     /// Forgets the cached token only when it is the one the service rejected, so a burst of requests that all fail with the same stale token refreshes once instead of once per request.
     func invalidateAccessToken(ifRejected rejected: String) {
         if cached?.accessToken == rejected {
-            cached = nil
+            dropCachedSession()
         }
     }
 
-    /// Forgets the in-memory access token so the next call refreshes. Stored items are untouched.
+    /// Forgets the access token so the next call refreshes. Stored items are untouched.
     func dropCachedSession() {
         cached = nil
+        mayCarryOver = false
     }
-
 
     func adopt(_ session: LiveSession) {
         cached = session

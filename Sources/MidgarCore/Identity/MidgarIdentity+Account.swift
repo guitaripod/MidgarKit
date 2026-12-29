@@ -226,10 +226,9 @@ extension MidgarIdentity {
         }
         let previousKey = try store.readSession()?.keyId
         try store.writeShared(SharedIdentity(midgarId: reply.midgarId, credential: credential))
-        try store.writeSession(StoredSession(refreshToken: refreshToken, keyId: previousKey, midgarId: reply.midgarId))
-        adopt(LiveSession(
-            reply: SessionReply(midgarId: reply.midgarId, accessToken: accessToken, refreshToken: refreshToken, expiresIn: expiresIn),
-            now: clock()
+        adopt(try keep(
+            SessionReply(midgarId: reply.midgarId, accessToken: accessToken, refreshToken: refreshToken, expiresIn: expiresIn),
+            keyID: previousKey
         ))
         log.info("identity: merged into the Apple account's identity, adopted its ID and credential")
     }
