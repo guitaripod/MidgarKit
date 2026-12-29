@@ -16,6 +16,10 @@ extension MidgarSidebar {
             try? await Task.sleep(for: .seconds(MidgarFilmPace.stretched(2)))
             guard let self else { return }
             MidgarLog.notice("Sidebar: MIDGAR_SIDEBAR=\(request)", category: .ui)
+            if let column {
+                column.debugRun(request)
+                return
+            }
             switch request {
             case "open":
                 open()

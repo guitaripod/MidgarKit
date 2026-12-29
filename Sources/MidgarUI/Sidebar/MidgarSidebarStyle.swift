@@ -156,6 +156,8 @@ enum MidgarSidebarStyle {
     static var label: UIColor { theme.uiLabel }
     static var secondaryLabel: UIColor { theme.uiSecondaryLabel }
     static var tertiaryLabel: UIColor { .tertiaryLabel }
+    /// The third line of a card, a step back from its second and still read at arm's length on glass.
+    static var tallyLabel: UIColor { theme.secondaryLabel.opacity(0.8).uiColor }
     static var surface: UIColor { theme.uiSurface }
     static var destructive: UIColor { theme.uiDestructive }
     static var good: UIColor { theme.uiSuccess }

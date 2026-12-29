@@ -184,6 +184,7 @@ final class MidgarSidebarShelfTile: MidgarTapControl {
         isEnabled = true
         isAccessibilityElement = true
         titleLabel.text = row.title
+        titleLabel.font = MidgarSidebarStyle.shelfCaption
         titleLabel.numberOfLines = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? 0 : 2
         subtitleLabel.text = row.subtitle
         subtitleLabel.isHidden = row.subtitle == nil
@@ -228,12 +229,24 @@ final class MidgarSidebarShelfTile: MidgarTapControl {
 
     private weak var pictures: MidgarSidebarPictures?
 
+    /// Sets the title as much smaller as its longest word needs to stand whole on a line, down to three quarters of the
+    /// caption's size, so a narrow place never breaks a word in two. Each size is measured, because the system font sets
+    /// its letters wider apart as it shrinks.
+    private func fitCaption(into width: CGFloat) {
+        let font = MidgarSidebarStyle.shelfCaption
+        let words = (titleLabel.text ?? "").split(whereSeparator: \.isWhitespace).map(String.init)
+        titleLabel.font = stride(from: 1, through: 0.75, by: -0.05).lazy.map { font.withSize(font.pointSize * $0) }.first { font in
+            words.allSatisfy { ($0 as NSString).size(withAttributes: [.font: font]).width.rounded(.up) < width }
+        } ?? font.withSize(font.pointSize * 0.75)
+    }
+
     /// Makes the picture for the place's size once it is known, and again only when the size changes.
     override func layoutSubviews() {
         super.layoutSubviews()
         let size = CGSize(width: picture.bounds.width.rounded(), height: picture.bounds.height.rounded())
         guard size.width > 0, size.height > 0, size != drawnSize, let item, case .row(let row) = item.kind else { return }
         drawnSize = size
+        fitCaption(into: size.width)
         let radius = MidgarSidebarStyle.artRadius(shape, side: min(size.width, size.height))
         liveView?.layer.cornerRadius = radius
         let placeholder = MidgarSidebarMarks.placeholder(row.symbol, size: size, radius: radius, traits: traitCollection)

@@ -36,6 +36,10 @@ final class MidgarSidebarCrown: UIView {
 
     private let statusBar = MidgarStatusBarLift()
 
+    /// Whether the clock and icons turn light over the crown. A column of a wide window covers only one end of the status
+    /// bar, which then stays as the app has it.
+    var lightsStatusBar = true
+
     /// When the hero last swelled for an opening panel, so a panel opened again and again stays calm.
     private static var lastWelcome: ContinuousClock.Instant?
 
@@ -98,7 +102,7 @@ final class MidgarSidebarCrown: UIView {
 
     /// The clock and icons turn light while the panel shows the crown's dark ground under them.
     private func liftStatusBar() {
-        statusBar.set(panelShows && shown != nil, over: window)
+        statusBar.set(lightsStatusBar && panelShows && shown != nil, over: window)
     }
 
     #if DEBUG

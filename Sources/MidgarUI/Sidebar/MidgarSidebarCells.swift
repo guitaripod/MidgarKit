@@ -359,7 +359,7 @@ final class MidgarSidebarStatusCell: MidgarSidebarCardCell {
     private let ring = MidgarSidebarRingTile()
     private let titleLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardTitle, MidgarSidebarStyle.label, lines: 1)
     private let statusLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.secondaryLabel, lines: 2)
-    private let talliesLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.tertiaryLabel, lines: 2)
+    private let talliesLabel = MidgarSidebarCardCell.label(MidgarSidebarStyle.cardDetail, MidgarSidebarStyle.tallyLabel, lines: 2)
     private let chevron = MidgarSidebarCardCell.chevron()
     private let row = UIStackView()
 

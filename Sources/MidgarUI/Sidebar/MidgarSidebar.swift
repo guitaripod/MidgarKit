@@ -30,6 +30,8 @@ public final class MidgarSidebar: NSObject {
     private let buttons = NSHashTable<UIBarButtonItem>.weakObjects()
 
     weak var host: UIViewController?
+    /// The same sidebar standing in a split view's own column, while the app shows one.
+    weak var column: MidgarSidebarColumn?
     let memory: MidgarSidebarMemory
     let edgePan = UIScreenEdgePanGestureRecognizer()
     let pan = UIPanGestureRecognizer()
@@ -60,6 +62,8 @@ public final class MidgarSidebar: NSObject {
 
     /// The accessibility identifier of the bar button.
     public static let buttonIdentifier = "sidebar.button"
+    /// What VoiceOver calls the button, for a screen that draws its own.
+    public static var buttonLabel: String { MidgarUIStrings.sidebar }
 
     public init(host: UIViewController, configuration: MidgarSidebarConfiguration = MidgarSidebarConfiguration()) {
         self.host = host
@@ -71,6 +75,7 @@ public final class MidgarSidebar: NSObject {
 
     /// The panel was drawn ahead in the old theme's colours: it is drawn again, shut, in the new one.
     @objc private func themeDidChange() {
+        column?.rebuild()
         guard let old = overlay else { return }
         if isShown { shutNow() }
         old.removeFromSuperview()
@@ -161,6 +166,7 @@ public final class MidgarSidebar: NSObject {
 
     /// What the sidebar lists has changed: a panel at rest shows it now, and one in a hand or in flight when it lands.
     public func reload() {
+        column?.reload()
         guard let overlay, !isDragging, animator == nil else { return }
         refresh(overlay.panel)
     }
@@ -373,23 +379,28 @@ public final class MidgarSidebar: NSObject {
         overlay.panel.onLocked = { [weak self] item in self?.handOver { $0.sidebar($1, didSelectLocked: item) } }
         overlay.panel.onHeader = { [weak self] in self?.handOver { $0.sidebarDidSelectHeader($1) } }
         overlay.panel.onFooter = { [weak self] in self?.handOver { $0.sidebarDidSelectFooter($1) } }
-        overlay.panel.floorSound = { [weak self] in
-            guard let self else { return nil }
-            return delegate?.sidebarFloorSound(self)
-        }
-        overlay.panel.images = { [weak self] art in
-            guard let self, let delegate else { return nil }
-            return await delegate.sidebar(self, imageFor: art)
-        }
-        overlay.panel.liveViews = { [weak self] art in
-            guard let self, let delegate else { return nil }
-            return delegate.sidebar(self, liveViewFor: art)
-        }
+        feed(overlay.panel)
         host?.view.addSubview(overlay)
         self.overlay = overlay
         refresh(overlay.panel)
         overlay.layoutIfNeeded()
         return overlay
+    }
+
+    /// Gives `panel` its pictures, its moving views and its floor's music from the app.
+    func feed(_ panel: MidgarSidebarPanel) {
+        panel.floorSound = { [weak self] in
+            guard let self else { return nil }
+            return delegate?.sidebarFloorSound(self)
+        }
+        panel.images = { [weak self] art in
+            guard let self, let delegate else { return nil }
+            return await delegate.sidebar(self, imageFor: art)
+        }
+        panel.liveViews = { [weak self] art in
+            guard let self, let delegate else { return nil }
+            return delegate.sidebar(self, liveViewFor: art)
+        }
     }
 
     func refresh(_ panel: MidgarSidebarPanel) {

@@ -176,11 +176,15 @@ final class MidgarSidebarAvatar: UIView {
     func show(name: String, art: MidgarSidebarArt?, pictures: MidgarSidebarPictures?) {
         let letters = Self.initials(of: name)
         initials.text = letters.isEmpty ? "?" : letters
+        let keepsPicture = art != nil && art == self.art && pictures === self.pictures
         self.art = art
         self.pictures = pictures
-        showIcon()
+        if !keepsPicture { showIcon() }
         loadPicture()
     }
+
+    /// Whether the round picture is on show, the app's own or its icon, rather than the initials.
+    var showsPicture: Bool { !picture.isHidden && picture.image != nil }
 
     /// The icon the app wears now, an alternate one a person picked included, standing in for a missing picture.
     private func showIcon() {

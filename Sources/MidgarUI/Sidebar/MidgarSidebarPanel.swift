@@ -25,6 +25,14 @@ final class MidgarSidebarPanel: UIView {
         case footer
     }
 
+    /// What the panel is filled with.
+    enum Ground {
+        /// Glass of its own, floating over the app.
+        case glass
+        /// Nothing: the column of the split view it stands in is glass already.
+        case column
+    }
+
     var onSelect: ((MidgarSidebarItem) -> Void)?
     var onLocked: ((MidgarSidebarItem) -> Void)?
     var onHeader: (() -> Void)?
@@ -77,6 +85,7 @@ final class MidgarSidebarPanel: UIView {
 
     private let memory: MidgarSidebarMemory
     private let purchaseName: String?
+    private let ground: Ground
     private let glass: UIVisualEffectView
     private let header = MidgarSidebarHeaderButton()
     private let headArea = UIView()
@@ -91,10 +100,13 @@ final class MidgarSidebarPanel: UIView {
     private(set) var content = MidgarSidebarContent()
     private var items: [String: MidgarSidebarItem] = [:]
 
-    init(memory: MidgarSidebarMemory, purchaseName: String?) {
+    init(memory: MidgarSidebarMemory, purchaseName: String?, ground: Ground = .glass) {
         self.memory = memory
         self.purchaseName = purchaseName
-        if Self.prefersGlass {
+        self.ground = ground
+        if ground == .column {
+            glass = UIVisualEffectView(effect: nil)
+        } else if Self.prefersGlass {
             glass = MidgarGlass.effectView(fallback: .systemChromeMaterial)
         } else {
             glass = UIVisualEffectView(effect: nil)
@@ -125,13 +137,31 @@ final class MidgarSidebarPanel: UIView {
         return background
     }
 
+    /// The highlight of a row in `state`. In a column the system would fill the place where the person stands with the
+    /// accent, which drowns the row's own colour and, under a light accent, its words, so the column wears the wash the
+    /// drawer has.
+    private func rowBackground(in state: UICellConfigurationState) -> UIBackgroundConfiguration {
+        var background = Self.rowBackground().updated(for: ground == .column ? Self.resting(state) : state)
+        if ground == .column, state.isSelected || state.isHighlighted {
+            background.backgroundColor = MidgarSidebarStyle.cardBackground(pressed: true)
+        }
+        return background
+    }
+
+    private static func resting(_ state: UICellConfigurationState) -> UICellConfigurationState {
+        UICellConfigurationState(traitCollection: state.traitCollection)
+    }
+
     private func build() {
         tintColor = MidgarSidebarStyle.accent
-        MidgarGlass.concentricCorners(glass, fallbackRadius: MidgarSidebarStyle.panelRadius, minimum: MidgarSidebarStyle.panelRadius)
-        glass.clipsToBounds = true
+        if ground == .glass {
+            MidgarGlass.concentricCorners(glass, fallbackRadius: MidgarSidebarStyle.panelRadius, minimum: MidgarSidebarStyle.panelRadius)
+            glass.clipsToBounds = true
+        }
+        crown.lightsStatusBar = ground == .glass
         glass.translatesAutoresizingMaskIntoConstraints = false
         addSubview(glass)
-        if !(MidgarGlass.isAvailable && Self.prefersGlass) {
+        if castsShadow {
             let shadow = MidgarSidebarStyle.fallbackShadow
             layer.shadowColor = UIColor.black.cgColor
             layer.shadowOpacity = shadow.opacity
@@ -212,6 +242,11 @@ final class MidgarSidebarPanel: UIView {
         }
     }
 
+    /// Whether the panel draws a shadow itself: glass casts its own, and a column casts none.
+    private var castsShadow: Bool {
+        ground == .glass && !(MidgarGlass.isAvailable && Self.prefersGlass)
+    }
+
     /// Stands the head still above the list, or, at the accessibility text sizes, lets it ride at the list's top.
     private func placeHead() {
         let rides = hasHead && traitCollection.preferredContentSizeCategory.isAccessibilityCategory
@@ -257,7 +292,7 @@ final class MidgarSidebarPanel: UIView {
         clearFoot()
         shadeEdges()
         placeCrown()
-        guard !(MidgarGlass.isAvailable && Self.prefersGlass) else { return }
+        guard castsShadow else { return }
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: MidgarSidebarStyle.panelRadius).cgPath
     }
 
@@ -329,6 +364,7 @@ final class MidgarSidebarPanel: UIView {
         let heading = UICollectionView.CellRegistration<UICollectionViewListCell, String> { [weak self] cell, _, id in
             var content = UIListContentConfiguration.sidebarHeader()
             content.text = self?.content.sections.first { $0.id == id }?.title
+            content.textProperties.color = MidgarSidebarStyle.secondaryLabel
             cell.contentConfiguration = content
             cell.accessories = [.outlineDisclosure(options: UICellAccessory.OutlineDisclosureOptions(style: .header))]
             cell.accessibilityIdentifier = "sidebar.section.\(id)"
@@ -404,10 +440,10 @@ final class MidgarSidebarPanel: UIView {
         case (let cell as UICollectionViewListCell, .row(let row)):
             cell.configurationUpdateHandler = { [weak self] cell, state in
                 guard let self, let cell = cell as? UICollectionViewListCell else { return }
-                cell.contentConfiguration = rowContent(row, state: state)
+                cell.contentConfiguration = rowContent(row, state: ground == .column ? Self.resting(state) : state)
+                cell.backgroundConfiguration = rowBackground(in: state)
             }
             cell.setNeedsUpdateConfiguration()
-            cell.backgroundConfiguration = Self.rowBackground()
             var accessories: [UICellAccessory] = row.badge.map { [.label(text: $0)] } ?? []
             if row.isLive { accessories.append(Self.live(MidgarSidebarStyle.tinted(row.tint))) }
             if locked != nil { accessories.append(Self.lock()) }
@@ -432,6 +468,7 @@ final class MidgarSidebarPanel: UIView {
         if row.subtitle != nil {
             content.textProperties.numberOfLines = 1
             content.secondaryTextProperties.numberOfLines = 1
+            if !Self.systemRecolours(base, in: state) { content.secondaryTextProperties.color = MidgarSidebarStyle.secondaryLabel }
         }
         let traits = state.traitCollection
         let standard = UIListContentConfiguration.ImageProperties.standardDimension
@@ -471,7 +508,7 @@ final class MidgarSidebarPanel: UIView {
     private static func systemRecolours(_ base: UIListContentConfiguration, in state: UICellConfigurationState) -> Bool {
         guard state.isSelected || state.isHighlighted else { return false }
         let probe = UIColor(red: 0.2, green: 0.4, blue: 0.6, alpha: 1)
-        let resting = base.updated(for: UICellConfigurationState(traitCollection: state.traitCollection))
+        let resting = base.updated(for: Self.resting(state))
         return base.updated(for: state).imageProperties.resolvedTintColor(for: probe) != resting.imageProperties.resolvedTintColor(for: probe)
     }
 
