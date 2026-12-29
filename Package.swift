@@ -71,7 +71,7 @@ let package = Package(
         .target(
             name: "MidgarUI",
             dependencies: ["MidgarCore", "MidgarStage"],
-            exclude: ["Sidebar/README.md"],
+            exclude: ["Sidebar/README.md", "Tabs/README.md"],
             resources: xtoolStrings
         ),
         .target(
