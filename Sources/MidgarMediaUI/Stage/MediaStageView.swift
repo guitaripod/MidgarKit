@@ -40,6 +40,8 @@ public final class MediaStageView: UIView {
     }
     /// Something lies over all of it. Nothing is drawn for nobody.
     public var isCovered = false { didSet { portal?.isUnseen = isCovered } }
+    /// How many times smaller than its bounds a transform shows it, as on a card in a list. It is drawn in as many pixels as that needs.
+    public var shrink: CGFloat = 1 { didSet { portal?.shrink = shrink } }
     /// What it is drawn in, asked for again whenever the theme changes.
     public private(set) var look: MediaStageLook
     private let makeLook: () -> MediaStageLook

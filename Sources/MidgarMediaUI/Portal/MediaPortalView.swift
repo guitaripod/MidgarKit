@@ -9,6 +9,7 @@ import UIKit
 protocol MediaPortalShowing: UIView {
     var dress: MediaPortalDress? { get set }
     var isUnseen: Bool { get set }
+    var shrink: CGFloat { get set }
     func read(_ next: MediaPortalReading)
     func sketch(_ image: CGImage?)
     func behind(_ image: CGImage?)
@@ -79,7 +80,9 @@ public final class MediaPortalView: UIView, MediaPortalShowing {
     }
 
     /// Whether nobody can see it: it draws nothing for the moment and takes up where it left off.
-    public var isUnseen = false { didSet { if isUnseen != oldValue { engine?.hide(isUnseen) } } }
+    public var isUnseen = false { didSet { if isUnseen != oldValue { engine?.hide(isUnseen || window == nil) } } }
+    /// How many times smaller than its bounds it is shown, so no more pixels are drawn than are seen.
+    public var shrink: CGFloat = 1 { didSet { if shrink != oldValue { measure() } } }
 
     /// Hands over what is known now.
     public func read(_ next: MediaPortalReading) {
@@ -175,7 +178,7 @@ public final class MediaPortalView: UIView, MediaPortalShowing {
     private func measure() {
         guard let window, bounds.width >= 1, bounds.height >= 1 else { return }
         let most = (Self.budget * Self.affordable / Double(bounds.width * bounds.height)).squareRoot()
-        let scale = min(Double(window.screen.scale), max(most, 0.8))
+        let scale = min(Double(window.screen.scale / max(shrink, 1)), max(most, 0.8))
         let size = CGSize(width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
         if metalLayer.drawableSize != size { metalLayer.drawableSize = size }
         begin()
