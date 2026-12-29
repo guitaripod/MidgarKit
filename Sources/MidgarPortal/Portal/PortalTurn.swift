@@ -1,4 +1,5 @@
 import CoreGraphics
+import MidgarCore
 import QuartzCore
 #if canImport(UIKit)
 import UIKit
@@ -33,7 +34,7 @@ enum PortalTurn {
         share < 0.5 ? cbrt(share / 4) : 1 - cbrt(2 - 2 * share) / 2
     }
 
-    static func animation(flipsY: Bool) -> CAKeyframeAnimation {
+    @MainActor static func animation(flipsY: Bool) -> CAKeyframeAnimation {
         let turn = CAKeyframeAnimation(keyPath: "contentsRect")
         turn.calculationMode = .discrete
         turn.values = (0...steps).map { step in
@@ -46,6 +47,7 @@ enum PortalTurn {
         }
         turn.keyTimes = times.map { NSNumber(value: $0) }
         turn.duration = seconds
+        turn.preferredFrameRateRange = MidgarFrameRate.motion.range()
         return turn
     }
 }
