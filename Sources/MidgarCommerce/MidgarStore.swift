@@ -46,6 +46,8 @@ public actor MidgarStore {
     var countedPurchases: Set<UInt64> = []
     var syncTask: Task<Void, Never>?
     var rerunRequested = false
+    /// Whether somebody wants an answer the ledger gives from now on. Cleared when the request for it is sent.
+    var ledgerWanted = false
     var retryTask: Task<Void, Never>?
     var listener: Task<Void, Never>?
     var intentListener: Task<Void, Never>?
@@ -121,7 +123,7 @@ public actor MidgarStore {
         }
     }
 
-    /// Starts the one updates listener, the App Store purchase intent listener and the foreground observer, then does the launch refresh.
+    /// Starts the one updates listener, the App Store purchase intent listener and the foreground observer, then catches up for the launch.
     private func start(listeningTo updates: AsyncStream<StoreVerification>?, intents: AsyncStream<String>?, observesForeground: Bool) async {
         guard !isStopped else {
             return
@@ -148,10 +150,10 @@ public actor MidgarStore {
         }
         if observesForeground {
             foreground = ForegroundObserver { [weak self] in
-                Task { await self?.refresh() }
+                Task { await self?.catchUp() }
             }
         }
-        await refresh()
+        await catchUp()
     }
 
     /// Cancels the listener, the retry and the foreground observer. Queued reports stay on disk for the next store.

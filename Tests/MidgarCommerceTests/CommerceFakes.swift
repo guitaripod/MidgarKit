@@ -69,6 +69,7 @@ final class FakeStoreKit: MidgarStoreKit, @unchecked Sendable {
     private var catalog: [String: StoreProduct] = [:]
     private var renewalStates: [StoreRenewal] = []
     private var slowness: Duration = .zero
+    private var isHeld = false
     private let stream: AsyncStream<StoreVerification>
     private let continuation: AsyncStream<StoreVerification>.Continuation
     private let intents: AsyncStream<String>
@@ -109,8 +110,15 @@ final class FakeStoreKit: MidgarStoreKit, @unchecked Sendable {
 
     func answerAfter(_ duration: Duration) { lock.withLock { slowness = duration } }
 
+    /// Keeps the list of entitlements back until ``letGo()``.
+    func hold() { lock.withLock { isHeld = true } }
+    func letGo() { lock.withLock { isHeld = false } }
+
     func currentEntitlements() async -> [StoreVerification] {
         try? await Task.sleep(for: lock.withLock { slowness })
+        while lock.withLock({ isHeld }) {
+            try? await Task.sleep(for: .milliseconds(1))
+        }
         return lock.withLock { current }
     }
 

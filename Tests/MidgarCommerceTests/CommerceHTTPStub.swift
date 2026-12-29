@@ -115,6 +115,7 @@ final class FakeLedger: @unchecked Sendable {
     private var reported: [String] = []
     private var queries: [String?] = []
     private var authorizationHeaders: [String] = []
+    private var gate: DispatchSemaphore?
 
     init() {
         StubRoutes.shared.install({ [self] request in answer(request) }, for: host)
@@ -127,6 +128,16 @@ final class FakeLedger: @unchecked Sendable {
 
     func setReportReply(_ reply: StubReply) { lock.withLock { reportReply = reply } }
     func setEntitlementsReply(_ reply: StubReply) { lock.withLock { entitlementsReply = reply } }
+
+    /// Lets every request arrive and keeps its answer back until ``letGo()``, five seconds at most.
+    func hold() { lock.withLock { gate = DispatchSemaphore(value: 0) } }
+
+    func letGo() {
+        lock.withLock {
+            gate?.signal()
+            gate = nil
+        }
+    }
 
     func serve(midgarId: String, environment: String = "Production", _ entries: [String] = []) {
         setEntitlementsReply(.json(200, #"{"midgarId":"\#(midgarId)","environment":"\#(environment)","serverTime":1800000000000,"entitlements":[\#(entries.joined(separator: ","))]}"#))
@@ -150,22 +161,30 @@ final class FakeLedger: @unchecked Sendable {
     }
 
     private func answer(_ request: CapturedRequest) -> StubReply {
-        lock.withLock {
-            authorizationHeaders.append(request.headers["Authorization"] ?? "")
-            if request.method == "POST", request.url.path == "/v1/ledger/transactions" {
-                if let body = request.body,
-                   let object = try? JSONSerialization.jsonObject(with: body) as? [String: String],
-                   let jws = object["signedTransaction"] {
-                    reported.append(jws)
-                }
-                return reportReply
-            }
-            if request.method == "GET", request.url.path == "/v1/ledger/entitlements" {
-                queries.append(URLComponents(url: request.url, resolvingAgainstBaseURL: false)?.queryItems?.first?.value)
-                return entitlementsReply
-            }
-            return .json(404, "{}")
+        let (reply, gate) = lock.withLock { (record(request), gate) }
+        if let gate {
+            _ = gate.wait(timeout: .now() + 5)
+            gate.signal()
         }
+        return reply
+    }
+
+    /// Notes what arrived and picks its answer. Call it inside `lock`.
+    private func record(_ request: CapturedRequest) -> StubReply {
+        authorizationHeaders.append(request.headers["Authorization"] ?? "")
+        if request.method == "POST", request.url.path == "/v1/ledger/transactions" {
+            if let body = request.body,
+               let object = try? JSONSerialization.jsonObject(with: body) as? [String: String],
+               let jws = object["signedTransaction"] {
+                reported.append(jws)
+            }
+            return reportReply
+        }
+        if request.method == "GET", request.url.path == "/v1/ledger/entitlements" {
+            queries.append(URLComponents(url: request.url, resolvingAgainstBaseURL: false)?.queryItems?.first?.value)
+            return entitlementsReply
+        }
+        return .json(404, "{}")
     }
 }
 
