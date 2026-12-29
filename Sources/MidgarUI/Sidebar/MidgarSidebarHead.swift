@@ -3,7 +3,8 @@ import UIKit
 
 /// The head of the sidebar: an avatar and a name over a subtitle, and a chevron. It opens the account or Settings. Its
 /// type and avatar grow with Dynamic Type all the way; at the accessibility sizes it stacks the avatar above the text,
-/// which then wraps at the head's full width, and the panel lets it scroll away with the list.
+/// which then wraps at the head's full width, and the panel lets it scroll away with the list. Where the avatar is the app's
+/// icon as a solid thing, a finger dragged across it spins it.
 @available(iOS 17.0, *)
 @MainActor
 final class MidgarSidebarHeaderButton: MidgarTapControl {
@@ -15,6 +16,7 @@ final class MidgarSidebarHeaderButton: MidgarTapControl {
     private var shownMarks: [MidgarSidebarMark] = []
     private let chevron = MidgarSidebarCardCell.chevron()
     private let row = UIStackView()
+    private let spin = UIPanGestureRecognizer()
     private lazy var widening = text.widthAnchor.constraint(equalTo: row.widthAnchor)
 
     override init(frame: CGRect) {
@@ -50,10 +52,44 @@ final class MidgarSidebarHeaderButton: MidgarTapControl {
             head.fitTextSize()
         }
         fitTextSize()
+        spin.maximumNumberOfTouches = 1
+        spin.delegate = self
+        spin.addTarget(self, action: #selector(spun))
+        addGestureRecognizer(spin)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    /// The app's icon as a solid thing, while the avatar shows it.
+    var icon: MidgarSidebarIconView? { avatar.icon }
+
+    /// Whether any of the panel is on screen.
+    var panelShows = false {
+        didSet { avatar.panelShows = panelShows }
+    }
+
+    @objc private func spun() {
+        switch spin.state {
+        case .began: icon?.take()
+        case .changed: icon?.drag(by: spin.translation(in: self).x)
+        case .ended, .cancelled, .failed: icon?.letGo(at: spin.velocity(in: self).x)
+        default: break
+        }
+    }
+
+    /// The finger takes hold of the icon only by a drag across it; a drag up or down is the list's.
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer === spin else { return super.gestureRecognizerShouldBegin(gestureRecognizer) }
+        let velocity = spin.velocity(in: self)
+        return abs(velocity.x) > abs(velocity.y)
+    }
+
+    /// Whether `point` is on the icon, or near enough for a finger.
+    func isOnIcon(_ point: CGPoint) -> Bool {
+        guard let icon else { return false }
+        return icon.convert(icon.bounds, to: self).insetBy(dx: -MidgarSidebarStyle.iconReach, dy: -MidgarSidebarStyle.iconReach).contains(point)
+    }
 
     /// Whether the avatar stands above the text, as it does at the accessibility text sizes.
     var isStacked: Bool { row.axis == .vertical }
@@ -70,8 +106,24 @@ final class MidgarSidebarHeaderButton: MidgarTapControl {
         subtitleLabel.numberOfLines = stacked ? 0 : 3
     }
 
+    /// Whether the finger now down came down on the icon.
+    private(set) var pressesIcon = false
+
+    /// A press dims the head, except on the solid icon, which gives under the finger instead: dimmed, the head would blink
+    /// each time the icon is spun.
     override var isHighlighted: Bool {
-        didSet { alpha = isHighlighted ? MidgarSidebarStyle.pressedAlpha : 1 }
+        didSet {
+            guard isHighlighted != oldValue else { return }
+            alpha = isHighlighted && !pressesIcon ? MidgarSidebarStyle.pressedAlpha : 1
+            icon?.isPressed = isHighlighted && pressesIcon
+        }
+    }
+
+    /// Notes whether a finger that comes down does so on the icon, and has the icon ready to be spun.
+    func meet(_ point: CGPoint) -> Bool {
+        pressesIcon = isOnIcon(point)
+        if pressesIcon { icon?.expectFinger() }
+        return pressesIcon
     }
 
     func show(_ header: MidgarSidebarHeader, pictures: MidgarSidebarPictures?) {
@@ -110,8 +162,22 @@ final class MidgarSidebarHeaderButton: MidgarTapControl {
     }
 }
 
-/// A round picture, or the app's own icon while there is none, or the initials of a name on the accent's gradient where
-/// the app has no icon to read.
+@available(iOS 17.0, *)
+extension MidgarSidebarHeaderButton: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        meet(touch.location(in: self))
+    }
+
+    /// The swipe that shuts the panel, and the list's scroll under a head that rides in it, wait for a finger on the icon to
+    /// show it is not spinning it.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        otherGestureRecognizer is UIPanGestureRecognizer
+    }
+}
+
+/// A round picture, or while there is none the app's own icon, solid where the app carries its turn
+/// (`MidgarSidebarIcon`) and flat where not, or the initials of a name on the accent's gradient where the app has no icon
+/// to read. An alternate icon a person picked is always shown as it is, flat.
 @available(iOS 17.0, *)
 @MainActor
 final class MidgarSidebarAvatar: UIView {
@@ -122,6 +188,12 @@ final class MidgarSidebarAvatar: UIView {
     private weak var pictures: MidgarSidebarPictures?
     private var load = MidgarSidebarPictureLoad()
     private var sides: [NSLayoutConstraint] = []
+    private(set) var icon: MidgarSidebarIconView?
+
+    /// Whether any of the panel is on screen.
+    var panelShows = false {
+        didSet { icon?.panelShows = panelShows }
+    }
 
     init() {
         super.init(frame: .zero)
@@ -154,14 +226,16 @@ final class MidgarSidebarAvatar: UIView {
         fitTextSize()
     }
 
-    /// Grows the circle as the initials in it grow with Dynamic Type, so they always fit it as they do at the default size.
+    /// Grows the circle as the initials in it grow with Dynamic Type, so they always fit it as they do at the default size, and
+    /// the solid icon with it as far as it stays sharp.
     private func fitTextSize() {
         sides.forEach { $0.constant = side }
         loadPicture()
     }
 
     private var side: CGFloat {
-        UIFontMetrics(forTextStyle: .headline).scaledValue(for: MidgarSidebarStyle.avatarDiameter, compatibleWith: traitCollection).rounded()
+        let grown = UIFontMetrics(forTextStyle: .headline).scaledValue(for: icon == nil ? MidgarSidebarStyle.avatarDiameter : MidgarSidebarStyle.iconSide, compatibleWith: traitCollection).rounded()
+        return icon == nil ? grown : min(grown, MidgarSidebarStyle.iconLargestSide)
     }
 
     @available(*, unavailable)
@@ -170,7 +244,7 @@ final class MidgarSidebarAvatar: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         gradient.frame = bounds
-        layer.cornerRadius = bounds.width / 2
+        layer.cornerRadius = icon == nil ? bounds.width / 2 : 0
     }
 
     func show(name: String, art: MidgarSidebarArt?, pictures: MidgarSidebarPictures?) {
@@ -179,8 +253,26 @@ final class MidgarSidebarAvatar: UIView {
         let keepsPicture = art != nil && art == self.art && pictures === self.pictures
         self.art = art
         self.pictures = pictures
+        wear(art == nil && UIApplication.shared.alternateIconName == nil ? MidgarSidebarIcon.app : nil)
         if !keepsPicture { showIcon() }
         loadPicture()
+    }
+
+    /// Puts the solid icon in the circle's place, or takes it away.
+    private func wear(_ solid: MidgarSidebarIcon?) {
+        guard (solid == nil) != (icon == nil) else { return }
+        icon?.removeFromSuperview()
+        icon = solid.map(MidgarSidebarIconView.init)
+        if let icon {
+            icon.frame = bounds
+            icon.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            icon.panelShows = panelShows
+            addSubview(icon)
+        }
+        layer.masksToBounds = icon == nil
+        gradient.isHidden = icon != nil
+        sides.forEach { $0.constant = side }
+        setNeedsLayout()
     }
 
     /// Whether the round picture is on show, the app's own or its icon, rather than the initials.
@@ -188,6 +280,12 @@ final class MidgarSidebarAvatar: UIView {
 
     /// The icon the app wears now, an alternate one a person picked included, standing in for a missing picture.
     private func showIcon() {
+        guard icon == nil else {
+            picture.image = nil
+            picture.isHidden = true
+            initials.isHidden = true
+            return
+        }
         let icon = art == nil ? Self.appIcon() : nil
         picture.image = icon
         picture.isHidden = icon == nil

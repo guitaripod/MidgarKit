@@ -39,6 +39,7 @@ public final class MidgarSidebarColumn: UIViewController {
 
     public override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        panel?.turnIcon()
         sidebar.delegate?.sidebarDidOpen(sidebar)
         #if DEBUG
         sidebar.runDebugRequest()

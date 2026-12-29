@@ -63,6 +63,7 @@ final class MidgarSidebarPanel: UIView {
             for mover in movers.allObjects { (mover as? any MidgarSidebarMover)?.settle() }
             crown.panelShows = isShowing
             floor.panelShows = isShowing
+            header.panelShows = isShowing
         }
     }
 
@@ -562,9 +563,16 @@ final class MidgarSidebarPanel: UIView {
         return await MidgarSidebarOffers.picture?(String(art.key.dropFirst(MidgarSidebarOffers.artPrefix.count)))
     }
 
-    /// The panel came to rest open: the crown's hero, if it is in sight, swells once.
+    /// The panel came to rest open: the crown's hero, if it is in sight, swells once and the
+    /// app's icon turns around.
     func cameToRest() {
         crown.welcome()
+        turnIcon()
+    }
+
+    /// The app's icon at the head turns around once, at most once a minute.
+    func turnIcon() {
+        header.icon?.welcome()
     }
 
     private func lockedLabel(_ title: String) -> String {

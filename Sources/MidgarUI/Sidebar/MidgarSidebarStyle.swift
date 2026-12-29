@@ -69,6 +69,19 @@ enum MidgarSidebarStyle {
     static let headerSpacing: CGFloat = 12
     static let avatarDiameter: CGFloat = 44
     static let onAvatar = UIColor.white
+    /// The app's icon as a solid thing in the avatar's place: a little larger, since nothing cuts it round, and grown with
+    /// the text only as far as it stays sharp.
+    static let iconSide: CGFloat = 54
+    static let iconLargestSide: CGFloat = 66
+    /// How far past the icon a finger still takes hold of it.
+    static let iconReach: CGFloat = 8
+    static let iconPressed: CGFloat = 0.94
+    static let iconTurn: TimeInterval = 1.2
+    static let iconSettle: TimeInterval = 0.7
+    /// How many seconds of its speed at letting go the icon spins on for.
+    static let iconThrow = 0.22
+    static let iconWelcomeEvery = Duration.seconds(60)
+    static let iconSheetStays = Duration.seconds(5)
     static let pressedAlpha: CGFloat = 0.55
     static let footerMarkSide: CGFloat = 22
     /// How far the standing card at the panel's foot keeps from the panel's edges, and from the list above it.

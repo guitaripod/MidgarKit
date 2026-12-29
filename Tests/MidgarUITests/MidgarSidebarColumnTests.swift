@@ -29,7 +29,7 @@ import UIKit
         }
     }
 
-    private func withColumn<T>(_ places: Places, _ body: (MidgarSidebar, MidgarSidebarColumn, MidgarSidebarPanel) async throws -> T) async throws -> T {
+    private func withColumn<T>(_ places: Places, _ body: @MainActor (MidgarSidebar, MidgarSidebarColumn, MidgarSidebarPanel) async throws -> T) async throws -> T {
         let host = UIViewController()
         let sidebar = MidgarSidebar(host: host)
         sidebar.delegate = places
