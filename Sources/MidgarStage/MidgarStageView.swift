@@ -23,6 +23,10 @@ public final class MidgarStageView: UIView {
     private var lifecycle: [NSObjectProtocol] = []
     private var watchdog: Task<Void, Never>?
     private var isHolding = false
+    /// The scale the drawable is drawn at instead of the screen's own, for a stage whose picture is soft enough to
+    /// take a smaller one and be enlarged by the screen: a television's deep object, seen from a sofa. Nil draws at
+    /// the screen's scale.
+    public var drawableScale: CGFloat?
 
     /// How long the Metal display link has to deliver its first frame before a plain one takes over.
     private static let patienceForAFirstFrame: Duration = .milliseconds(750)
@@ -102,12 +106,13 @@ public final class MidgarStageView: UIView {
         if layer.speed != speed { layer.speed = speed }
     }
 
-    /// Sizes the drawable in the screen's own pixels. The scale is the screen's and not the view's trait, which is
-    /// still unset when a view is laid out before it joins a window, and a drawable sized then stays at one pixel a
-    /// point.
+    /// Sizes the drawable in pixels: `drawableScale` when set, the screen's scale otherwise. The scale is the screen's
+    /// and not the view's trait, which is still unset when a view is laid out before it joins a window, and a drawable
+    /// sized then stays at one pixel a point.
     private func fitDrawableToScreen() {
         guard let metalLayer else { return }
-        let scale = window?.screen.scale ?? (traitCollection.displayScale > 0 ? traitCollection.displayScale : 1)
+        let screen = window?.screen.scale ?? (traitCollection.displayScale > 0 ? traitCollection.displayScale : 1)
+        let scale = drawableScale ?? screen
         metalLayer.contentsScale = scale
         let size = CGSize(width: max(bounds.width * scale, 1), height: max(bounds.height * scale, 1))
         if let loop {
