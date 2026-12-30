@@ -19,6 +19,16 @@ public final class MidgarPromptBox: UIView {
     /// Somebody changed the words. Words the app puts in are not told.
     public var onChange: (() -> Void)?
 
+    /// The menu the plus button opens, when there is more than one thing to add.
+    public var plusMenu: UIMenu? {
+        didSet {
+            if let plus, let plusMenu {
+                plus.menu = plusMenu
+                plus.showsMenuAsPrimaryAction = true
+            }
+        }
+    }
+
     /// What the button does while there are no words, and once there are.
     public var emptyFace: MidgarPromptFace { didSet { tell() } }
     public var writtenFace: MidgarPromptFace { didSet { tell() } }
