@@ -37,6 +37,8 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     private var plainLink: CADisplayLink?
     #endif
     private var thread: Thread?
+    /// Whether the drawing thread has been told to finish, which only that thread reads and writes.
+    private var hasEnded = false
 
     /// The rate asked for while the scene rests: it divides both 60 and 120, and a single 40 is delivered as 30.
     static let restingRate: Float = 30
@@ -61,7 +63,7 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
             link.preferredFrameRateRange = .single(fastestRate)
             link.add(to: .current, forMode: .default)
             stateLock.withLock { metalLink = link }
-            while RunLoop.current.run(mode: .default, before: .distantFuture) {}
+            while !hasEnded, RunLoop.current.run(mode: .default, before: .distantFuture) {}
         }
         thread.name = "cc.midgarcorp.stage"
         thread.qualityOfService = .userInteractive
@@ -83,7 +85,8 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     }
     #endif
 
-    /// Ends the display link on its own thread, which lets that thread's run loop return and the thread finish.
+    /// Ends the display link on its own thread and has that thread finish. Its run loop never runs out of things to wait for
+    /// by itself, and a thread that stays keeps the layer with it, whose three pictures are as large as the screen.
     func stop() {
         guard let thread else { return }
         self.thread = nil
@@ -140,6 +143,7 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
             plainLink = nil
             #endif
         }
+        hasEnded = true
     }
 
     @objc private func pauseOnThread(_ paused: NSNumber) {
