@@ -8,6 +8,8 @@ A hold-up of a single frame can cost a stage its step with the display for good,
 
 What a frame draws from is best named from the first frame on (`useResources`): memory the chip first fetches in the middle of a movement is such a hold-up. An 80 MB texture took 6 to 13 ms on the same iPad, and 23 ms once.
 
+A scene that follows something outside the app's own time, such as a song, works its frame out from `MidgarStageTick.shownAt`, the moment the frame will be on screen on the clock `CACurrentMediaTime` reads; `time` is the stage's own.
+
 A stage that leaves its window ends its thread and lets go of its layer, whose three pictures are as large as the screen (33 MB on an iPhone XS, 48 MB on an 11-inch iPad). Until 2027-01-01 the thread stayed for good, and every stage that was ever shown kept those (`MidgarStageLoopTests`). Nothing else gives them back: a surface that is out of sight for long is thrown away and made anew.
 
 Used by Double Kick's opening, Embr, Helia, Solar Beam's stages and the water behind Flaccy's player. Solar Beam's opening predates it and still carries its own copy (`SolarBeamOpening`).

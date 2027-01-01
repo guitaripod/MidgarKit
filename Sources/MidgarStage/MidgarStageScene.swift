@@ -9,6 +9,9 @@ public struct MidgarStageTick: Sendable, Equatable {
     /// (`MidgarFilmPace`). Every frame is worked out from this alone, so a frame the display dropped leaves no
     /// trace in the next one.
     public let time: Double
+    /// When the frame will be on screen, on the clock `CACurrentMediaTime` reads. A scene that follows something outside
+    /// the app's own time, such as the music that plays, works its frame out from this.
+    public let shownAt: Double
     /// How many frames in a row, up to this one, reached the screen on time. A display still climbing to its
     /// rate, as in the first half second after an app's first frame, shows a short run; a scene can hold its fast
     /// motion until the run is long enough.
@@ -16,8 +19,9 @@ public struct MidgarStageTick: Sendable, Equatable {
     /// The fastest rate the screen can show: 120 on a ProMotion display, 60 elsewhere.
     public let fastestRate: Double
 
-    public init(time: Double, onTimeRun: Int, fastestRate: Double) {
+    public init(time: Double, shownAt: Double = 0, onTimeRun: Int, fastestRate: Double) {
         self.time = time
+        self.shownAt = shownAt
         self.onTimeRun = onTimeRun
         self.fastestRate = fastestRate
     }

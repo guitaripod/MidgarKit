@@ -193,7 +193,7 @@ final class MidgarStageLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
             let now = stageTime(at: shownAt)
             settlePhase(scene.phase(at: now))
             settleRate(scene.pace(at: now))
-            let tick = MidgarStageTick(time: now, onTimeRun: pacing.onTimeRun, fastestRate: Double(fastestRate))
+            let tick = MidgarStageTick(time: now, shownAt: shownAt, onTimeRun: pacing.onTimeRun, fastestRate: Double(fastestRate))
             scene.draw(tick, to: drawable)
             let scale = min(max(scene.renderScale(at: now), 0.25), 1)
             if scale != drawnScale {
