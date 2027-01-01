@@ -92,6 +92,9 @@ enum MidgarSidebarStyle {
 
     static let cardRadius: CGFloat = 18
     static let cardInset: CGFloat = 12
+    /// How dark the canopy is under the head's words at rest, and once it has folded into the bar behind them.
+    static let canopyShade: CGFloat = 0.5
+    static let canopyShadeFolded: CGFloat = 0.72
     /// What stands behind a window's glass until its view does.
     static let windowGround = UIColor(red: 0.10, green: 0.10, blue: 0.20, alpha: 1)
     /// The room above and below a card's well, so two cards, or a card and a row's highlight, never touch.

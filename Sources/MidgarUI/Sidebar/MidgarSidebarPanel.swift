@@ -63,6 +63,7 @@ final class MidgarSidebarPanel: UIView {
             for mover in movers.allObjects { (mover as? any MidgarSidebarMover)?.settle() }
             crown.panelShows = isShowing
             floor.panelShows = isShowing
+            canopy.panelShows = isShowing
             header.panelShows = isShowing
         }
     }
@@ -71,6 +72,9 @@ final class MidgarSidebarPanel: UIView {
     private let stages = NSHashTable<MidgarSidebarPremiumCell>.weakObjects()
     private let crown = MidgarSidebarCrown()
     private let floor = MidgarSidebarFloor()
+    /// What the app has moving across the panel's top, and the name of it the app was last asked for.
+    private let canopy = MidgarSidebarCanopyView()
+    private var canopyArt: MidgarSidebarArt?
     /// The standing card over the list's end, which goes on behind it. Its item is taken out of the section that lists it.
     private let foot = MidgarSidebarFoot()
     private var footID: String?
@@ -160,6 +164,7 @@ final class MidgarSidebarPanel: UIView {
             glass.clipsToBounds = true
         }
         crown.lightsStatusBar = ground == .glass
+        canopy.lightsStatusBar = ground == .glass
         glass.translatesAutoresizingMaskIntoConstraints = false
         addSubview(glass)
         if castsShadow {
@@ -180,6 +185,7 @@ final class MidgarSidebarPanel: UIView {
         list.onLayout = { [weak self] in
             self?.shadeEdges()
             self?.placeCrown()
+            self?.placeCanopy()
         }
         crown.cards = { [weak self] premium in await self?.stageCards(premium) ?? [] }
         crown.onFront = { [weak self] id in
@@ -194,7 +200,7 @@ final class MidgarSidebarPanel: UIView {
         }, for: .primaryActionTriggered)
 
         let content = glass.contentView
-        for view in [floor, crown, headArea, well, foot] {
+        for view in [floor, crown, canopy, headArea, well, foot] {
             view.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(view)
         }
@@ -215,6 +221,10 @@ final class MidgarSidebarPanel: UIView {
             crown.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             crown.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             crown.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            canopy.topAnchor.constraint(equalTo: content.topAnchor),
+            canopy.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            canopy.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            canopy.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             floor.topAnchor.constraint(equalTo: content.topAnchor),
             floor.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             floor.leadingAnchor.constraint(equalTo: content.leadingAnchor),
@@ -255,6 +265,7 @@ final class MidgarSidebarPanel: UIView {
         headless.isActive = !hasHead || rides
         guard rides != headRides else { return }
         headRides = rides
+        dressHead()
         if rides {
             header.removeFromSuperview()
         } else {
@@ -291,8 +302,10 @@ final class MidgarSidebarPanel: UIView {
         super.layoutSubviews()
         glass.contentView.layoutIfNeeded()
         clearFoot()
+        clearCanopy()
         shadeEdges()
         placeCrown()
+        placeCanopy()
         guard castsShadow else { return }
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: MidgarSidebarStyle.panelRadius).cgPath
     }
@@ -307,6 +320,33 @@ final class MidgarSidebarPanel: UIView {
             bar: headArea.frame.maxY,
             statusBar: glass.contentView.safeAreaInsets.top
         ))
+    }
+
+    private var hasCanopy: Bool { canopy.liveView != nil }
+
+    /// How far below the head the canopy reaches, which the list begins under.
+    private var canopyDrop: CGFloat { hasCanopy ? MidgarSidebarCanopyView.drop(in: glass.contentView.bounds.size) : 0 }
+
+    /// Stands the canopy over the list where the list has scrolled to.
+    private func placeCanopy() {
+        guard hasCanopy else { return }
+        let bar = headArea.frame.maxY, height = bar + canopyDrop
+        canopy.place(MidgarSidebarCanopyView.Placement(height: height, listTop: height - list.contentOffset.y - list.adjustedContentInset.top, bar: bar))
+    }
+
+    /// Has the list begin under the canopy, and keeps one that rests at its top there.
+    private func clearCanopy() {
+        let inset = MidgarSidebarStyle.listTopInset + canopyDrop
+        guard abs(list.contentInset.top - inset) > 0.5 else { return }
+        let rests = list.contentOffset.y <= -list.adjustedContentInset.top + 0.5
+        list.contentInset.top = inset
+        if rests { list.contentOffset.y = -list.adjustedContentInset.top }
+    }
+
+    /// The head's words are light where they stand on the crown's or the canopy's dark, and not where they ride in the
+    /// list below a canopy.
+    private func dressHead() {
+        header.overrideUserInterfaceStyle = crownID != nil || (hasCanopy && !headRides) ? .dark : .unspecified
     }
 
     /// A live mark on the panel, moved only while the panel shows.
@@ -619,13 +659,21 @@ final class MidgarSidebarPanel: UIView {
     }
 
     /// Fuses `item`'s tier into the panel's top, the head standing on its dark ground, or, with none, lights the floor
-    /// in the tier owned, if any.
+    /// in the tier owned and spreads the canopy, if there are any.
     private func fuse(_ item: MidgarSidebarItem?) {
         let premium: MidgarSidebarPremium? = if case .premium(let premium) = item?.kind { premium } else { nil }
         crown.show(premium)
         floor.show(premium == nil ? content.floor : nil)
-        header.overrideUserInterfaceStyle = premium == nil ? .unspecified : .dark
+        spread(premium == nil ? content.canopy : nil)
+        dressHead()
         setNeedsLayout()
+    }
+
+    /// Has the app's view for `art` move across the top, asked for once, or nothing.
+    private func spread(_ art: MidgarSidebarArt?) {
+        guard art != canopyArt || (art != nil && !hasCanopy) else { return }
+        canopyArt = art
+        canopy.liveView = art.flatMap { liveViews?($0) }
     }
 
     /// Stands `item`'s card at the foot, or gives the foot back to the list.

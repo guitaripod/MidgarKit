@@ -29,13 +29,16 @@ public protocol MidgarSidebarDelegate: AnyObject {
     func sidebar(_ sidebar: MidgarSidebar, keepsSwipeAt view: UIView) -> Bool
     /// Whether the screen in front is ready for the first look: loaded, and nothing under a finger.
     func sidebarCanPeek(_ sidebar: MidgarSidebar) -> Bool
+    /// The first of the panel is about to show, under a finger, from the button or for a peek. Whatever moves on it can
+    /// begin now and be under way by the time it is seen. A finger may be waiting, so nothing long belongs here.
+    func sidebarWillShow(_ sidebar: MidgarSidebar)
     /// The panel came to rest open.
     func sidebarDidOpen(_ sidebar: MidgarSidebar)
     /// The panel is shut again, landed or put away at once.
     func sidebarDidClose(_ sidebar: MidgarSidebar)
     /// The picture for `art`, when the sidebar shows something that has one.
     func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage?
-    /// A view that stands in a shelf's place, or behind a window's glass, instead of the picture for `art`, for a
+    /// A view that stands in a shelf's place, behind a window's glass or across the panel's top as its canopy, instead of the picture for `art`, for a
     /// picture that moves: it fills the place, under the place's own rounded corners, for as long as the place shows
     /// that art, and the picture stays out of sight behind it. Asked once each time a place starts showing an art; nil
     /// keeps the picture.
@@ -51,6 +54,7 @@ extension MidgarSidebarDelegate {
     public func sidebarSwipe(_ sidebar: MidgarSidebar) -> MidgarSidebarSwipe { sidebar.configuration.swipe }
     public func sidebar(_ sidebar: MidgarSidebar, keepsSwipeAt view: UIView) -> Bool { false }
     public func sidebarCanPeek(_ sidebar: MidgarSidebar) -> Bool { true }
+    public func sidebarWillShow(_ sidebar: MidgarSidebar) {}
     public func sidebarDidOpen(_ sidebar: MidgarSidebar) {}
     public func sidebarDidClose(_ sidebar: MidgarSidebar) {}
     public func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage? { nil }

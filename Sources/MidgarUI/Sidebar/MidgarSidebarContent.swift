@@ -12,15 +12,20 @@ public struct MidgarSidebarContent: Hashable, Sendable {
     /// room. It shows only while no ``MidgarSidebarItem/Kind/premium(_:)`` item is listed, since one of those is fused
     /// into the panel's top instead, wherever its section lists it.
     public var floor: MidgarHeroLook?
+    /// What moves across the panel's very top, edge to edge behind the head, as the name the delegate is asked for its
+    /// view by (`sidebar(_:liveViewFor:)`). It is a picture and never a way in. It shows only while no
+    /// ``MidgarSidebarItem/Kind/premium(_:)`` item is listed, which takes the same place.
+    public var canopy: MidgarSidebarArt?
 
     public init(
         header: MidgarSidebarHeader? = nil, sections: [MidgarSidebarSection] = [], footer: MidgarSidebarFooter? = nil,
-        floor: MidgarHeroLook? = nil
+        floor: MidgarHeroLook? = nil, canopy: MidgarSidebarArt? = nil
     ) {
         self.header = header
         self.sections = sections
         self.footer = footer
         self.floor = floor
+        self.canopy = canopy
     }
 
     /// The tier fused into the panel's top: the first premium item listed, taken out of its section.

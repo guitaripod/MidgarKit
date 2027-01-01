@@ -358,6 +358,7 @@ public final class MidgarSidebar: NSObject {
         let overlay = overlay ?? makeOverlay()
         if !isShown {
             isShown = true
+            delegate?.sidebarWillShow(self)
             host?.view.window?.endEditing(true)
         }
         overlay.isUserInteractionEnabled = true
