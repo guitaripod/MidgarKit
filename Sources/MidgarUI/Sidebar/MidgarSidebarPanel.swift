@@ -153,6 +153,8 @@ final class MidgarSidebarPanel: UIView {
         return background
     }
 
+    /// `state` with nothing selected or pressed, for a column's rows. A cell left to update its own content would recolour
+    /// it for the real state again, white words on the pale wash, so a column's cells do not.
     private static func resting(_ state: UICellConfigurationState) -> UICellConfigurationState {
         UICellConfigurationState(traitCollection: state.traitCollection)
     }
@@ -479,6 +481,7 @@ final class MidgarSidebarPanel: UIView {
         case (let cell as MidgarSidebarWindowCell, .window(let window)):
             cell.show(window, lockedLabel: locked, pictures: pictures)
         case (let cell as UICollectionViewListCell, .row(let row)):
+            cell.automaticallyUpdatesContentConfiguration = ground != .column
             cell.configurationUpdateHandler = { [weak self] cell, state in
                 guard let self, let cell = cell as? UICollectionViewListCell else { return }
                 cell.contentConfiguration = rowContent(row, state: ground == .column ? Self.resting(state) : state)
